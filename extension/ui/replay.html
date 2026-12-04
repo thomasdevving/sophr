@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilt · Replay</title>
+<link rel="stylesheet" href="tilt.css">
+<link rel="stylesheet" href="replay.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Tilt <span class="faint">/ replay</span></div>
+  <div class="seg" role="group" aria-label="Wallet" id="source">
+    <button data-src="win" aria-pressed="true">Typical win</button>
+    <button data-src="miss" aria-pressed="false">Typical miss</button>
+    <button data-src="own" aria-pressed="false">Your wallet</button>
+  </div>
+  <div class="seg" role="group" aria-label="Intervention" id="mode">
+    <button data-mode="block" aria-pressed="true">Block</button>
+    <button data-mode="half" aria-pressed="false">Half size</button>
+  </div>
+</header>
+
+<section class="own card" id="ownBox" hidden>
+  <label for="ownAddr" class="muted">Solana wallet address (read-only, uses your Coingecko key)</label>
+  <div class="ownRow"><input id="ownAddr" type="text" spellcheck="false" placeholder="Wallet address"><button class="btn primary" id="ownLoad">Replay 90 days</button></div>
+  <p class="faint" id="ownMsg"></p>
+</section>
+
+<main class="grid">
+  <section class="card chartCard">
+    <div class="chartHead">
+      <div>
+        <h1>Realized PnL <span class="faint num" id="range"></span></h1>
+        <p class="muted" id="subtitle">Anonymized holdout wallet</p>
+      </div>
+      <ul class="legend">
+        <li><i class="sw actual"></i>Actual</li>
+        <li><i class="sw uniform"></i>Just trade smaller <span class="faint">(same capital)</span></li>
+        <li><i class="sw tilt"></i>With Tilt</li>
+      </ul>
+    </div>
+    <svg id="chart" viewBox="0 0 800 340" preserveAspectRatio="none" role="img" aria-label="Equity curves"></svg>
+    <div class="strip" id="strip" aria-hidden="true"></div>
+    <div class="controls">
+      <button class="btn primary play" id="play" aria-label="Play">Play</button>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time">
+      <span class="num date" id="date">—</span>
+      <div class="seg" role="group" aria-label="Speed" id="speed">
+        <button data-speed="1" aria-pressed="true">1×</button>
+        <button data-speed="3" aria-pressed="false">3×</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card counters">
+      <div><span class="label muted">Pyramid buys caught</span><span class="big num" id="cCaught">0</span><span class="faint num" id="cTotal">of 0</span></div>
+      <div><span class="label muted">Kept out of the market</span><span class="big num" id="cUsd">$0</span><span class="faint" id="cModeNote">blocked</span></div>
+    </div>
+    <div class="card alert" id="alert" aria-live="polite">
+      <p class="empty muted">Press play. Tilt lights up every buy that adds to a winner you already hold.</p>
+    </div>
+    <ol class="feed" id="feed" aria-label="Earlier alerts"></ol>
+  </aside>
+</main>
+
+<section class="results" id="results">
+  <div class="card tile"><span class="label muted">Actual</span><span class="big num" id="rActual">—</span><span class="faint num" id="rActualDD"></span></div>
+  <div class="card tile"><span class="label muted">Just trade smaller</span><span class="big num" id="rUniform">—</span><span class="faint num" id="rUniformDD"></span></div>
+  <div class="card tile win"><span class="label muted">With Tilt</span><span class="big num" id="rTilt">—</span><span class="faint num" id="rTiltDD"></span></div>
+  <div class="card board">
+    <p class="label muted">Holdout scoreboard</p>
+    <p id="board"></p>
+  </div>
+</section>
+
+<footer class="foot faint" id="foot"></footer>
+
+<script src="../src/core.js"></script>
+<script src="stats.js"></script>
+<script src="demo-data.js"></script>
+<script src="replay.js"></script>
+</body>
+</html>

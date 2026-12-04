@@ -1,0 +1,12 @@
+body { max-width: 640px; margin: 0 auto; padding: 28px 20px 40px; }
+.brand { font-size: 16px; margin-bottom: 18px; }
+.card { padding: 16px 18px; margin-bottom: 14px; }
+h2 { font-size: 14px; margin: 0 0 4px; font-weight: 620; }
+.card > p { margin: 0 0 12px; font-size: 13px; }
+.row { display: flex; gap: 8px; }
+.msg { min-height: 1.2em; font-size: 12px; margin: 8px 0 0; color: var(--muted); }
+.msg.ok { color: var(--tilt); } .msg.err { color: var(--red); }
+.tog { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; cursor: pointer; }
+.tog:first-of-type { border-top: 0; padding-top: 4px; }
+.tog input { margin-top: 3px; accent-color: var(--tilt); width: 16px; height: 16px; flex: none; }
+.tog b { font-weight: 600; }

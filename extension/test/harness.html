@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tilt harness: fake wallet + fake dApp</title>
+<link rel="stylesheet" href="../ui/tilt.css">
+<style>body{padding:24px;max-width:720px} .card{padding:16px;margin:12px 0} #log{font:12px var(--mono);white-space:pre-wrap;color:var(--muted)} .row{display:flex;gap:8px;flex-wrap:wrap}</style>
+<!-- 1. stub of the extension APIs; the "background" runs the real TiltCore on a demo wallet -->
+<script src="../src/core.js"></script>
+<script src="../ui/stats.js"></script>
+<script src="../ui/demo-data.js"></script>
+<script src="chrome-stub.js"></script>
+<!-- 2. the two extension scripts, as the manifest injects them -->
+<script src="../src/inject.js"></script>
+<script src="../src/content.js"></script>
+</head>
+<body>
+<h1>Fake dApp</h1>
+<p class="muted">A Wallet Standard wallet and a legacy <code>window.solana</code> provider, both fake. "Add-on" transactions include the account key of a token the demo wallet holds; "fresh" ones do not.</p>
+<div class="card row">
+  <button class="btn primary" id="wsAddon">Wallet Standard: add-on buy</button>
+  <button class="btn" id="wsFresh">Wallet Standard: fresh buy</button>
+  <button class="btn" id="legacyAddon">Legacy provider: add-on buy</button>
+</div>
+<div class="card"><div id="log"></div></div>
+<script src="fake-wallet.js"></script>
+</body>
+</html>

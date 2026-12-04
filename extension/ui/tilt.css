@@ -1,0 +1,53 @@
+:root {
+  --bg: #0d0e10;
+  --surface: #15171a;
+  --surface-2: #1b1e22;
+  --line: #262a30;
+  --text: #ecebe8;
+  --muted: #9aa0a8;
+  --faint: #80858e;
+  --tilt: #6fd38a;
+  --uniform: #7c9be0;
+  --actual: #9aa0a8;
+  --amber: #f2b24a;
+  --red: #ef5d5d;
+  --radius: 12px;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+
+/* brand */
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.01em; }
+.brand .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--tilt); position: relative; transform: rotate(-12deg); }
+.brand .mark::after { content: ""; position: absolute; inset: 6px 4px 9px; border-radius: 2px; background: var(--bg); }
+
+/* segmented control */
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+.seg button:hover { color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+
+.btn { border: 1px solid var(--line); background: var(--surface-2); padding: 8px 14px; border-radius: 9px; cursor: pointer; transition: border-color .15s, transform .08s; }
+.btn:hover { border-color: #3a3f47; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.chip.amber { background: rgba(242,178,74,.14); color: var(--amber); }
+.chip.red { background: rgba(239,93,93,.15); color: var(--red); }
+.chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+input[type=text], input[type=password] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 9px 11px; font: 13px var(--mono); outline: none; }
+input:focus { border-color: #4a505a; }
+:focus-visible { outline: 2px solid var(--uniform); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

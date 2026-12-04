@@ -1,0 +1,226 @@
+/* Tilt replay: plays back 90 days of a wallet and shows where Tilt would have stepped in.
+ * All numbers come from TiltCore.replay (the same logic as the research, verified 625/625 wallets).
+ */
+(() => {
+  'use strict';
+  const C = window.TiltCore, S = window.TILT_STATS, DEMO = window.TILT_DEMO || {};
+  const $ = (id) => document.getElementById(id);
+  const W = 800, H = 340, PAD = { l: 0, r: 0, t: 14, b: 22 };
+  const DURATION = 24000; // ms for the full window at 1x
+  const NS = 'http://www.w3.org/2000/svg';
+  const inExtension = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
+
+  const st = { source: 'win', mode: 'block', speed: 1, t: 0, playing: false, data: null, res: null, flagged: [], shown: 0, raf: 0, last: 0 };
+
+  // ---------- formatting
+  const fmtUsd = (x, sign = false) => {
+    if (!Number.isFinite(x)) return '—';
+    const a = Math.abs(x), d = a < 100 ? 2 : 0;
+    const s = '$' + a.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return (x < 0 ? '−' : sign && x > 0 ? '+' : '') + s;
+  };
+  const fmtPct = (r, sign = true) => (r > 0 && sign ? '+' : r < 0 ? '−' : '') + Math.abs(r * 100).toFixed(0) + '%';
+  const fmtDate = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+  // ---------- data loading
+  function loadDemo(name) {
+    const d = DEMO[name];
+    if (!d) throw new Error('Demo data missing. Run extension/tools/export_demo.js');
+    return { trades: d.trades, exits: new Map(Object.entries(d.exits)), label: name === 'win' ? 'Anonymized holdout wallet where Tilt helped (typical case, chosen by rule)' : 'Anonymized holdout wallet where Tilt did not beat "just trade smaller" (typical case, chosen by rule)' };
+  }
+
+  async function loadOwn(addr) {
+    const resp = await chrome.runtime.sendMessage({ type: 'REPLAY_FETCH', wallet: addr });
+    if (!resp || resp.error) throw new Error(resp ? resp.error : 'No response from Tilt');
+    const trades = C.normalizeTrades(resp.trades, resp.pnl);
+    const exits = C.tokenExits(trades, resp.pnl);
+    // show token symbols where the PnL endpoint has them
+    const sym = new Map(resp.pnl.map((p) => [p.address, p.symbol]));
+    for (const t of trades) t.label = sym.get(t.token) || t.token.slice(0, 4) + '…' + t.token.slice(-4);
+    return { trades, exits, label: `${addr.slice(0, 4)}…${addr.slice(-4)} · last 90 days`, own: true };
+  }
+
+  // ---------- compute + draw
+  function compute() {
+    const { trades, exits } = st.data;
+    st.res = C.replay(trades, exits, { mode: st.mode });
+    st.flagged = st.res.scored.filter((l) => l.flagged).sort((a, b) => a.ts - b.ts);
+    const c = st.res.curve;
+    st.t0 = c[0].ts; st.t1 = c[c.length - 1].ts;
+    // running drawdowns for live tiles
+    const run = (key) => { let pk = 0, dd = 0; return c.map((p) => { pk = Math.max(pk, p[key]); dd = Math.max(dd, pk - p[key]); return dd; }); };
+    st.dd = { actual: run('actual'), uniform: run('uniform'), tilt: run('tilt') };
+    drawChart(); drawStrip(); resetFeed(); update(true);
+    const sm = st.res.summary;
+    $('cTotal').textContent = `of ${sm.flagged} in ${sm.lots} buys`;
+    $('cModeNote').textContent = st.mode === 'block' ? 'blocked add-ons' : 'half of each add-on';
+  }
+
+  function xOf(ts) { return PAD.l + (W - PAD.l - PAD.r) * (st.t1 > st.t0 ? (ts - st.t0) / (st.t1 - st.t0) : 0); }
+
+  function drawChart() {
+    const svg = $('chart'); svg.textContent = '';
+    const c = st.res.curve;
+    let lo = 0, hi = 0;
+    for (const p of c) { lo = Math.min(lo, p.actual, p.tilt, p.uniform); hi = Math.max(hi, p.actual, p.tilt, p.uniform); }
+    const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+    const y = (v) => PAD.t + (H - PAD.t - PAD.b) * (1 - (v - lo) / (hi - lo));
+    st.y = y;
+    const g = el('g', { class: 'grid' }, svg);
+    for (let i = 0; i <= 4; i++) {
+      const v = lo + (hi - lo) * i / 4, yy = y(v);
+      el('line', { x1: 0, x2: W, y1: yy, y2: yy }, g);
+      const tx = el('text', { x: 4, y: yy - 4 }, svg); tx.textContent = fmtUsd(v);
+    }
+    el('line', { class: 'zero', x1: 0, x2: W, y1: y(0), y2: y(0) }, svg);
+    // month ticks
+    const d = new Date(st.t0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
+    for (; d.getTime() < st.t1; d.setUTCMonth(d.getUTCMonth() + 1)) {
+      const tx = el('text', { x: xOf(d.getTime()) + 3, y: H - 6 }, svg);
+      tx.textContent = d.toLocaleDateString('en-GB', { month: 'short' });
+    }
+    const defs = el('defs', {}, svg), cp = el('clipPath', { id: 'reveal' }, defs);
+    st.clip = el('rect', { x: 0, y: 0, width: 0, height: H }, cp);
+    const step = (key) => {
+      let dstr = `M${xOf(c[0].ts).toFixed(1)},${y(c[0][key]).toFixed(1)}`;
+      for (let i = 1; i < c.length; i++) dstr += `H${xOf(c[i].ts).toFixed(1)}V${y(c[i][key]).toFixed(1)}`;
+      return dstr;
+    };
+    const lines = el('g', { 'clip-path': 'url(#reveal)' }, svg);
+    el('path', { class: 'p-actual', d: step('actual') }, lines);
+    el('path', { class: 'p-uniform', d: step('uniform') }, lines);
+    el('path', { class: 'p-tilt', d: step('tilt') }, lines);
+    st.head = el('line', { class: 'playhead', x1: 0, x2: 0, y1: PAD.t, y2: H - PAD.b }, svg);
+    const end = el('text', { x: W - 4, y: H - 6, 'text-anchor': 'end' }, svg);
+    end.textContent = 'open positions marked to market →';
+    $('range').textContent = `· ${fmtDate(st.t0)} – ${fmtDate(st.t1)}`;
+  }
+
+  function drawStrip() {
+    const s = $('strip'); s.textContent = '';
+    st.ticks = st.res.scored.map((l) => {
+      const i = document.createElement('i');
+      if (l.flagged) i.className = l.level;
+      i.style.left = (100 * xOf(l.ts) / W).toFixed(3) + '%';
+      s.appendChild(i);
+      return { i, ts: l.ts };
+    });
+  }
+
+  function resetFeed() { st.shown = 0; $('feed').textContent = ''; $('alert').className = 'card alert'; $('alert').innerHTML = '<p class="empty muted">Press play. Tilt lights up every buy that adds to a winner you already hold.</p>'; }
+
+  function bucketMedian(rel) {
+    const b = rel > 2 ? 2 : rel > 1.5 ? 1 : 0;
+    return S.dose[b];
+  }
+
+  function renderAlert(l) {
+    const name = l.label || l.token;
+    const red = l.level === 'red';
+    const chip = red ? (Number.isFinite(l.vol24 ?? NaN) ? 'Chasing a winner in a thin market' : 'Far above your entry') : 'Chasing your own winner';
+    const action = st.mode === 'block' ? `Tilt would have blocked this <b class="num">${fmtUsd(l.usd)}</b> add-on.` : `Tilt would have cut this <b class="num">${fmtUsd(l.usd)}</b> add-on to <b class="num">${fmtUsd(l.usd / 2)}</b>.`;
+    const rec = C.personalRecord(st.res.buys, l.ts);
+    const bm = bucketMedian(l.rel);
+    const a = $('alert');
+    a.className = 'card alert flash' + (red ? ' redf' : '');
+    a.innerHTML = `
+      <span class="chip ${l.level}"><span class="dot"></span>${chip}</span><span class="when num">${fmtDate(l.ts)}</span>
+      <h2>${escapeHtml(name)} is <span class="num">${fmtPct(l.rel - 1)}</span> above your first buy</h2>
+      <p>${action} In hindsight this lot returned <b class="num" style="color:${l.r < 0 ? 'var(--red)' : 'var(--tilt)'}">${fmtPct(l.r)}</b>.</p>
+      <div class="stat"><span>Add-ons ${bm.label} above entry · holdout median</span><b class="num">${fmtPct(bm.r)}</b></div>
+      <div class="stat"><span>Your earlier pyramid buys (closed)</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost · ${fmtUsd(rec.pnl, true)}` : 'none yet'}</b></div>`;
+    setTimeout(() => a.classList.remove('flash', 'redf'), 700);
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="dot ${l.level}"></span>${escapeHtml(name)} · ${fmtPct(l.rel - 1)} above entry<span class="num">${fmtUsd(l.usd)}</span>`;
+    const f = $('feed'); f.prepend(li); while (f.children.length > 5) f.lastChild.remove();
+  }
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function idxAt(ts) { // last curve index with curve.ts <= ts
+    const c = st.res.curve; let lo = 0, hi = c.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (c[m].ts <= ts) lo = m; else hi = m - 1; }
+    return lo;
+  }
+
+  function update(reset = false) {
+    const ts = st.t0 + (st.t1 - st.t0) * st.t;
+    const x = xOf(ts);
+    st.clip.setAttribute('width', Math.max(0, x + 0.5));
+    st.head.setAttribute('x1', x); st.head.setAttribute('x2', x);
+    st.head.style.display = st.t > 0 && st.t < 1 ? '' : 'none';
+    for (const k of st.ticks) k.i.classList.toggle('future', k.ts > ts);
+    $('scrub').value = Math.round(st.t * 1000);
+    $('date').textContent = fmtDate(ts);
+    // alerts passed
+    let n = 0; while (n < st.flagged.length && st.flagged[n].ts <= ts) n++;
+    if (reset || n < st.shown) { resetFeed(); for (let i = Math.max(0, n - 5); i < n; i++) renderAlert(st.flagged[i]); }
+    else for (let i = st.shown; i < n; i++) if (i >= n - 5) renderAlert(st.flagged[i]);
+    st.shown = n;
+    const caught = st.flagged.slice(0, n);
+    $('cCaught').textContent = n;
+    $('cUsd').textContent = fmtUsd(caught.reduce((s, l) => s + l.usd, 0) * (st.mode === 'block' ? 1 : 0.5));
+    // live tiles
+    const i = idxAt(ts), p = st.res.curve[i];
+    $('rActual').textContent = fmtUsd(p.actual, true); $('rActualDD').textContent = `max drawdown ${fmtUsd(st.dd.actual[i])}`;
+    $('rUniform').textContent = fmtUsd(p.uniform, true); $('rUniformDD').textContent = `max drawdown ${fmtUsd(st.dd.uniform[i])}`;
+    $('rTilt').textContent = fmtUsd(p.tilt, true); $('rTiltDD').textContent = `max drawdown ${fmtUsd(st.dd.tilt[i])}`;
+  }
+
+  // ---------- playback
+  function frame(now) {
+    if (!st.playing) return;
+    const dt = now - st.last; st.last = now;
+    st.t = Math.min(1, st.t + dt * st.speed / DURATION);
+    update();
+    if (st.t >= 1) { setPlaying(false); return; }
+    st.raf = requestAnimationFrame(frame);
+  }
+  function setPlaying(on) {
+    st.playing = on;
+    $('play').textContent = on ? 'Pause' : st.t >= 1 ? 'Replay' : 'Play';
+    $('play').setAttribute('aria-label', $('play').textContent);
+    if (on) {
+      if (st.t >= 1) { st.t = 0; update(true); }
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { st.t = 1; update(); setPlaying(false); return; }
+      st.last = performance.now(); st.raf = requestAnimationFrame(frame);
+    } else cancelAnimationFrame(st.raf);
+  }
+
+  // ---------- wiring
+  function press(group, attr, val) { for (const b of $(group).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset[attr] === val)); }
+
+  async function selectSource(src) {
+    st.source = src; press('source', 'src', src); setPlaying(false);
+    $('ownBox').hidden = src !== 'own';
+    if (src === 'own') {
+      if (!inExtension) $('ownMsg').textContent = 'Load Tilt as an extension to replay your own wallet (it needs your Coingecko key from Tilt settings).';
+      return;
+    }
+    st.data = loadDemo(src); $('subtitle').textContent = st.data.label; st.t = 0; compute();
+  }
+
+  $('source').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) selectSource(b.dataset.src); });
+  $('mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !st.data) return; st.mode = b.dataset.mode; press('mode', 'mode', st.mode); const t = st.t; compute(); st.t = t; update(true); });
+  $('speed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.speed = +b.dataset.speed; press('speed', 'speed', b.dataset.speed); });
+  $('play').addEventListener('click', () => setPlaying(!st.playing));
+  $('scrub').addEventListener('input', (e) => { setPlaying(false); st.t = e.target.value / 1000; update(true); $('play').textContent = st.t >= 1 ? 'Replay' : 'Play'; });
+  document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); setPlaying(!st.playing); } });
+  $('ownLoad').addEventListener('click', async () => {
+    const addr = $('ownAddr').value.trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) { $('ownMsg').textContent = 'That does not look like a Solana address.'; return; }
+    if (!inExtension) return;
+    $('ownMsg').textContent = 'Fetching 90 days of trades and PnL from Coingecko…'; $('ownLoad').disabled = true;
+    try {
+      st.data = await loadOwn(addr); $('subtitle').textContent = st.data.label; st.t = 0; compute();
+      $('ownMsg').textContent = `${st.res.summary.lots} buys scored, ${st.res.summary.flagged} pyramid buys found.`;
+    } catch (err) { $('ownMsg').textContent = err.message; }
+    finally { $('ownLoad').disabled = false; }
+  });
+
+  // scoreboard + method note
+  $('board').innerHTML = `Across <b>${S.walletsEvaluated}</b> independent wallets, blocking pyramid buys beat “just trade smaller” on both PnL and drawdown in <b>${Math.round(S.beat * 100)}%</b> of them, <b>${(S.delta * 100).toFixed(1)} pts</b> on deployed capital (95% CI ${(S.deltaLo * 100).toFixed(1)}–${(S.deltaHi * 100).toFixed(1)}). In the other ${100 - Math.round(S.beat * 100)}% it did not. See “Typical miss”.`;
+  $('foot').textContent = 'Each buy keeps the trader’s own exits (pro-rata); open positions are marked at the Coingecko PnL price. Curves show realized PnL booked at sells, plus a final mark-to-market. Only positions whose full history is in the window are scored. “Just trade smaller” scales every buy down to the same capital Tilt leaves in the market. Demo wallets are anonymized: no address, token names replaced.';
+
+  selectSource('win');
+})();

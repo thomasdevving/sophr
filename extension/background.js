@@ -1,0 +1,173 @@
+/* Tilt background worker: wallet history cache, pre-sign checks, the trade watcher (for platforms
+ * with embedded wallets such as Axiom), override log and replay fetches. Read-only: Tilt never signs,
+ * never holds keys, and only talks to pro-api.coingecko.com.
+ */
+importScripts('src/core.js', 'src/cg.js', 'ui/stats.js');
+const C = self.TiltCore, CG = self.TiltCG, S = self.TILT_STATS;
+const DAY = 86400000, HISTORY_DAYS = 90, FRESH_MS = 20000;
+const mem = { hist: new Map(), symbols: new Map() };
+
+const store = {
+  get: async (k, d) => ((await chrome.storage.local.get(k))[k] ?? d),
+  set: (k, v) => chrome.storage.local.set({ [k]: v }),
+};
+const SLIM = ['block_timestamp', 'kind', 'from_token_address', 'to_token_address', 'from_token_amount', 'to_token_amount',
+  'price_from_in_usd', 'price_to_in_usd', 'volume_in_usd', 'is_anomalous', 'tx_hash', 'pool_address'];
+const slim = (t) => Object.fromEntries(SLIM.map((k) => [k, t[k]]));
+const key = (t) => `${t.tx_hash}|${t.kind}|${t.from_token_address}|${t.to_token_address}`;
+
+/** Wallet trades for the last 90 days, newest first (API order), cached and topped up incrementally. */
+async function history(wallet, force = false) {
+  let h = mem.hist.get(wallet) || (await store.get('hist:' + wallet, null));
+  const now = Date.now();
+  if (h && !force && now - h.checkedAt < FRESH_MS) return h;
+  if (!h || now - h.fetchedTo > 25 * DAY) {
+    const trades = (await CG.walletTrades(wallet, now - HISTORY_DAYS * DAY, now)).map(slim);
+    h = { trades, fetchedTo: now, checkedAt: now };
+  } else {
+    const fresh = (await CG.walletTrades(wallet, h.fetchedTo - 10 * 60000, now)).map(slim);
+    const seen = new Set(h.trades.map(key));
+    const add = fresh.filter((t) => !seen.has(key(t)));
+    const cutoff = now - HISTORY_DAYS * DAY;
+    h = { trades: add.concat(h.trades).filter((t) => Date.parse(t.block_timestamp) >= cutoff), fetchedTo: now, checkedAt: now };
+  }
+  mem.hist.set(wallet, h);
+  await store.set('hist:' + wallet, h);
+  return h;
+}
+
+async function symbol(mint) {
+  if (mem.symbols.has(mint)) return mem.symbols.get(mint);
+  let s = mint.slice(0, 4) + '…';
+  try { const j = await CG.get(`/onchain/networks/solana/tokens/${mint}`); s = j.data.attributes.symbol || s; } catch (e) { /* keep short mint */ }
+  mem.symbols.set(mint, s);
+  return s;
+}
+
+/** Current price and 24h volume of the token's top pool (falls back to the simple price endpoint). */
+async function market(mint) {
+  try {
+    const j = await CG.get(`/onchain/networks/solana/tokens/${mint}/pools`, { page: 1 });
+    for (const p of j.data || []) {
+      const base = p.relationships && p.relationships.base_token && p.relationships.base_token.data;
+      if (base && base.id === 'solana_' + mint) {
+        return { price: parseFloat(p.attributes.base_token_price_usd), vol24: parseFloat(p.attributes.volume_usd && p.attributes.volume_usd.h24) };
+      }
+    }
+  } catch (e) { /* fall through */ }
+  return { price: await CG.tokenPrice(mint), vol24: NaN };
+}
+
+/** Pre-sign check. candidates: mints named by the page URL; keys: static account keys of the transaction. */
+async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
+  wallet = wallet || (await store.get('wallet', null));
+  if (!wallet) return { skip: 'no-wallet' };
+  if (!(await store.get('cgKey', null))) return { skip: 'no-key' };
+  const h = await history(wallet);
+  const trades = C.normalizeTrades(h.trades, []);
+  // mints the wallet currently holds (only those can be add-ons)
+  const held = C.heldMints(trades);
+  const rp = C.replay(trades, null, { eligibleOnly: false });
+  const cands = [...new Set([...candidates, ...keys.filter((k) => held.has(k))])].filter((m) => held.has(m) && m !== sellHint);
+  let best = null;
+  for (const mint of cands.slice(0, 3)) {
+    const mk = await market(mint);
+    const v = C.checkBuy(trades, mint, mk.price, Date.now(), mk.vol24);
+    if (v.flagged && (!best || (v.level === 'red') > (best.level === 'red') || v.rel > best.rel)) best = { ...v, mint };
+  }
+  if (!best) return { ok: true, checked: cands.length };
+  best.symbol = await symbol(best.mint);
+  best.population = S.dose[best.rel > 2 ? 2 : best.rel > 1.5 ? 1 : 0];
+  best.stats = { beat: S.beat, wallets: S.walletsEvaluated, pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR };
+  best.overrides = overrideSummary(await store.get('overrides', []), rp.buys);
+  return { flagged: true, verdict: best };
+}
+
+/** How the user's earlier overrides turned out: buys of that mint within 10 minutes after the override. */
+function overrideSummary(overrides, buys) {
+  let n = 0, closed = 0, lost = 0, pnl = 0;
+  for (const o of overrides) {
+    n++;
+    const lots = buys.filter((l) => l.token === o.mint && l.ts >= o.ts - 60000 && l.ts <= o.ts + 10 * 60000);
+    const done = lots.filter((l) => l.exitTs !== null);
+    if (done.length) { closed++; const p = done.reduce((s, l) => s + l.realized, 0); pnl += p; if (p < 0) lost++; }
+  }
+  return { n, closed, lost, pnl };
+}
+
+/** Watcher: alerts on pyramid buys that already landed (works for any platform, e.g. Axiom). */
+async function watch() {
+  const wallet = await store.get('wallet', null);
+  if (!wallet || !(await store.get('watch', true)) || !(await store.get('cgKey', null))) return;
+  const since = await store.get('watchSince', Date.now());
+  const h = await history(wallet, true);
+  const trades = C.normalizeTrades(h.trades, []);
+  const rp = C.replay(trades, null, { eligibleOnly: false });
+  const fresh = rp.buys.filter((l) => l.flagged && l.ts > since).slice(-3);
+  for (const l of fresh) {
+    const sym = await symbol(l.token);
+    const pop = S.dose[l.rel > 2 ? 2 : l.rel > 1.5 ? 1 : 0];
+    chrome.notifications.create('tilt-' + l.ts + '-' + l.token, {
+      type: 'basic', iconUrl: 'icons/128.png', priority: 2,
+      title: l.level === 'red' ? 'Tilt: red flag, you are chasing a winner' : 'Tilt: you just added to a winner',
+      message: `$${l.usd.toFixed(2)} into ${sym} at ${Math.round((l.rel - 1) * 100)}% above your first buy. Add-ons ${pop.label} above entry lost a median ${Math.round(-pop.r * 100)}% in our holdout.`,
+    });
+    const alerts = await store.get('alerts', []);
+    alerts.unshift({ ts: l.ts, mint: l.token, symbol: sym, rel: l.rel, usd: l.usd, level: l.level, source: 'watcher' });
+    await store.set('alerts', alerts.slice(0, 50));
+  }
+  if (rp.buys.length) await store.set('watchSince', Math.max(since, rp.buys[rp.buys.length - 1].ts));
+}
+
+async function state() {
+  const [wallet, cgKey, watchOn, alerts, overrides] = await Promise.all([store.get('wallet', null), store.get('cgKey', null),
+    store.get('watch', true), store.get('alerts', []), store.get('overrides', [])]);
+  let ov = { n: overrides.length, closed: 0, lost: 0, pnl: 0 };
+  if (wallet && cgKey && overrides.length) {
+    try { const h = await history(wallet); ov = overrideSummary(overrides, C.replay(C.normalizeTrades(h.trades, []), null, { eligibleOnly: false }).buys); } catch (e) { /* offline */ }
+  }
+  return { wallet, hasKey: !!cgKey, watch: watchOn, alerts: alerts.slice(0, 6), overrides: ov, stats: S };
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  (async () => {
+    try {
+      if (msg.type === 'CHECK') return reply(await check(msg));
+      if (msg.type === 'WALLET') {                         // a dApp connected a wallet
+        if (msg.wallet && (await store.get('autoWallet', true))) {
+          const prev = await store.get('wallet', null);
+          if (prev !== msg.wallet) { await store.set('wallet', msg.wallet); await store.set('watchSince', Date.now()); }
+        }
+        return reply({ ok: true });
+      }
+      if (msg.type === 'DECISION') {
+        if (msg.decision === 'proceed') {
+          const o = await store.get('overrides', []);
+          o.unshift({ ts: Date.now(), mint: msg.mint, symbol: msg.symbol, rel: msg.rel, level: msg.level, reason: String(msg.reason || '').slice(0, 280), site: msg.site });
+          await store.set('overrides', o.slice(0, 200));
+        }
+        const alerts = await store.get('alerts', []);
+        alerts.unshift({ ts: Date.now(), mint: msg.mint, symbol: msg.symbol, rel: msg.rel, level: msg.level, source: msg.site, decision: msg.decision });
+        await store.set('alerts', alerts.slice(0, 50));
+        return reply({ ok: true });
+      }
+      if (msg.type === 'STATE') return reply(await state());
+      if (msg.type === 'REPLAY_FETCH') {
+        const now = Date.now();
+        const [trades, pnl] = await Promise.all([CG.walletTrades(msg.wallet, now - HISTORY_DAYS * DAY, now), CG.walletPnl(msg.wallet)]);
+        return reply({ trades, pnl });
+      }
+      if (msg.type === 'POOL_BASE') return reply({ mint: await CG.poolBaseToken(msg.pool) });
+      if (msg.type === 'TEST_KEY') { await CG.get('/key'); return reply({ ok: true }); }
+      reply({ error: 'unknown message' });
+    } catch (e) { reply({ error: e.message || String(e) }); }
+  })();
+  return true;
+});
+
+chrome.runtime.onInstalled.addListener(async (d) => {
+  chrome.alarms.create('tilt-watch', { periodInMinutes: 1 });
+  if (d.reason === 'install') { await store.set('watchSince', Date.now()); chrome.runtime.openOptionsPage(); }
+});
+chrome.runtime.onStartup.addListener(() => chrome.alarms.create('tilt-watch', { periodInMinutes: 1 }));
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'tilt-watch') watch().catch(() => {}); });

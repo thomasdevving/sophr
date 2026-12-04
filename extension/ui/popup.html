@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Tilt</title><link rel="stylesheet" href="tilt.css"><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <header><div class="brand"><span class="mark" aria-hidden="true"></span>Tilt</div><span class="status" id="status">…</span></header>
+  <section class="block">
+    <span class="label muted">Wallet</span>
+    <div class="num" id="wallet">—</div>
+  </section>
+  <section class="block">
+    <span class="label muted">Recent alerts</span>
+    <ol class="alerts" id="alerts"><li class="faint">No pyramid buys caught yet.</li></ol>
+  </section>
+  <section class="block" id="ovBlock" hidden>
+    <span class="label muted">When you overrode Tilt</span>
+    <div id="ov"></div>
+  </section>
+  <p class="fact faint" id="fact"></p>
+  <footer><button class="btn primary" id="replay">Open replay</button><button class="btn" id="settings">Settings</button></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

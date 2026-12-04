@@ -1,0 +1,81 @@
+/* Coingecko Pro client used by the background worker and the replay page.
+ * The API key is entered by the user on the options page and kept in chrome.storage.local; it is
+ * never bundled with the extension. Every request goes straight to pro-api.coingecko.com.
+ */
+(function (root) {
+  'use strict';
+  const BASE = 'https://pro-api.coingecko.com/api/v3';
+  const DAY = 86400000;
+
+  async function apiKey() {
+    const { cgKey } = await chrome.storage.local.get('cgKey');
+    if (!cgKey) throw new Error('No Coingecko API key set. Open Tilt settings and add one.');
+    return cgKey;
+  }
+
+  async function get(path, params = {}) {
+    const key = await apiKey();
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
+    for (let attempt = 0; attempt < 5; attempt++) {
+      let r;
+      try { r = await fetch(`${BASE}${path}${qs.toString() ? '?' + qs : ''}`, { headers: { 'x-cg-pro-api-key': key, accept: 'application/json' } }); }
+      catch (e) { await sleep(1500 * (attempt + 1)); continue; }
+      if (r.status === 429) { await sleep(5000); continue; }
+      if (!r.ok) {
+        let detail = '';
+        try { const j = await r.json(); detail = (j.status && j.status.error_message) || j.error || ''; } catch (e) { /* no body */ }
+        throw new Error(`Coingecko ${r.status} on ${redact(path)}${detail ? ': ' + detail : ''}`);
+      }
+      return r.json();
+    }
+    throw new Error(`Coingecko unreachable (${redact(path)})`);
+  }
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  const unix = (ms) => Math.floor(ms / 1000);   // the API wants UNIX seconds (or a plain date)
+  const redact = (p) => p.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, '…');
+
+  /** Wallet trades between fromMs and toMs (30-day windows, cursor pagination). Returns API attributes. */
+  async function walletTrades(wallet, fromMs, toMs = Date.now(), maxPagesPerWindow = 10) {
+    const out = [];
+    toMs = Math.min(toMs, Date.now() - 5000);   // 'to' may not be in the future
+    for (let start = fromMs; start < toMs; start += 30 * DAY) {
+      const end = Math.min(start + 30 * DAY, toMs);
+      let cursor;
+      for (let page = 0; page < maxPagesPerWindow; page++) {
+        const j = await get(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: unix(start), to: unix(end), per_page: 300, cursor });
+        for (const x of j.data || []) out.push(x.attributes);
+        cursor = j.meta && j.meta.next_cursor;
+        if (!cursor) break;
+      }
+    }
+    return out;
+  }
+
+  async function walletPnl(wallet, maxPages = 5) {
+    const out = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const j = await get(`/onchain/wallets/${wallet}/pnl`, { networks: 'solana', per_page: 300, page });
+      const ts = (j.data && j.data.attributes && j.data.attributes.token_stats) || [];
+      out.push(...ts);
+      if (ts.length < 300) break;
+    }
+    return out;
+  }
+
+  async function tokenPrice(mint) {
+    const j = await get(`/onchain/simple/networks/solana/token_price/${mint}`);
+    const p = j.data && j.data.attributes && j.data.attributes.token_prices;
+    return p ? parseFloat(p[mint] ?? p[mint.toLowerCase()]) : NaN;
+  }
+
+  /** Pool -> base token (used on sites whose URL carries a pair address, e.g. Axiom). */
+  async function poolBaseToken(pool) {
+    const j = await get(`/onchain/networks/solana/pools/${pool}`);
+    const rel = j.data && j.data.relationships;
+    const id = rel && rel.base_token && rel.base_token.data && rel.base_token.data.id;  // "solana_<mint>"
+    return id ? id.replace(/^solana_/, '') : null;
+  }
+
+  const api = { get, walletTrades, walletPnl, tokenPrice, poolBaseToken, DAY };
+  root.TiltCG = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

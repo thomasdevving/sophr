@@ -14,8 +14,15 @@
     'USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB',  // USD1
   ]);
   const STABLE_SYMBOLS = new Set(['USDC', 'USDT', 'USD1', 'PYUSD', 'USDS', 'USDH', 'UXD', 'EURC']);
-  const PYRAMID = 1.1;   // pre-registered threshold
-  const RED = 2.0;       // escalation level shown to the user (dose-response bucket)
+  const PYRAMID = 1.1;          // amber: pre-registered `pyramid` state (holdout: 67% of wallets beat uniform)
+  const RED_REL = 1.65;         // red: frozen `tree` state, add-on > 1.65x entry ...
+  const RED_VOL = 1547927.75;   // ... in a pool with < $1.55M of 24h volume (holdout: 73% beat)
+  const RED_FALLBACK = 2.0;     // when pool volume is unknown: > 2x entry (dose bucket, median lot -83%)
+  function levelOf(rel, vol24) {
+    if (!(rel > PYRAMID)) return null;
+    const red = Number.isFinite(vol24) ? (rel > RED_REL && vol24 <= RED_VOL) : rel > RED_FALLBACK;
+    return red ? 'red' : 'amber';
+  }
 
   const num = (x) => { const v = typeof x === 'number' ? x : parseFloat(x); return Number.isFinite(v) ? v : NaN; };
 
@@ -33,7 +40,7 @@
       const px = num(buy ? t.price_to_in_usd : t.price_from_in_usd);
       const usd = num(t.volume_in_usd);
       if (token === SOL || stable.has(token) || !(usd > 0) || !(px > 0) || !(units > 0)) continue;
-      out.push({ ts: Date.parse(t.block_timestamp), kind: buy ? 'buy' : 'sell', token, units, px, usd, pool: t.pool_address, idx });
+      out.push({ ts: Date.parse(t.block_timestamp), kind: buy ? 'buy' : 'sell', token, units, px, usd, pool: t.pool_address, idx, vol24: num(t.vol24) });
     }
     // same order as the research: time, buys before sells within a block, then oldest-first API position
     out.sort((a, b) => a.ts - b.ts || (a.kind === b.kind ? 0 : a.kind === 'buy' ? -1 : 1) || b.idx - a.idx);
@@ -86,8 +93,8 @@
         const rel = addon ? t.px / firstPx.get(tok) : NaN;
         const flagged = addon && rel > PYRAMID;
         const lot = { i: buys.length, ts: t.ts, token: tok, usd: t.usd, px: t.px, units0: t.units, open: t.units,
-          proceeds: 0, addon, rel, flagged, level: flagged ? (rel > RED ? 'red' : 'amber') : null,
-          scored: elig(tok), exitTs: null, realized: 0 };
+          proceeds: 0, addon, rel, flagged, level: flagged ? levelOf(rel, t.vol24) : null,
+          scored: elig(tok), exitTs: null, realized: 0, vol24: t.vol24, label: t.label };
         buys.push(lot);
         if (!lotsByTok.has(tok)) lotsByTok.set(tok, []);
         lotsByTok.get(tok).push(lot);
@@ -172,7 +179,7 @@
    * Live check before a buy: is `mint` an add-on above the first entry of the current holding?
    * `trades` = the wallet's normalized history up to now, `priceNow` = current USD price of the mint.
    */
-  function checkBuy(trades, mint, priceNow, now = Date.now()) {
+  function checkBuy(trades, mint, priceNow, now = Date.now(), vol24 = NaN) {
     const rp = replay(trades, null, { eligibleOnly: false });
     // rebuild the episode state for the mint
     let hold = 0, peak = 0, first = NaN, known = false, dirty = false;
@@ -188,11 +195,26 @@
     const holding = known && hold > 0;
     const rel = holding && priceNow > 0 ? priceNow / first : NaN;
     const flagged = holding && rel > PYRAMID;
-    return { holding, firstPx: first, priceNow, rel, flagged, level: flagged ? (rel > RED ? 'red' : 'amber') : null,
+    return { holding, firstPx: first, priceNow, rel, flagged, level: flagged ? levelOf(rel, vol24) : null, vol24,
       record: personalRecord(rp.buys, now), heldUnits: hold };
   }
 
-  const api = { SOL, PYRAMID, RED, normalizeTrades, tokenExits, replay, personalRecord, checkBuy, median, maxDD };
+  /** Mints the wallet currently holds (episode state, same rules as checkBuy). */
+  function heldMints(trades) {
+    const hold = new Map(), peak = new Map(), known = new Set(), dirty = new Set();
+    for (const t of trades) {
+      const tok = t.token, h = hold.get(tok) || 0;
+      if (t.kind === 'buy') {
+        if (!known.has(tok) && !dirty.has(tok)) known.add(tok);
+        if (h <= 0) peak.set(tok, 0);
+        hold.set(tok, h + t.units); peak.set(tok, Math.max(peak.get(tok) || 0, h + t.units));
+      } else if (!known.has(tok)) dirty.add(tok);
+      else if (h > 0) { const n = h - Math.min(t.units, h); hold.set(tok, n <= 0.01 * (peak.get(tok) || 0) ? 0 : n); }
+    }
+    return new Set([...hold].filter(([tok, h]) => known.has(tok) && h > 0).map(([tok]) => tok));
+  }
+
+  const api = { heldMints, SOL, PYRAMID, RED_REL, RED_VOL, RED_FALLBACK, levelOf, normalizeTrades, tokenExits, replay, personalRecord, checkBuy, median, maxDD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TiltCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
