@@ -50,7 +50,8 @@ def one_pool(args):
             r = get(f'/onchain/networks/solana/pools/{pool}/ohlcv/minute', aggregate=5, before_timestamp=before,
                     limit=LIMIT, currency='usd', token=token)
             calls += 1
-            if r is None or not r.ok: break
+            if r is None: return calls          # network failure: leave uncached, retry on next run
+            if not r.ok: break
             lst = r.json()['data']['attributes']['ohlcv_list']
             for c in lst: candles[c[0]] = c
             if len(lst) < LIMIT: break

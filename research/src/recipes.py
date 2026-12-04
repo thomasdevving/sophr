@@ -94,8 +94,8 @@ def summarize(W):
                 usd_vs_actual=(T.R - T.A).sum(), usd_vs_uniform=(T.R - T.U).sum(),
                 med_usd_vs_uniform=(T.R - T.U).median(),
                 worst_vs_actual=(T.R - T.A).min(), worst_vs_uniform=(T.R - T.U).min(),
-                pnl_dd_recipe=np.median(T.R / T.ddR.replace(0, np.nan)),
-                pnl_dd_actual=np.median(T.A / T.ddA.replace(0, np.nan)),
+                pnl_dd_recipe=(T.R / T.ddR.replace(0, np.nan)).median(),
+                pnl_dd_actual=(T.A / T.ddA.replace(0, np.nan)).median(),
                 med_ddA=T.ddA.median(), med_ddR=T.ddR.median(), med_ddU=T.ddU.median(),
                 capital_kept=T.capital.mul(T.k).sum() / T.capital.sum(),
                 per_week=T.per_week.median())
