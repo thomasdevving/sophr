@@ -52,8 +52,8 @@ h1 { font-size: 15px; margin: 0; font-weight: 620; letter-spacing: -0.01em; }
 
 .alert { padding: 16px; min-height: 196px; transition: box-shadow .3s; }
 .alert .empty { margin: 0; font-size: 13px; }
-.alert.flash { box-shadow: 0 0 0 1px var(--amber), 0 0 24px -6px rgba(242,178,74,.5); }
-.alert.flash.redf { box-shadow: 0 0 0 1px var(--red), 0 0 24px -6px rgba(239,93,93,.55); }
+.alert.flash { box-shadow: inset 0 0 0 1px var(--amber); }
+.alert.flash.redf { box-shadow: inset 0 0 0 1px var(--red); }
 .alert h2 { font-size: 17px; margin: 10px 0 4px; line-height: 1.3; letter-spacing: -0.01em; }
 .alert h2 .num { color: var(--text); }
 .alert p { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
