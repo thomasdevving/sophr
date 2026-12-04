@@ -1,26 +1,33 @@
+<!-- generated from ui/options.html for previewing outside Chrome -->
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Tilt · Settings</title><link rel="stylesheet" href="../ui/tilt.css"><link rel="stylesheet" href="../ui/options.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tilt · Settings</title><link rel="stylesheet" href="../ui/tilt.css"><link rel="stylesheet" href="../ui/options.css"></head>
 <body>
-  <div class="brand"><span class="mark" aria-hidden="true"></span>Tilt <span class="faint">/ settings</span></div>
-  <section class="card">
-    <h2>Coingecko API key</h2>
+  <header class="head">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Tilt<span class="crumb">Settings</span></div>
+    <p class="muted">Tilt warns you before you add to a token you already hold at a price more than 10% above your first buy. It is read-only: it never signs and never holds keys.</p>
+  </header>
+
+  <section class="panel">
+    <div class="secHead"><h2>Coingecko API key</h2><span class="chip ghost" id="keyState">Not set</span></div>
     <p class="muted">Tilt reads your trades with the Coingecko on-chain API (Analyst plan or higher). The key stays in this browser's extension storage and is only sent to pro-api.coingecko.com.</p>
-    <div class="row"><input type="password" id="key" autocomplete="off" placeholder="CG-…" aria-label="Coingecko API key"><button class="btn" id="saveKey">Save</button><button class="btn" id="testKey">Test</button></div>
-    <p class="msg" id="keyMsg"></p>
+    <div class="row"><input type="password" id="key" autocomplete="off" placeholder="CG-…" aria-label="Coingecko API key"><button class="btn primary" id="saveKey">Save</button><button class="btn" id="testKey">Test</button></div>
+    <p class="msg" id="keyMsg" role="status"></p>
   </section>
-  <section class="card">
-    <h2>Wallet</h2>
-    <p class="muted">Tilt picks up the address when you connect a wallet on a Solana dApp. For Axiom or other embedded wallets, paste the address that platform shows you. Read-only: Tilt never signs or holds keys.</p>
-    <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn" id="saveWallet">Save</button></div>
-    <p class="msg" id="walletMsg"></p>
+
+  <section class="panel">
+    <div class="secHead"><h2>Wallet</h2></div>
+    <p class="muted">Tilt picks up the address when you connect a wallet on a Solana dApp. For Axiom or other embedded wallets, paste the address that platform shows you.</p>
+    <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button></div>
+    <p class="msg" id="walletMsg" role="status"></p>
   </section>
-  <section class="card">
-    <h2>Protection</h2>
-    <label class="tog"><input type="checkbox" id="autoWallet"><span><b>Follow the connected wallet</b><br><span class="muted">Switch to whichever wallet you connect on a dApp.</span></span></label>
-    <label class="tog"><input type="checkbox" id="watch"><span><b>Trade watcher notifications</b><br><span class="muted">Checks your wallet every minute and notifies you right after a pyramid buy lands, on any platform (Axiom, bots, other devices).</span></span></label>
-    <label class="tog"><input type="checkbox" id="axiomGuard"><span><b>Axiom click guard</b> <span class="chip amber">experimental</span><br><span class="muted">Intercepts Buy buttons on axiom.trade and checks before the order is sent. Depends on Axiom's page layout.</span></span></label>
+
+  <section class="panel">
+    <div class="secHead"><h2>Protection</h2></div>
+    <label class="tog"><span class="txt"><b>Follow the connected wallet</b><span class="muted">Switch to whichever wallet you connect on a dApp.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
+    <label class="tog"><span class="txt"><b>Trade watcher notifications</b><span class="muted">Checks your wallet every minute and notifies you right after a pyramid buy lands, on any platform (Axiom, bots, other devices).</span></span><input type="checkbox" class="switch" id="watch"></label>
+    <label class="tog"><span class="txt"><b>Axiom click guard <span class="chip amber">Experimental</span></b><span class="muted">Intercepts Buy buttons on axiom.trade and checks before the order is sent. Depends on Axiom's page layout.</span></span><input type="checkbox" class="switch" id="axiomGuard"></label>
   </section>
-  <script>window.chrome={storage:{local:{get:async()=>({}),set:async()=>{}}},runtime:{sendMessage:async()=>({ok:true})}}</script><script src="../ui/options.js"></script>
+  <script>window.chrome={storage:{local:{get:async()=>({cgKey:"x",wallet:""}),set:async()=>{}}},runtime:{sendMessage:async()=>({ok:true})}}</script><script src="../ui/options.js"></script>
 </body>
 </html>

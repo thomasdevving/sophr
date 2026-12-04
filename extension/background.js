@@ -78,7 +78,7 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
   if (!best) return { ok: true, checked: cands.length };
   best.symbol = await symbol(best.mint);
   best.population = S.dose[best.rel > 2 ? 2 : best.rel > 1.5 ? 1 : 0];
-  best.stats = { beat: S.beat, wallets: S.walletsEvaluated, pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR };
+  best.stats = { beat: S.beat, wallets: S.walletsEvaluated, pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR, dose: S.dose };
   best.overrides = overrideSummary(await store.get('overrides', []), rp.buys);
   return { flagged: true, verdict: best };
 }

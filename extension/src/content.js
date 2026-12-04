@@ -59,47 +59,78 @@
       const red = v.level === 'red';
       const rec = v.record || { n: 0 };
       const ov = v.overrides || { n: 0 };
+      const dose = (v.stats && v.stats.dose) || null;
+      const pos = Math.max(0, Math.min(1, (v.rel - 1) / 1.5)) * 100;      // gauge scale 1.0x .. 2.5x
+      const band = v.rel > 2 ? 3 : v.rel > 1.5 ? 2 : v.rel > 1.1 ? 1 : 0;
+      const gauge = dose ? `
+    <div class="gauge" role="img" aria-label="Price is ${v.rel.toFixed(2)} times your first buy">
+      <div class="track"><span></span><span></span><span></span><span></span><i style="left:${pos.toFixed(1)}%"></i></div>
+      <div class="glab"><span${band === 0 ? ' class="on"' : ''}><b>1×</b></span>${dose.map((d, i) => `<span${band === i + 1 ? ' class="on"' : ''}><b>${esc(d.label)}</b>${pct(d.r)}</span>`).join('')}</div>
+      <p class="gcap">Median outcome of add-ons in each band, holdout wallets</p>
+    </div>` : '';
       root.innerHTML = `
 <style>
   :host { all: initial; }
-  .back { position: fixed; inset: 0; background: rgba(6,7,8,.62); backdrop-filter: blur(3px); display: grid; place-items: center; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; color: #ecebe8; animation: fade .16s ease-out; }
-  .card { width: min(440px, calc(100vw - 32px)); background: #15171a; border: 1px solid #262a30; border-radius: 14px; padding: 20px 20px 16px; box-shadow: 0 24px 64px -16px rgba(0,0,0,.7), 0 0 0 1px ${red ? 'rgba(239,93,93,.45)' : 'rgba(242,178,74,.4)'}; animation: pop .2s cubic-bezier(.2,.9,.3,1.2); }
-  .top { display: flex; align-items: center; gap: 8px; font-weight: 650; }
-  .mark { width: 18px; height: 18px; border-radius: 5px; background: #6fd38a; transform: rotate(-12deg); }
-  .chip { margin-left: auto; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: ${red ? 'rgba(239,93,93,.15)' : 'rgba(242,178,74,.14)'}; color: ${red ? '#ef5d5d' : '#f2b24a'}; }
-  h1 { font-size: 20px; line-height: 1.25; margin: 16px 0 6px; letter-spacing: -.01em; font-weight: 650; }
-  .num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
-  p { margin: 0; color: #9aa0a8; }
-  .facts { margin: 14px 0 16px; border-top: 1px solid #262a30; }
-  .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #262a30; font-size: 13px; color: #9aa0a8; }
-  .row b { color: #ecebe8; font-weight: 600; white-space: nowrap; }
+  * { box-sizing: border-box; }
+  .back { position: fixed; inset: 0; background: rgba(5,6,7,.66); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: grid; place-items: center; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif; color: #f1f1ee; -webkit-font-smoothing: antialiased; animation: fade .18s ease-out; }
+  .card { width: min(420px, calc(100vw - 24px)); background: #131418; border-radius: 22px; padding: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 30px 80px -20px rgba(0,0,0,.85); animation: pop .32s cubic-bezier(.22,1,.36,1); }
+  .top { display: flex; align-items: center; gap: 9px; font: 650 15px/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; letter-spacing: -.02em; }
+  .mark { width: 20px; height: 20px; border-radius: 6px; background: #d2f45c; transform: rotate(-12deg); position: relative; }
+  .mark::after { content: ""; position: absolute; left: 4px; right: 4px; top: 8px; height: 4px; border-radius: 2px; background: #131418; }
+  .chip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif; padding: 6px 10px; border-radius: 999px; background: ${red ? 'rgba(255,97,89,.14)' : 'rgba(245,180,60,.14)'}; color: ${red ? '#ff6159' : '#f5b43c'}; letter-spacing: 0; }
+  .chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .num { font-variant-numeric: tabular-nums; }
+  .hero { margin: 22px 0 4px; }
+  .up { display: block; font: 700 52px/1 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; letter-spacing: -.04em; color: ${red ? '#ff6159' : '#f5b43c'}; }
+  h1 { font: 650 19px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; letter-spacing: -.02em; margin: 8px 0 6px; }
+  p { margin: 0; color: #a2a6ae; font-size: 13px; }
+  .gauge { margin: 18px 0 0; }
+  .track { position: relative; height: 8px; display: grid; grid-template-columns: 6.6fr 26.7fr 33.3fr 33.4fr; gap: 3px; }
+  .track span { border-radius: 4px; background: #22252b; }
+  .track span:nth-child(2) { background: rgba(245,180,60,.35); } .track span:nth-child(3) { background: rgba(245,180,60,.6); } .track span:nth-child(4) { background: rgba(255,97,89,.6); }
+  .track i { position: absolute; top: -5px; width: 4px; height: 18px; border-radius: 2px; background: #f1f1ee; box-shadow: 0 0 0 3px #131418; transform: translateX(-2px); }
+  .glab { display: grid; grid-template-columns: 6.6fr 26.7fr 33.3fr 33.4fr; gap: 3px; margin-top: 8px; font-size: 11px; color: #868b94; }
+  .glab span { display: flex; flex-direction: column; white-space: nowrap; }
+  .glab b { color: #a2a6ae; font-weight: 600; } .glab .on b { color: #f1f1ee; }
+  .gcap { font-size: 11px; color: #868b94; margin-top: 6px; }
+  .facts { margin: 16px 0; background: #1a1c21; border-radius: 14px; padding: 4px 14px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 13px; color: #a2a6ae; }
+  .row + .row { box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .row b { color: #f1f1ee; font-weight: 650; white-space: nowrap; }
   .btns { display: flex; gap: 8px; }
-  button { font: inherit; border-radius: 10px; padding: 10px 14px; cursor: pointer; border: 1px solid #262a30; background: #1b1e22; color: #ecebe8; transition: transform .08s, border-color .15s; }
-  button:hover { border-color: #3a3f47; } button:active { transform: scale(.97); }
-  button.primary { flex: 1; background: #ecebe8; color: #0d0e10; border-color: #ecebe8; font-weight: 650; }
-  button:disabled { opacity: .4; cursor: default; }
-  button:focus-visible, textarea:focus-visible { outline: 2px solid #7c9be0; outline-offset: 2px; }
+  button { font: 600 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif; border-radius: 999px; padding: 13px 16px; cursor: pointer; border: 0; background: #1a1c21; color: #f1f1ee; box-shadow: inset 0 0 0 1px rgba(255,255,255,.11); transition: transform .1s cubic-bezier(.22,1,.36,1), background .15s; }
+  button:hover { background: #22252b; } button:active { transform: scale(.97); }
+  button.primary { flex: 1; background: #d2f45c; color: #12150a; box-shadow: none; } button.primary:hover { background: #dcf77c; }
+  button:disabled { opacity: .4; cursor: default; transform: none; }
+  button:focus-visible { outline: 2px solid #d2f45c; outline-offset: 2px; }
   .why { display: none; margin-top: 12px; }
-  .why.on { display: block; }
-  textarea { width: 100%; box-sizing: border-box; min-height: 64px; resize: vertical; background: #0d0e10; color: #ecebe8; border: 1px solid #262a30; border-radius: 10px; padding: 9px 11px; font: 13px/1.4 inherit; }
+  .why.on { display: block; animation: pop .25s cubic-bezier(.22,1,.36,1); }
+  textarea { width: 100%; min-height: 68px; resize: vertical; background: #0a0b0d; color: #f1f1ee; border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.11); border-radius: 12px; padding: 10px 12px; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif; caret-color: #d2f45c; outline: none; }
+  textarea::placeholder { color: #868b94; }
+  textarea:focus { box-shadow: inset 0 0 0 1px #d2f45c; }
   .why .btns { margin-top: 8px; justify-content: flex-end; }
-  .foot { margin-top: 12px; font-size: 11px; color: #80858e; }
-  @keyframes fade { from { opacity: 0 } } @keyframes pop { from { transform: scale(.96); opacity: 0 } }
-  @media (prefers-reduced-motion: reduce) { .back, .card { animation: none; } }
+  .foot { margin-top: 14px; font-size: 11px; color: #868b94; }
+  ::selection { background: #d2f45c; color: #12150a; }
+  @keyframes fade { from { opacity: 0 } } @keyframes pop { from { transform: translateY(6px) scale(.98); opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) { .back, .card, .why.on { animation: none; } }
 </style>
-<div class="back" role="dialog" aria-modal="true" aria-labelledby="t">
+<div class="back" role="dialog" aria-modal="true" aria-labelledby="u t" aria-describedby="d">
   <div class="card">
-    <div class="top"><span class="mark"></span>Tilt<span class="chip">${red ? 'Red flag' : 'Chasing your own winner'}</span></div>
-    <h1 id="t">${esc(v.symbol)} is <span class="num">${pct(v.rel - 1)}</span> above your first buy</h1>
-    <p>You already hold it. Adding now means buying the same token at a much worse price${red && Number.isFinite(v.vol24) ? ', in a thin market' : ''}.</p>
+    <div class="top"><span class="mark"></span>Tilt<span class="chip"><i></i>${red ? 'Far above entry, thin market' : 'Chasing your own winner'}</span></div>
+    <div class="hero">
+      <span class="up num" id="u">${pct(v.rel - 1)}</span>
+      <h1 id="t">${esc(v.symbol)} above your first buy</h1>
+      <p id="d">You already hold it. Adding now buys the same token at a much worse price${red && Number.isFinite(v.vol24) ? ', in a thin market' : ''}.</p>
+    </div>
+    ${gauge}
     <div class="facts">
-      <div class="row"><span>Add-ons ${esc(v.population.label)} above entry · median outcome</span><b class="num">${pct(v.population.r)}</b></div>
+      ${dose ? '' : `<div class="row"><span>Add-ons ${esc(v.population.label)} above entry · median outcome</span><b class="num">${pct(v.population.r)}</b></div>`}
       <div class="row"><span>Your earlier pyramid buys (closed)</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost · ${usd(rec.pnl)}` : 'none yet'}</b></div>
       ${ov.n ? `<div class="row"><span>Times you overrode Tilt</span><b class="num">${ov.n}${ov.closed ? ` · ${ov.lost}/${ov.closed} lost` : ''}</b></div>` : ''}
     </div>
     <div class="btns"><button class="primary" id="cancel">Cancel buy</button><button id="anyway">Buy anyway</button></div>
     <div class="why" id="why">
-      <textarea id="reason" placeholder="Why is this add-on different? (saved to your Tilt log)" maxlength="280"></textarea>
+      <textarea id="reason" placeholder="Why is this add-on different? Saved to your Tilt log." maxlength="280" aria-label="Reason for buying anyway"></textarea>
       <div class="btns"><button id="confirm" disabled>Confirm buy</button></div>
     </div>
     <p class="foot">Tilt is read-only and never signs. In a holdout test on ${v.stats.wallets} wallets, skipping these buys beat simply trading smaller for ${Math.round(v.stats.beat * 100)}% of traders.</p>

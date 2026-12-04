@@ -2,20 +2,29 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>Tilt</title><link rel="stylesheet" href="tilt.css"><link rel="stylesheet" href="popup.css"></head>
 <body>
-  <header><div class="brand"><span class="mark" aria-hidden="true"></span>Tilt</div><span class="status" id="status">…</span></header>
-  <section class="block">
-    <span class="label muted">Wallet</span>
-    <div class="num" id="wallet">—</div>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true"></span>Tilt</div>
+    <span class="chip ghost" id="status"><span class="dot"></span><span id="statusTxt">…</span></span>
+  </header>
+
+  <section class="panel wallet">
+    <div><span class="label">Wallet</span><div id="wallet">—</div></div>
+    <button class="iconBtn" id="settings2" aria-label="Settings"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.9 1.5h2.2l.4 1.9 1.3.6 1.6-1.1 1.6 1.6-1.1 1.6.6 1.3 1.9.4v2.2l-1.9.4-.6 1.3 1.1 1.6-1.6 1.6-1.6-1.1-1.3.6-.4 1.9H6.9l-.4-1.9-1.3-.6-1.6 1.1-1.6-1.6 1.1-1.6-.6-1.3-1.9-.4V6.9l1.9-.4.6-1.3-1.1-1.6 1.6-1.6 1.6 1.1 1.3-.6.4-1.9Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
   </section>
-  <section class="block">
-    <span class="label muted">Recent alerts</span>
-    <ol class="alerts" id="alerts"><li class="faint">No pyramid buys caught yet.</li></ol>
+
+  <section class="panel fact">
+    <span class="label">Median return per buy, <span id="factN"></span> holdout wallets</span>
+    <div class="bars">
+      <div class="bar"><span class="bl">Adding to a winner</span><span class="bt"><i class="hot" id="barP"></i></span><b class="num neg" id="valP"></b></div>
+      <div class="bar"><span class="bl">Their other buys</span><span class="bt"><i id="barO"></i></span><b class="num" id="valO"></b></div>
+    </div>
   </section>
-  <section class="block" id="ovBlock" hidden>
-    <span class="label muted">When you overrode Tilt</span>
-    <div id="ov"></div>
+
+  <section class="list">
+    <div class="listHead"><span class="label">Recent alerts</span><span class="faint" id="ov"></span></div>
+    <ol class="alerts" id="alerts"><li class="none">No pyramid buys caught yet. Tilt checks every buy you sign on a Solana dApp.</li></ol>
   </section>
-  <p class="fact faint" id="fact"></p>
+
   <footer><button class="btn primary" id="replay">Open replay</button><button class="btn" id="settings">Settings</button></footer>
   <script src="popup.js"></script>
 </body>

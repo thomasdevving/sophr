@@ -1,53 +1,94 @@
+/* Tilt design tokens + shared components (replay, popup, settings). The in-page card in src/content.js
+ * mirrors these values inside its Shadow DOM. */
 :root {
-  --bg: #0d0e10;
-  --surface: #15171a;
-  --surface-2: #1b1e22;
-  --line: #262a30;
-  --text: #ecebe8;
-  --muted: #9aa0a8;
-  --faint: #80858e;
-  --tilt: #6fd38a;
-  --uniform: #7c9be0;
-  --actual: #9aa0a8;
-  --amber: #f2b24a;
-  --red: #ef5d5d;
-  --radius: 12px;
+  --bg: #0a0b0d;
+  --panel: #131418;
+  --panel-2: #1a1c21;
+  --panel-3: #22252b;
+  --hair: rgba(255, 255, 255, .06);
+  --hair-2: rgba(255, 255, 255, .11);
+  --text: #f1f1ee;
+  --muted: #a2a6ae;
+  --faint: #868b94;
+
+  --tilt: #d2f45c;           /* "with Tilt", primary action */
+  --tilt-ink: #12150a;       /* text on lime */
+  --tilt-soft: rgba(210, 244, 92, .12);
+  --uniform: #8ea2ff;        /* "just trade smaller" baseline */
+  --actual: #7d828b;
+  --amber: #f5b43c;
+  --amber-soft: rgba(245, 180, 60, .13);
+  --red: #ff6159;
+  --red-soft: rgba(255, 97, 89, .13);
+  --gain: #6fe0a0;
+
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --pill: 999px;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  --ease: cubic-bezier(.22, 1, .36, 1);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--tilt); color: var(--tilt-ink); }
 button { font: inherit; color: inherit; }
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "ss01" 1; letter-spacing: -0.01em; }
+.addr { font-family: var(--mono); font-size: .92em; letter-spacing: 0; }
 .muted { color: var(--muted); }
 .faint { color: var(--faint); }
+.label { font-size: 12px; color: var(--muted); font-weight: 500; }
 
-/* brand */
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.01em; }
-.brand .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--tilt); position: relative; transform: rotate(-12deg); }
-.brand .mark::after { content: ""; position: absolute; inset: 6px 4px 9px; border-radius: 2px; background: var(--bg); }
+/* brand: tilted rounded square with a cut-out bar */
+.brand { display: flex; align-items: center; gap: 10px; font: 650 16px/1 var(--display); letter-spacing: -0.02em; }
+.mark { width: 24px; height: 24px; border-radius: 7px; background: var(--tilt); position: relative; transform: rotate(-12deg); flex: none; }
+.mark::after { content: ""; position: absolute; left: 5px; right: 5px; top: 10px; height: 4px; border-radius: 2px; background: var(--bg); }
 
-/* segmented control */
-.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
-.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
-.seg button:hover { color: var(--text); }
-.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+/* panels */
+.panel { background: var(--panel); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--hair); }
 
-.btn { border: 1px solid var(--line); background: var(--surface-2); padding: 8px 14px; border-radius: 9px; cursor: pointer; transition: border-color .15s, transform .08s; }
-.btn:hover { border-color: #3a3f47; }
+/* pill tabs */
+.tabs { display: inline-flex; background: var(--panel); border-radius: var(--pill); padding: 4px; gap: 2px; box-shadow: inset 0 0 0 1px var(--hair); }
+.tabs button { border: 0; background: transparent; padding: 7px 14px; border-radius: var(--pill); color: var(--muted); font-size: 13px; font-weight: 550; cursor: pointer; transition: background .18s var(--ease), color .18s var(--ease); }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.tabs.sm button { padding: 5px 11px; font-size: 12px; }
+.tabs.sm button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--hair-2); padding: 10px 16px; border-radius: var(--pill); font-weight: 600; font-size: 13px; cursor: pointer; transition: background .15s var(--ease), transform .1s var(--ease), opacity .15s; }
+.btn:hover { background: var(--panel-3); }
 .btn:active { transform: scale(.97); }
-.btn.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
-.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--tilt); color: var(--tilt-ink); box-shadow: none; }
+.btn.primary:hover { background: #dcf77c; }
+.btn:disabled { opacity: .45; cursor: default; transform: none; }
+.btn svg { width: 14px; height: 14px; flex: none; }
 
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
-.chip.amber { background: rgba(242,178,74,.14); color: var(--amber); }
-.chip.red { background: rgba(239,93,93,.15); color: var(--red); }
+/* chips */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: var(--pill); white-space: nowrap; }
 .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.amber { background: var(--amber-soft); color: var(--amber); }
+.chip.red { background: var(--red-soft); color: var(--red); }
+.chip.lime { background: var(--tilt-soft); color: var(--tilt); }
+.chip.ghost { background: var(--panel-2); color: var(--muted); }
 
-input[type=text], input[type=password] { width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 9px; padding: 9px 11px; font: 13px var(--mono); outline: none; }
-input:focus { border-color: #4a505a; }
-:focus-visible { outline: 2px solid var(--uniform); outline-offset: 2px; }
+/* inputs */
+input[type=text], input[type=password] { width: 100%; background: var(--bg); border: 0; box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--text); border-radius: var(--r-sm); padding: 11px 14px; font: 13px var(--mono); outline: none; caret-color: var(--tilt); transition: box-shadow .15s; }
+input::placeholder { color: var(--faint); font-family: var(--sans); }
+input:focus { box-shadow: inset 0 0 0 1px var(--tilt); }
+:focus-visible { outline: 2px solid var(--tilt); outline-offset: 2px; }
+
+/* switch (checkbox styled as a switch; keeps native semantics) */
+.switch { appearance: none; -webkit-appearance: none; width: 36px; height: 22px; border-radius: var(--pill); background: var(--panel-3); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .2s var(--ease); }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .2s var(--ease), background .2s var(--ease); }
+.switch:checked { background: var(--tilt); }
+.switch:checked::after { transform: translateX(14px); background: var(--tilt-ink); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--panel-3); border-radius: 10px; border: 3px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

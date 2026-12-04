@@ -2,7 +2,8 @@
   const $ = (id) => document.getElementById(id);
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   const s = await chrome.storage.local.get(['cgKey', 'wallet', 'autoWallet', 'watch', 'axiomGuard']);
-  if (s.cgKey) $('key').placeholder = 'Saved (hidden). Paste a new key to replace it.';
+  const keySet = (on) => { $('keyState').textContent = on ? 'Saved' : 'Not set'; $('keyState').className = 'chip ' + (on ? 'ok' : 'ghost'); if (on) $('key').placeholder = 'Saved (hidden). Paste a new key to replace it.'; };
+  keySet(!!s.cgKey);
   $('wallet').value = s.wallet || '';
   $('autoWallet').checked = s.autoWallet !== false;
   $('watch').checked = s.watch !== false;
@@ -11,7 +12,7 @@
   $('saveKey').onclick = async () => {
     const k = $('key').value.trim();
     if (!k) return msg('keyMsg', 'Paste a key first.', 'err');
-    await chrome.storage.local.set({ cgKey: k }); $('key').value = ''; $('key').placeholder = 'Saved (hidden). Paste a new key to replace it.';
+    await chrome.storage.local.set({ cgKey: k }); $('key').value = ''; keySet(true);
     msg('keyMsg', 'Saved.', 'ok');
   };
   $('testKey').onclick = async () => {

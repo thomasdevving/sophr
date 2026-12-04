@@ -61,26 +61,30 @@
 
   function drawChart() {
     const svg = $('chart'); svg.textContent = '';
+    const ax = $('axis'); ax.textContent = '';
+    const label = (cls, text, left, top) => { const d = document.createElement('span'); d.className = cls; d.textContent = text; if (left !== null) d.style.left = left; if (top !== null) d.style.top = top; ax.appendChild(d); };
     const c = st.res.curve;
     let lo = 0, hi = 0;
     for (const p of c) { lo = Math.min(lo, p.actual, p.tilt, p.uniform); hi = Math.max(hi, p.actual, p.tilt, p.uniform); }
     const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
     const y = (v) => PAD.t + (H - PAD.t - PAD.b) * (1 - (v - lo) / (hi - lo));
     st.y = y;
-    const g = el('g', { class: 'grid' }, svg);
+    const g = el('g', {}, svg);
     for (let i = 0; i <= 4; i++) {
       const v = lo + (hi - lo) * i / 4, yy = y(v);
-      el('line', { x1: 0, x2: W, y1: yy, y2: yy }, g);
-      const tx = el('text', { x: 4, y: yy - 4 }, svg); tx.textContent = fmtUsd(v);
+      el('line', { class: 'gl', x1: 0, x2: W, y1: yy, y2: yy }, g);
+      label('yl num', fmtUsd(v), null, (100 * yy / H).toFixed(2) + '%');
     }
     el('line', { class: 'zero', x1: 0, x2: W, y1: y(0), y2: y(0) }, svg);
     // month ticks
     const d = new Date(st.t0); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
     for (; d.getTime() < st.t1; d.setUTCMonth(d.getUTCMonth() + 1)) {
-      const tx = el('text', { x: xOf(d.getTime()) + 3, y: H - 6 }, svg);
-      tx.textContent = d.toLocaleDateString('en-GB', { month: 'short' });
+      label('xl', d.toLocaleDateString('en-GB', { month: 'short' }), (100 * xOf(d.getTime()) / W).toFixed(2) + '%', null);
     }
     const defs = el('defs', {}, svg), cp = el('clipPath', { id: 'reveal' }, defs);
+    const grad = el('linearGradient', { id: 'tiltFill', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+    el('stop', { offset: '0', 'stop-color': '#d2f45c', 'stop-opacity': '.22' }, grad);
+    el('stop', { offset: '1', 'stop-color': '#d2f45c', 'stop-opacity': '0' }, grad);
     st.clip = el('rect', { x: 0, y: 0, width: 0, height: H }, cp);
     const step = (key) => {
       let dstr = `M${xOf(c[0].ts).toFixed(1)},${y(c[0][key]).toFixed(1)}`;
@@ -88,12 +92,12 @@
       return dstr;
     };
     const lines = el('g', { 'clip-path': 'url(#reveal)' }, svg);
+    el('path', { class: 'area', d: step('tilt') + `V${H - PAD.b}H${xOf(c[0].ts).toFixed(1)}Z` }, lines);
     el('path', { class: 'p-actual', d: step('actual') }, lines);
     el('path', { class: 'p-uniform', d: step('uniform') }, lines);
     el('path', { class: 'p-tilt', d: step('tilt') }, lines);
     st.head = el('line', { class: 'playhead', x1: 0, x2: 0, y1: PAD.t, y2: H - PAD.b }, svg);
-    const end = el('text', { x: W - 4, y: H - 6, 'text-anchor': 'end' }, svg);
-    end.textContent = 'open positions marked to market →';
+    label('endNote', 'open positions marked to market at the end', null, null);
     $('range').textContent = `· ${fmtDate(st.t0)} – ${fmtDate(st.t1)}`;
   }
 
@@ -108,32 +112,42 @@
     });
   }
 
-  function resetFeed() { st.shown = 0; $('feed').textContent = ''; $('alert').className = 'card alert'; $('alert').innerHTML = '<p class="empty muted">Press play. Tilt lights up every buy that adds to a winner you already hold.</p>'; }
+  function resetFeed() {
+    st.shown = 0;
+    $('feed').innerHTML = '<li class="none">Alerts appear here as the replay runs.</li>';
+    $('alert').className = 'panel alert';
+    $('alert').innerHTML = `<div class="empty"><b>Press play to replay this wallet.</b><span>Tilt flags every buy that adds to a token this wallet already holds, at a price more than 10% above its first buy.</span></div>`;
+  }
 
-  function bucketMedian(rel) {
-    const b = rel > 2 ? 2 : rel > 1.5 ? 1 : 0;
-    return S.dose[b];
+  function gauge(rel) {
+    const pos = Math.max(0, Math.min(1, (rel - 1) / 1.5)) * 100;   // scale 1.0x .. 2.5x
+    const b = rel > 2 ? 3 : rel > 1.5 ? 2 : rel > 1.1 ? 1 : 0;
+    const lab = (i, top, bottom) => `<span class="${i === b ? 'on' : ''}"><b>${top}</b>${bottom}</span>`;
+    return `<div class="gauge" role="img" aria-label="Price is ${(rel).toFixed(2)} times the first buy">
+        <div class="gTrack"><span></span><span></span><span></span><span></span><i class="gPin" style="left:${pos.toFixed(1)}%"></i></div>
+        <div class="gLabels">${lab(0, '1×', '')}${lab(1, S.dose[0].label, fmtPct(S.dose[0].r))}${lab(2, S.dose[1].label, fmtPct(S.dose[1].r))}${lab(3, S.dose[2].label, fmtPct(S.dose[2].r))}</div>
+      </div>`;
   }
 
   function renderAlert(l) {
     const name = l.label || l.token;
     const red = l.level === 'red';
-    const chip = red ? (Number.isFinite(l.vol24 ?? NaN) ? 'Chasing a winner in a thin market' : 'Far above your entry') : 'Chasing your own winner';
+    const chip = red ? (Number.isFinite(l.vol24 ?? NaN) ? 'Chasing in a thin market' : 'Far above your entry') : 'Chasing your own winner';
     const action = st.mode === 'block' ? `Tilt would have blocked this <b class="num">${fmtUsd(l.usd)}</b> add-on.` : `Tilt would have cut this <b class="num">${fmtUsd(l.usd)}</b> add-on to <b class="num">${fmtUsd(l.usd / 2)}</b>.`;
     const rec = C.personalRecord(st.res.buys, l.ts);
-    const bm = bucketMedian(l.rel);
     const a = $('alert');
-    a.className = 'card alert flash' + (red ? ' redf' : '');
+    a.className = 'panel alert flash lvl-' + l.level + (red ? ' redf' : '');
     a.innerHTML = `
-      <span class="chip ${l.level}"><span class="dot"></span>${chip}</span><span class="when num">${fmtDate(l.ts)}</span>
-      <h2>${escapeHtml(name)} is <span class="num">${fmtPct(l.rel - 1)}</span> above your first buy</h2>
-      <p>${action} In hindsight this lot returned <b class="num" style="color:${l.r < 0 ? 'var(--red)' : 'var(--tilt)'}">${fmtPct(l.r)}</b>.</p>
-      <div class="stat"><span>Add-ons ${bm.label} above entry · holdout median</span><b class="num">${fmtPct(bm.r)}</b></div>
+      <div class="alertTop"><span class="chip ${l.level}"><span class="dot"></span>${chip}</span><span class="when num">${fmtDate(l.ts)}</span></div>
+      <h2>${escapeHtml(name)} is <span class="num up">${fmtPct(l.rel - 1)}</span> above your first buy</h2>
+      ${gauge(l.rel)}
+      <p>${action} In hindsight this lot returned <b class="num" style="color:${l.r < 0 ? 'var(--red)' : 'var(--gain)'}">${fmtPct(l.r)}</b>.</p>
       <div class="stat"><span>Your earlier pyramid buys (closed)</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost · ${fmtUsd(rec.pnl, true)}` : 'none yet'}</b></div>`;
     setTimeout(() => a.classList.remove('flash', 'redf'), 700);
+    const f = $('feed'); const none = f.querySelector('.none'); if (none) none.remove();
     const li = document.createElement('li');
-    li.innerHTML = `<span class="dot ${l.level}"></span>${escapeHtml(name)} · ${fmtPct(l.rel - 1)} above entry<span class="num">${fmtUsd(l.usd)}</span>`;
-    const f = $('feed'); f.prepend(li); while (f.children.length > 5) f.lastChild.remove();
+    li.innerHTML = `<span class="dot ${l.level}"></span><span class="nm">${escapeHtml(name)}</span><span class="up num ${l.level}">${fmtPct(l.rel - 1)}</span><span class="usd num">${fmtUsd(l.usd)}</span>`;
+    f.prepend(li); while (f.children.length > 5) f.lastChild.remove();
   }
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -151,6 +165,7 @@
     st.head.style.display = st.t > 0 && st.t < 1 ? '' : 'none';
     for (const k of st.ticks) k.i.classList.toggle('future', k.ts > ts);
     $('scrub').value = Math.round(st.t * 1000);
+    $('scrub').style.setProperty('--p', (st.t * 100).toFixed(2) + '%');
     $('date').textContent = fmtDate(ts);
     // alerts passed
     let n = 0; while (n < st.flagged.length && st.flagged[n].ts <= ts) n++;
@@ -159,12 +174,28 @@
     st.shown = n;
     const caught = st.flagged.slice(0, n);
     $('cCaught').textContent = n;
+    $('feedCount').textContent = n ? `${n} so far` : '';
     $('cUsd').textContent = fmtUsd(caught.reduce((s, l) => s + l.usd, 0) * (st.mode === 'block' ? 1 : 0.5));
     // live tiles
     const i = idxAt(ts), p = st.res.curve[i];
     $('rActual').textContent = fmtUsd(p.actual, true); $('rActualDD').textContent = `max drawdown ${fmtUsd(st.dd.actual[i])}`;
     $('rUniform').textContent = fmtUsd(p.uniform, true); $('rUniformDD').textContent = `max drawdown ${fmtUsd(st.dd.uniform[i])}`;
     $('rTilt').textContent = fmtUsd(p.tilt, true); $('rTiltDD').textContent = `max drawdown ${fmtUsd(st.dd.tilt[i])}`;
+    const ddMax = Math.max(st.dd.actual[i], st.dd.uniform[i], st.dd.tilt[i]) || 1;
+    $('bActual').style.transform = `scaleX(${(st.dd.actual[i] / ddMax).toFixed(4)})`;
+    $('bUniform').style.transform = `scaleX(${(st.dd.uniform[i] / ddMax).toFixed(4)})`;
+    $('bTilt').style.transform = `scaleX(${(st.dd.tilt[i] / ddMax).toFixed(4)})`;
+    // hero + playhead bubble
+    $('hTilt').textContent = fmtUsd(p.tilt, true);
+    const vsU = p.tilt - p.uniform, vsA = p.tilt - p.actual;
+    $('hVsU').textContent = `${fmtUsd(vsU, true)} vs trade smaller`;
+    $('hVsU').className = 'chip num ' + (vsU > 0.005 ? 'lime' : vsU < -0.005 ? 'red' : 'ghost');
+    $('hVsA').textContent = `${fmtUsd(vsA, true)} vs actual`;
+    const live = st.t > 0;
+    const bx = (100 * x / W).toFixed(2) + '%', by = (100 * st.y(p.tilt) / H).toFixed(2) + '%';
+    for (const id of ['bubble', 'dotHead']) { const e = $(id); e.style.left = bx; e.style.top = by; e.classList.toggle('on', live); }
+    $('bubble').classList.toggle('edgeR', x / W > 0.9); $('bubble').classList.toggle('edgeL', x / W < 0.08);
+    $('bubbleVal').textContent = fmtUsd(p.tilt, true);
   }
 
   // ---------- playback
@@ -176,10 +207,10 @@
     if (st.t >= 1) { setPlaying(false); return; }
     st.raf = requestAnimationFrame(frame);
   }
+  function playState(k) { $('play').dataset.state = k; $('play').setAttribute('aria-label', { play: 'Play', pause: 'Pause', again: 'Replay from the start' }[k]); }
   function setPlaying(on) {
     st.playing = on;
-    $('play').textContent = on ? 'Pause' : st.t >= 1 ? 'Replay' : 'Play';
-    $('play').setAttribute('aria-label', $('play').textContent);
+    playState(on ? 'pause' : st.t >= 1 ? 'again' : 'play');
     if (on) {
       if (st.t >= 1) { st.t = 0; update(true); }
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) { st.t = 1; update(); setPlaying(false); return; }
@@ -204,7 +235,7 @@
   $('mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !st.data) return; st.mode = b.dataset.mode; press('mode', 'mode', st.mode); const t = st.t; compute(); st.t = t; update(true); });
   $('speed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.speed = +b.dataset.speed; press('speed', 'speed', b.dataset.speed); });
   $('play').addEventListener('click', () => setPlaying(!st.playing));
-  $('scrub').addEventListener('input', (e) => { setPlaying(false); st.t = e.target.value / 1000; update(true); $('play').textContent = st.t >= 1 ? 'Replay' : 'Play'; });
+  $('scrub').addEventListener('input', (e) => { setPlaying(false); st.t = e.target.value / 1000; update(true); playState(st.t >= 1 ? 'again' : 'play'); });
   document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); setPlaying(!st.playing); } });
   $('ownLoad').addEventListener('click', async () => {
     const addr = $('ownAddr').value.trim();
@@ -219,7 +250,10 @@
   });
 
   // scoreboard + method note
-  $('board').innerHTML = `Across <b>${S.walletsEvaluated}</b> independent wallets, blocking pyramid buys beat “just trade smaller” on both PnL and drawdown in <b>${Math.round(S.beat * 100)}%</b> of them, <b>${(S.delta * 100).toFixed(1)} pts</b> on deployed capital (95% CI ${(S.deltaLo * 100).toFixed(1)}–${(S.deltaHi * 100).toFixed(1)}). In the other ${100 - Math.round(S.beat * 100)}% it did not. See “Typical miss”.`;
+  $('beatPct').textContent = Math.round(S.beat * 100) + '%';
+  $('beatN').innerHTML = `of ${S.walletsEvaluated} independent<br>holdout wallets`;
+  $('beatBar').style.transform = `scaleX(${S.beat.toFixed(4)})`;
+  $('board').innerHTML = `Blocking pyramid buys added <b>${(S.delta * 100).toFixed(1)} pts</b> on deployed capital over “just trade smaller” (95% CI ${(S.deltaLo * 100).toFixed(1)}–${(S.deltaHi * 100).toFixed(1)}). In the other ${100 - Math.round(S.beat * 100)}% it did not help: see “Typical miss”.`;
   $('foot').textContent = 'Each buy keeps the trader’s own exits (pro-rata); open positions are marked at the Coingecko PnL price. Curves show realized PnL booked at sells, plus a final mark-to-market. Only positions whose full history is in the window are scored. “Just trade smaller” scales every buy down to the same capital Tilt leaves in the market. Demo wallets are anonymized: no address, token names replaced.';
 
   selectSource('win');

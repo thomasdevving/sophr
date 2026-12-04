@@ -4,3 +4,4 @@ __pycache__/
 *.pkl
 venv/
 venv
+.impeccable/hook.cache.json

@@ -13,7 +13,7 @@
       const first = trades.find((t) => t.token === mint && t.kind === 'buy').px;
       const v = C.checkBuy(trades, mint, first * 2.4, trades[trades.length - 1].ts + 1, 400000);
       return { flagged: true, verdict: { ...v, mint, symbol: 'BONKE', population: S.dose[v.rel > 2 ? 2 : v.rel > 1.5 ? 1 : 0],
-        stats: { beat: S.beat, wallets: S.walletsEvaluated }, overrides: { n: 3, closed: 2, lost: 2, pnl: -41.2 } } };
+        stats: { beat: S.beat, wallets: S.walletsEvaluated, dose: S.dose }, overrides: { n: 3, closed: 2, lost: 2, pnl: -41.2 } } };
     },
     WALLET: (m) => { window.__log.push({ type: 'WALLET', wallet: m.wallet }); return { ok: true }; },
     DECISION: (m) => { window.__log.push({ type: 'DECISION', decision: m.decision, reason: m.reason }); return { ok: true }; },
