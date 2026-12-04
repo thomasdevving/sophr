@@ -44,7 +44,7 @@ def wallet_rows(wid, j):
     if len(t) < MIN_TRADES: return None, dict(wid=wid, n=len(t), status='few')
 
     # which tokens have a full in-window history (first trade is a buy and window buys match the PnL endpoint)
-    exitV = {}
+    exitV = {}; lotR = {}; nbuy = defaultdict(int)
     for tok, g in t.groupby('token'):
         p = pn.get(tok)
         if p is None or g.iloc[0].kind != 'buy': continue
@@ -54,6 +54,22 @@ def wallet_rows(wid, j):
         pnl = (f(p.get('realized_pnl_usd')) if p.get('realized_pnl_usd') is not None else 0) + \
               (f(p.get('unrealized_pnl_usd')) if p.get('unrealized_pnl_usd') is not None else 0)
         exitV[tok] = max((tb + pnl) / tu, 0.0)
+        # lot-level exit: every sell takes a pro-rata share of each open lot; what is left is marked at the
+        # current price implied by the PnL endpoint, p_now = (buy_usd + pnl - sell_usd) / remaining units
+        tsu, tst = f(p.get('total_sell_usd')) or 0.0, f(p.get('total_sell_token_amount')) or 0.0
+        tsu = 0.0 if tsu != tsu else tsu; tst = 0.0 if tst != tst else tst
+        rem = tu - tst
+        p_now = max(tb + pnl - tsu, 0.0) / rem if rem > 0.005 * tu else 0.0
+        lots = []
+        for y in g.itertuples():
+            if y.kind == 'buy': lots.append([y.units, 0.0, y.usd])
+            else:
+                op = sum(l[0] for l in lots)
+                if op <= 0: continue
+                fr = min(1.0, y.units / op)
+                for l in lots:
+                    q = l[0] * fr; l[1] += q * y.px; l[0] -= q
+        lotR[tok] = [(l[1] + l[0] * p_now) / l[2] - 1 for l in lots]
 
     hold = defaultdict(float); cost = defaultdict(float); peak = defaultdict(float)
     first_px = {}; ep_real = defaultdict(float); known = set(); dirty = set()
@@ -77,7 +93,9 @@ def wallet_rows(wid, j):
                 mins_since_loss_other=min(other) if other else np.nan,
                 loss24_rel=sum(l for a, b, l in loss_sells) / med if med == med else np.nan,
                 n_closes=len(closes), streak=streak, burst=len(recent), hour=ts.hour,
-                r=exitV[tok] / x.px - 1 if tok in exitV else np.nan))
+                r_v=exitV[tok] / x.px - 1 if tok in exitV else np.nan,
+                r=lotR[tok][nbuy[tok]] if tok in lotR else np.nan))
+            nbuy[tok] += 1
             if tok not in known and tok not in dirty:
                 known.add(tok)
             if hold[tok] <= 0: first_px[tok] = x.px; ep_real[tok] = 0.0; peak[tok] = 0.0
@@ -106,7 +124,7 @@ def main(sub):
         r, s = wallet_rows(amap[os.path.basename(fn)[:-5]], json.load(open(fn)))
         ws.append(s); rows += r or []
     B = pd.DataFrame(rows); W = pd.DataFrame(ws)
-    B['r'] = B.r.clip(lower=-1)
+    B['r'] = B.r.clip(lower=-1); B['r_v'] = B.r_v.clip(lower=-1)
     B.to_pickle(f'{D}/buys_{sub}.pkl'); W.to_pickle(f'{D}/wallets_{sub}.pkl')
     print(W.status.value_counts().to_dict())
     print('buys', len(B), 'with outcome', int(B.r.notna().sum()), 'wallets with outcome lots', B[B.r.notna()].wid.nunique())

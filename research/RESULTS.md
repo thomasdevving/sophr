@@ -57,3 +57,13 @@ This section was written and committed before any recipe was evaluated. The only
   - after the moonshot exclusion, both mean Δ and beat rate still pass;
   - coverage is at least 50%.
 - If nothing passes, the report says so and gives the best honest framing.
+
+### Deviation 1: outcome definition (decided on dev-train only, before any test or holdout data)
+- **What I saw.** A debug run on dev-train showed that `r = V/px − 1` gives every lot of a position the same exit value `V`. `V` then includes sells that happened *before* a later add-on. As a result, an add-on is credited with exits it never took part in. The bias also inflates the tail: the 99th percentile of `r` was 20× and the mean was +282%.
+- **New primary outcome (lot-level, pro-rata).**
+  - Replay each token's in-window trades.
+  - Every sell removes the same fraction from each open lot, at the sell price.
+  - Units left at the end are marked at the current price implied by the PnL endpoint, `(total_buy_usd + pnl − total_sell_usd) / remaining units`.
+- **Check.** Summed per token, both definitions agree: correlation 0.999, median absolute difference 0.
+- **Reporting.** The old definition is kept as `r_v` and reported for the frozen recipes as a sensitivity check.
+- **Effect on the pre-registration.** Everything else in section 1 is unchanged.
