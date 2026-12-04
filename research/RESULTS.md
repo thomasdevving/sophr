@@ -1,0 +1,59 @@
+# Tilt: results
+
+## 1. Pre-registration (committed before any state-by-outcome analysis on the v3 data)
+
+This section was written and committed before any recipe was evaluated. The only things looked at beforehand were feature distributions and the overall lot-return distribution. Outcomes were never split by state. Anything below this section that departs from it is flagged as a deviation.
+
+### Data and unit
+- **Wallets.** Dev set `w` holds about 450 random wallets. The holdout `w2` holds about 1,500 wallets, disjoint from `w`. Both were sampled from trending and new Solana pools, and both cover 5 Sep to 4 Dec 2026.
+- **Exclusions.** A wallet is excluded if the trade-page cap is hit, it has more than 100 trades per active day, it has fewer than 20 trades, or the PnL endpoint returns nothing.
+- **Unit: one buy trade (a lot).** A lot gets an outcome only if the token's whole buy history lies inside the window. Concretely, the first in-window trade is a buy, and the window buy dollars are within 20% of the PnL endpoint's `total_buy_usd`.
+- **Outcome.** `r = V/px - 1`, where `V = (total_buy_usd + realized + unrealized PnL) / total_buy_token_amount`. Lot PnL is `usd * r`. Unrealized PnL is marked on 4 Dec 2026.
+- **Features.** All features are computed only from the wallet's own trades before the buy, plus market data from before the buy (`src/build_buys.py`, `src/market_features.py`).
+- **Time split.** Train is buys before 2026-11-02 00:00 UTC. Test is buys on or after that time.
+
+### States (thresholds fixed now)
+| id | state | definition at buy time |
+|---|---|---|
+| avgdown | averaging down | add-on to an open position at a price below 0.9× the episode's first buy price |
+| pyramid | chasing own winner | add-on at a price above 1.1× the first buy price |
+| big | oversized | size above 2× the trailing median of the wallet's last 50 buys (at least 5 earlier buys needed) |
+| streak | losing streak | the last 3 or more closed positions were losses |
+| revenge | revenge trade | a loss-making sell of a *different* token in the previous 30 minutes |
+| loss24 | bleeding day | realized losses over the last 24 hours exceed 5× the trailing median buy size |
+| burst | burst trading | 20 or more trades in the previous 60 minutes |
+| pump1h | chasing a pump (short) | the token is up more than 50% versus 1 hour before the buy |
+| pump24 | chasing a pump (day) | the token is up more than 200% versus 24 hours before, or versus the pool launch if younger |
+| young | fresh launch | the pool is less than 1 hour old at the buy |
+
+### Interventions
+- `block`: the lot is not executed, so its PnL becomes 0.
+- `capmed`: the lot size is capped to the trailing median size.
+- `cap25`, `cap50`, `cap75`: the lot is executed at 25%, 50% or 75% of its size.
+- `cool15`, `cool60`: the lot is executed with the same dollars 15 or 60 minutes later, at the real price from 5-minute pool OHLCV. The new return is `V/px_N - 1`. If no candle exists, the price is unchanged.
+
+### Search space (at most 84 recipes)
+1. 10 single states × 7 interventions, giving 70 recipes.
+2. The union of every state whose dev-train mean effect has a 95% CI above 0, crossed with the 7 interventions, giving 7 recipes.
+3. A depth-2 decision tree fitted on dev-train lots. The target is `r < -0.5`, with `min_samples_leaf=500`, and the inputs are the raw features. Leaves whose predicted rate is more than 10 percentage points above the base rate form the state. Crossed with the 7 interventions, this gives 7 recipes.
+
+### Metrics, per wallet and evaluation set (wallets with at least 5 outcome lots)
+- Actual PnL is `A = Σ usd·r`. Recipe PnL is `R`. Capital is `C = Σ usd`, and the recipe deploys `C'`.
+- The scale factor is `k = C'/C`. The **same-capital uniform baseline** is `U = k·A`, with drawdown `k·DD_A`. For cooldowns, `C' = C`, so `U = A`.
+- Drawdown `DD` is the maximum peak-to-trough drop of cumulative PnL, with each lot's PnL booked at its buy time.
+- **Beat:** `R > U` and `DD_R < DD_U` (strict), among *touched* wallets, meaning at least one intervention in the set.
+- **Key effect:** `Δ = (R − U)/C`, in return points on deployed capital. It is reported as the mean across touched wallets after winsorizing at the 1st and 99th percentiles across wallets, with a wallet bootstrap 95% CI (2,000 resamples). The median is also reported.
+- Total dollars versus actual and versus uniform; PnL/DD for the recipe versus actual (uniform has the same PnL/DD as actual).
+- **Moonshot sensitivity:** drop the top 1% of lots by `r` in the evaluation set and recompute.
+- Worst single-wallet cost: `min(R − A)` and `min(R − U)`.
+- Coverage: the share of evaluated wallets that are touched, and interventions per touched wallet per active week.
+
+### Selection and validation
+- **Selection.** Rank recipes on dev-train by the lower bound of the Δ CI. A recipe needs dev-train coverage of at least 50%. Freeze the top 3 recipes with distinct states. No re-tuning after this point.
+- **Validation.** (a) Dev wallets, test period. (b) Holdout wallets, full 90 days, with one row per wallet. This is the primary check. Holdout per-period numbers are also reported.
+- **Acceptance (holdout, full window).** All four must hold:
+  - the beat rate is at least 60% of touched wallets;
+  - the Δ CI lower bound is above 0;
+  - after the moonshot exclusion, both mean Δ and beat rate still pass;
+  - coverage is at least 50%.
+- If nothing passes, the report says so and gives the best honest framing.
