@@ -1,8 +1,8 @@
 {
  "frozen": [
   "pyramid|block",
-  "pump24|block",
-  "union(pyramid+pump24)|cap75"
+  "tree|block",
+  "pump24|block"
  ],
  "union": [
   "pyramid",
@@ -12,6 +12,6 @@
   "bad_leaves": [
    5
   ],
-  "text": "|--- addon_rel <= 2.24\n|   |--- age_h <= 2.45\n|   |   |--- class: 0\n|   |--- age_h >  2.45\n|   |   |--- class: 0\n|--- addon_rel >  2.24\n|   |--- vol24 <= 1547927.75\n|   |   |--- class: 1\n|   |--- vol24 >  1547927.75\n|   |   |--- class: 0\n"
+  "text": "|--- addon_rel <= 1.65\n|   |--- age_h <= 2.45\n|   |   |--- class: 0\n|   |--- age_h >  2.45\n|   |   |--- class: 0\n|--- addon_rel >  1.65\n|   |--- vol24 <= 1547927.75\n|   |   |--- class: 1\n|   |--- vol24 >  1547927.75\n|   |   |--- class: 0\n"
  }
 }

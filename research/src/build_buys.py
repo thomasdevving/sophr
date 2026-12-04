@@ -40,7 +40,11 @@ def wallet_rows(wid, j):
     t['units'] = np.where(buy, t.to_token_amount, t.from_token_amount)
     t['px'] = np.where(buy, t.price_to_in_usd, t.price_from_in_usd)
     t['units'] = t.units.map(f); t['px'] = t.px.map(f); t['usd'] = t.volume_in_usd.map(f)
-    t = t[(t.token != SOL) & (~t.token.isin(stable)) & (t.usd > 0) & (t.px > 0)].sort_values('ts')
+    # deterministic order: time, then buys before sells inside the same block (multi-hop swaps buy an
+    # intermediate token before selling it), then oldest-first API position (the API lists newest first)
+    t['_k'] = (t.kind != 'buy').astype(int); t['_i'] = -np.arange(len(t))
+    t = t[(t.token != SOL) & (~t.token.isin(stable)) & (t.usd > 0) & (t.px > 0) & (t.units > 0)]
+    t = t.sort_values(['ts', '_k', '_i'], kind='mergesort')
     if len(t) < MIN_TRADES: return None, dict(wid=wid, n=len(t), status='few')
 
     # which tokens have a full in-window history (first trade is a buy and window buys match the PnL endpoint)

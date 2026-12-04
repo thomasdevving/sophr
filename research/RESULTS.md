@@ -80,131 +80,163 @@ This section was written and committed before any recipe was evaluated. The only
 - **Conclusion.** The two valuations disagree in sign. Cooldowns cannot be valued credibly from trade data with a fixed-exit assumption. **No cooldown claim is made.** Cooldown rows stay in `results/search_train.csv` for transparency.
 - **Effect on selection.** Under the original valuation, all three frozen recipes would have been cooldowns. The frozen set below comes from the corrected run.
 
-### Frozen recipes (dev-train selection, rule from section 1)
-1. `pyramid|block`: do not add to a position that is already up more than 10% from your first entry. On dev-train: 83% coverage, 69% of touched wallets beat uniform on both dollars and drawdown, Δ +3.1 pts (CI +1.5 to +4.6).
-2. `pump24|block`: do not buy a token that is up more than 200% in the last 24 hours. On dev-train: Δ +0.9 pts (CI 0.0 to +1.9), beat rate 53%.
-3. `union(pyramid+pump24)|cap75`: trim either state to 75% size. On dev-train: Δ +0.3 pts (CI −0.0 to +0.6), beat rate 62%.
+### Deviation 3: deterministic trade order (a bug fix, made after the first holdout run)
+- **The bug.** Building the browser extension needed a JavaScript port of `build_buys.py`. The port matched the Python on only 32 of 60 holdout wallets. Trades in the same block (same second) were ordered by pandas' default, unstable sort, so a buy and a sell of the same token in one transaction could land in either order. That changes the episode and eligibility logic.
+- **The fix.** Both implementations now sort by time, then buys before sells inside a block, then by the API's (reversed) list position. Zero-unit trades are dropped.
+- **Parity.** After the fix, the JS core and the Python pipeline agree on every one of the 625 holdout wallets with outcome lots, on lot count, flagged count and both PnL totals (`extension/test/parity.js`).
+- **Rerun.** The whole pipeline was rerun and the pre-registered selection rule was applied again, unchanged. The frozen set changed:
+  - Before the fix it was `pyramid · block`, `pump24 · block`, `union(pyramid+pump24) · cap75`. On holdout the first passed, the second failed, and the third failed narrowly (59.8% beat).
+  - After the fix it is `pyramid · block`, `tree · block`, `pump24 · block`. The depth-2 tree now reaches 59% dev-train coverage, against 47% before.
+- **Caveat on the tree.** Its holdout validation was run *after* I had seen post-hoc dose-response numbers on the holdout (section 5). Its selection was mechanical, but treat its holdout pass as less clean than `pyramid · block`'s.
 
-The depth-2 tree (add-on above 2.24× the first price in a pool with under $1.5M of 24-hour volume) scored well, but its coverage was 47%, below the 50% eligibility rule, so it is not frozen.
+### Frozen recipes (final, dev-train selection, rule from section 1)
 
+1. `pyramid · block`. On dev-train: coverage 83%, beat 70%, Δ +3.1 (+1.5…+4.7) pts.
+2. `tree · block`. On dev-train: coverage 59%, beat 73%, Δ +3.3 (+0.4…+5.8) pts.
+3. `pump24 · block`. On dev-train: coverage 92%, beat 54%, Δ +1.0 (+0.2…+1.9) pts.
+
+Tree state (`tree`): a lot is flagged when it falls in leaf [5] below.
+```
+|--- addon_rel <= 1.65
+|   |--- age_h <= 2.45
+|   |   |--- class: 0
+|   |--- age_h >  2.45
+|   |   |--- class: 0
+|--- addon_rel >  1.65
+|   |--- vol24 <= 1547927.75
+|   |   |--- class: 1
+|   |--- vol24 >  1547927.75
+|   |   |--- class: 0
+```
+In words: an add-on at more than **1.65× your first entry**, in a pool that traded **less than about $1.5M in the previous 24 hours**. In other words, chasing your own winner in a thin market.
 
 ## 2. Data actually used
-- **Dev set (`w`).** 450 wallets: 297 used, 65 capped bots, 6 bots by trades per day, 82 with too few trades. 51,010 outcome lots from 212 wallets.
-- **Holdout (`w2`).** 1,400 wallets (the brief asked for about 1,500): 900 used, 205 capped bots, 27 bots by trades per day, 268 with too few trades. 142,388 outcome lots from 625 wallets.
-- **Market data.** 5-minute OHLCV was fetched for 35,200 pool/token pairs. As a check, the trade price matches the candle close at the buy, with a median ratio of 1.000.
-- **Cost.** About 60k Coingecko calls in total.
-- **Evaluation rule.** A wallet is evaluated in a set if it has at least 5 outcome lots in that set. That gives 108 wallets in dev-train, 201 in dev-test and 612 in holdout-full.
+- **Dev set (`w`).** 450 wallets: 297 used, 65 capped bots, 6 bots by trades per day, 82 with too few trades. 51,555 outcome lots from 213 wallets.
+- **Holdout (`w2`).** 1,400 wallets (the brief asked for about 1,500): 900 used, 205 capped bots, 27 bots by trades per day, 268 with too few trades. 143,650 outcome lots from 625 wallets.
+- **Market data.** 5-minute OHLCV, priced in the traded token, around every outcome lot. The median ratio of trade price to candle close at the buy is 1.000.
+- **Cost.** About 61k Coingecko calls in total.
+- **Evaluation rule.** A wallet is evaluated in a set if it has at least 5 outcome lots in that set.
 
 ## 3. Every tested recipe on dev-train
 Each cell is mean Δ in points / beat rate (beats uniform on dollars *and* drawdown). The full metrics for all 84 recipes are in `results/search_train.csv`.
 
-| state | block | capmed | cap25 | cap50 | cap75 | cool15 | cool60 |
+| state (dev-train coverage) | block | capmed | cap25 | cap50 | cap75 | cool15 | cool60 |
 |---|---|---|---|---|---|---|---|
-| avgdown (cov 77%) | -0.3 / 45% | -0.2 / 35% | -0.2 / 46% | -0.1 / 47% | -0.1 / 47% | -0.1 / 33% | -0.4 / 34% |
-| pyramid (cov 83%) | +3.1 / 69% | +0.9 / 58% | +2.3 / 70% | +1.5 / 71% | +0.8 / 71% | -1.7 / 31% | -2.2 / 33% |
-| big (cov 86%) | -0.7 / 33% | -0.4 / 38% | -0.5 / 35% | -0.4 / 37% | -0.2 / 38% | -1.3 / 22% | -1.9 / 20% |
-| streak (cov 78%) | -0.3 / 38% | -0.3 / 36% | -0.2 / 38% | -0.1 / 39% | -0.1 / 39% | -1.9 / 25% | -3.1 / 21% |
-| revenge (cov 84%) | -1.0 / 33% | -0.3 / 30% | -0.8 / 33% | -0.5 / 33% | -0.3 / 34% | -1.3 / 21% | -2.2 / 18% |
-| loss24 (cov 66%) | +0.6 / 30% | -0.1 / 32% | +0.5 / 31% | +0.3 / 34% | +0.2 / 39% | -4.8 / 14% | -6.7 / 15% |
-| burst (cov 38%) | +1.4 / 41% | +0.4 / 37% | +1.0 / 41% | +0.7 / 41% | +0.3 / 44% | -0.5 / 22% | -0.4 / 22% |
-| pump1h (cov 89%) | +0.0 / 33% | -0.4 / 30% | +0.0 / 34% | +0.0 / 38% | +0.0 / 43% | -3.6 / 22% | -4.7 / 22% |
-| pump24 (cov 92%) | +0.9 / 53% | +0.0 / 43% | +0.7 / 53% | +0.5 / 53% | +0.2 / 56% | -3.3 / 20% | -4.4 / 22% |
-| young (cov 89%) | -3.1 / 32% | -1.2 / 26% | -2.3 / 32% | -1.5 / 33% | -0.8 / 34% | -3.5 / 30% | -4.1 / 27% |
-| union(pyramid+pump24) (cov 96%) | +1.1 / 58% | +0.3 / 45% | +0.8 / 58% | +0.6 / 60% | +0.3 / 62% | -3.0 / 20% | -4.4 / 23% |
-| tree (cov 47%) | +4.1 / 78% | +0.3 / 67% | +3.0 / 78% | +2.0 / 78% | +1.0 / 78% | -0.7 / 43% | -1.3 / 37% |
+| avgdown (77%) | -0.3 / 46% | -0.2 / 40% | -0.2 / 47% | -0.1 / 48% | -0.1 / 48% | -0.1 / 33% | -0.4 / 34% |
+| pyramid (83%) | +3.1 / 70% | +0.9 / 58% | +2.3 / 71% | +1.6 / 72% | +0.8 / 72% | -1.7 / 33% | -2.1 / 36% |
+| big (86%) | -0.8 / 34% | -0.4 / 38% | -0.6 / 37% | -0.4 / 38% | -0.2 / 38% | -1.3 / 22% | -2.0 / 22% |
+| streak (79%) | -0.3 / 35% | -0.4 / 34% | -0.2 / 35% | -0.2 / 36% | -0.1 / 36% | -2.0 / 21% | -3.2 / 22% |
+| revenge (83%) | -1.3 / 31% | -0.4 / 28% | -1.0 / 31% | -0.6 / 31% | -0.3 / 31% | -1.5 / 17% | -2.3 / 18% |
+| loss24 (66%) | +0.6 / 30% | -0.1 / 32% | +0.4 / 31% | +0.3 / 34% | +0.1 / 39% | -4.8 / 13% | -6.7 / 11% |
+| burst (38%) | +1.3 / 41% | +0.3 / 37% | +1.0 / 41% | +0.7 / 41% | +0.3 / 44% | -0.5 / 22% | -0.4 / 22% |
+| pump1h (89%) | +0.1 / 33% | -0.4 / 31% | +0.1 / 34% | +0.0 / 36% | +0.0 / 43% | -3.5 / 22% | -4.7 / 23% |
+| pump24 (92%) | +1.0 / 54% | +0.1 / 45% | +0.8 / 55% | +0.5 / 55% | +0.3 / 58% | -3.3 / 20% | -4.4 / 23% |
+| young (89%) | -3.1 / 33% | -1.2 / 28% | -2.3 / 33% | -1.5 / 33% | -0.8 / 36% | -3.4 / 30% | -4.1 / 27% |
+| union(pyramid+pump24) (96%) | +1.2 / 59% | +0.4 / 45% | +0.9 / 59% | +0.6 / 61% | +0.3 / 62% | -3.0 / 21% | -4.3 / 24% |
+| tree (59%) | +3.3 / 73% | +0.3 / 58% | +2.5 / 73% | +1.6 / 73% | +0.8 / 73% | -1.4 / 36% | -1.9 / 44% |
 
 Cooldown columns use the corrected valuation and are not credible in either direction (Deviation 2).
 
 ## 4. Frozen recipes: validation
 Δ is in return points on deployed capital, winsorized mean across touched wallets, with a wallet bootstrap 95% CI. Dollar columns are in USD. `r_v` is the original outcome definition, kept as a sensitivity check.
 
-| recipe | set | wallets | coverage | beat (both) | beat $ | beat DD | Δ pts (95% CI) | $ vs uniform (total / median) | worst wallet vs uniform | moonshot-excl. beat / Δ lower | PnL/DD recipe vs actual |
+| recipe | set | wallets | coverage | beat (both) | beat $ | beat DD | Δ pts (95% CI) | $ vs uniform: total / median | worst wallet vs uniform | moonshot-excl. beat / Δ low | PnL/DD recipe vs actual |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `pyramid · block` | dev_train | 108 | 83% | **69%** | 82% | 70% | +3.1 (+1.5…+4.6) | -13,082 / +4.17 | -20,119 | 71% / +2.5 | -0.67 vs -0.82 |
-| `pyramid · block` | dev_test | 201 | 85% | **68%** | 80% | 69% | +3.3 (+2.5…+4.0) | +371,340 / +2.49 | -30,089 | 69% / +2.4 | -0.82 vs -0.95 |
-| `pyramid · block` | holdout_full | 612 | 86% | **68%** | 78% | 70% | +2.8 (+2.4…+3.3) | +101,682 / +3.86 | -3,108 | 68% / +2.0 | -0.82 vs -0.93 |
-| `pyramid · block` | holdout_full (r_v) | 612 | 86% | **72%** | 83% | 74% | +4.6 (+4.1…+5.1) | +238,896 / +7.40 | -2,666 | 73% / +3.6 | -0.23 vs -0.57 |
-| `pyramid · block` | holdout_train | 314 | 82% | **68%** | 81% | 72% | +2.7 (+2.1…+3.3) | +60,170 / +10.41 | -2,607 | 69% / +2.0 | -0.73 vs -0.86 |
-| `pyramid · block` | holdout_test | 577 | 82% | **67%** | 78% | 69% | +3.2 (+2.7…+3.7) | +44,932 / +2.56 | -3,597 | 68% / +2.4 | -0.83 vs -0.93 |
-| `pump24 · block` | dev_train | 108 | 92% | **53%** | 62% | 56% | +0.9 (+0.0…+1.9) | +7,284 / +1.22 | -5,195 | 55% / +0.2 | -0.84 vs -0.82 |
-| `pump24 · block` | dev_test | 201 | 91% | **51%** | 64% | 52% | +0.3 (-0.5…+1.0) | +40,502 / +0.90 | -1,588 | 53% / -0.5 | -0.86 vs -0.94 |
-| `pump24 · block` | holdout_full | 612 | 92% | **48%** | 57% | 51% | -0.2 (-0.6…+0.3) | -23,834 / +0.76 | -27,170 | 49% / -0.4 | -0.90 vs -0.94 |
-| `pump24 · block` | holdout_full (r_v) | 612 | 92% | **56%** | 70% | 58% | +1.6 (+0.9…+2.2) | +150,893 / +4.50 | -12,125 | 58% / +1.1 | -0.34 vs -0.58 |
-| `pump24 · block` | holdout_train | 314 | 90% | **49%** | 59% | 52% | +1.0 (+0.4…+1.5) | -35,257 / +1.54 | -30,788 | 49% / +0.3 | -0.82 vs -0.87 |
-| `pump24 · block` | holdout_test | 577 | 89% | **46%** | 56% | 49% | -0.2 (-0.7…+0.3) | +13,287 / +0.30 | -5,465 | 48% / -0.6 | -0.92 vs -0.94 |
-| `union(pyramid+pump24) · cap75` | dev_train | 108 | 96% | **62%** | 70% | 65% | +0.3 (-0.0…+0.6) | -2,191 / +0.40 | -3,892 | 63% / +0.2 | -0.83 vs -0.83 |
-| `union(pyramid+pump24) · cap75` | dev_test | 201 | 96% | **58%** | 68% | 62% | +0.2 (+0.1…+0.4) | +3,396 / +0.27 | -6,335 | 58% / +0.1 | -0.94 vs -0.94 |
-| `union(pyramid+pump24) · cap75` | holdout_full | 612 | 97% | **60%** | 65% | 66% | +0.2 (+0.1…+0.3) | +14,404 / +0.32 | -2,997 | 58% / +0.1 | -0.93 vs -0.93 |
-| `union(pyramid+pump24) · cap75` | holdout_full (r_v) | 612 | 97% | **71%** | 78% | 76% | +0.9 (+0.7…+1.0) | +76,872 / +1.68 | -2,793 | 71% / +0.7 | -0.51 vs -0.55 |
-| `union(pyramid+pump24) · cap75` | holdout_train | 314 | 95% | **60%** | 66% | 66% | +0.4 (+0.3…+0.5) | +4,252 / +0.97 | -3,337 | 57% / +0.2 | -0.85 vs -0.87 |
-| `union(pyramid+pump24) · cap75` | holdout_test | 577 | 95% | **57%** | 65% | 62% | +0.2 (+0.1…+0.3) | +10,622 / +0.16 | -1,213 | 58% / +0.1 | -0.93 vs -0.93 |
+| `pyramid · block` | dev_train | 108 | 83% | **70%** | 82% | 72% | +3.1 (+1.5…+4.7) | -11,346 / +3.89 | -20,152 | 73% / +2.5 | -0.67 vs -0.82 |
+| `pyramid · block` | dev_test | 202 | 84% | **68%** | 81% | 69% | +3.2 (+2.5…+4.0) | +6,967 / +2.52 | -30,083 | 68% / +2.3 | -0.82 vs -0.95 |
+| `pyramid · block` | holdout_full | 612 | 86% | **67%** | 78% | 70% | +2.9 (+2.4…+3.3) | +103,821 / +3.87 | -3,090 | 67% / +2.0 | -0.81 vs -0.93 |
+| `pyramid · block` | holdout_full (r_v) | 612 | 86% | **72%** | 84% | 73% | +4.6 (+4.1…+5.2) | +237,644 / +7.54 | -2,666 | 73% / +3.6 | -0.22 vs -0.57 |
+| `pyramid · block` | holdout_train | 315 | 82% | **68%** | 82% | 72% | +2.8 (+2.2…+3.3) | +61,874 / +12.01 | -2,590 | 70% / +2.0 | -0.70 vs -0.86 |
+| `pyramid · block` | holdout_test | 577 | 82% | **67%** | 78% | 68% | +3.2 (+2.7…+3.7) | +45,115 / +2.52 | -3,597 | 67% / +2.4 | -0.82 vs -0.94 |
+| `tree · block` | dev_train | 108 | 59% | **73%** | 81% | 73% | +3.3 (+0.4…+5.8) | -28,649 / +3.34 | -36,902 | 73% / +2.6 | -0.74 vs -0.82 |
+| `tree · block` | dev_test | 202 | 58% | **75%** | 85% | 75% | +3.7 (+2.8…+4.7) | -14,317 / +2.42 | -46,930 | 77% / +2.7 | -0.93 vs -0.96 |
+| `tree · block` | holdout_full | 612 | 66% | **73%** | 84% | 74% | +2.5 (+2.1…+3.0) | +26,156 / +3.28 | -2,439 | 72% / +1.9 | -0.85 vs -0.94 |
+| `tree · block` | holdout_full (r_v) | 612 | 66% | **71%** | 88% | 72% | +3.9 (+3.3…+4.5) | +66,371 / +5.79 | -1,682 | 72% / +2.9 | -0.22 vs -0.56 |
+| `tree · block` | holdout_train | 315 | 58% | **67%** | 82% | 67% | +3.5 (+2.5…+4.5) | +17,145 / +3.43 | -1,348 | 66% / +2.2 | -0.78 vs -0.87 |
+| `tree · block` | holdout_test | 577 | 60% | **78%** | 86% | 79% | +3.0 (+2.5…+3.5) | +10,392 / +2.29 | -1,362 | 79% / +2.2 | -0.90 vs -0.95 |
+| `pump24 · block` | dev_train | 108 | 92% | **54%** | 63% | 57% | +1.0 (+0.2…+1.9) | +7,963 / +1.28 | -4,955 | 55% / +0.3 | -0.84 vs -0.82 |
+| `pump24 · block` | dev_test | 202 | 91% | **52%** | 66% | 54% | +0.5 (-0.3…+1.1) | +42,659 / +1.07 | -1,577 | 54% / -0.4 | -0.86 vs -0.94 |
+| `pump24 · block` | holdout_full | 612 | 92% | **50%** | 59% | 52% | -0.1 (-0.6…+0.3) | -15,786 / +1.00 | -26,537 | 50% / -0.3 | -0.90 vs -0.94 |
+| `pump24 · block` | holdout_full (r_v) | 612 | 92% | **56%** | 70% | 58% | +1.6 (+0.9…+2.2) | +150,793 / +4.48 | -12,125 | 58% / +1.1 | -0.34 vs -0.59 |
+| `pump24 · block` | holdout_train | 315 | 90% | **50%** | 61% | 54% | +1.1 (+0.6…+1.6) | -29,195 / +2.35 | -30,206 | 50% / +0.4 | -0.82 vs -0.87 |
+| `pump24 · block` | holdout_test | 577 | 89% | **46%** | 56% | 49% | -0.1 (-0.7…+0.3) | +14,987 / +0.35 | -5,465 | 48% / -0.5 | -0.91 vs -0.94 |
 
 ### Verdict on the acceptance bar (holdout, full window)
 | recipe | beat ≥ 60% | Δ CI > 0 | survives moonshot exclusion | coverage ≥ 50% | result |
 |---|---|---|---|---|---|
-| `pyramid · block` | 68% ✓ | +2.4…+3.3 ✓ | 68%, Δ low +2.0 ✓ | 86% ✓ | **PASS** |
-| `pump24 · block` | 48% ✗ | −0.6…+0.3 ✗ | ✗ | 92% ✓ | fail |
-| `union(pyramid+pump24) · cap75` | 59.8% ✗ (borderline) | +0.1…+0.3 ✓ | 58% ✗ | 97% ✓ | fail |
+| `pyramid · block` | 67% ✓ | +2.4…+3.3 ✓ | 67%, Δ low +2.0 ✓ | 86% ✓ | **PASS** |
+| `tree · block` | 73% ✓ | +2.1…+3.0 ✓ | 72%, Δ low +1.9 ✓ | 66% ✓ | **PASS** |
+| `pump24 · block` | 50% ✗ | -0.6…+0.3 ✗ | 50%, Δ low -0.3 ✗ | 92% ✓ | fail |
 
 **Winner: `pyramid · block`.** Do not add to a position when the price is already more than 10% above your first entry in it.
 - It passes on the independent holdout, and every split (dev-test, holdout-train, holdout-test) gives the same answer.
-- On holdout it beats the same-capital uniform baseline on both dollars and drawdown in 68% of touched wallets.
-- Compared with doing nothing, it improves PnL in 86% of touched wallets and drawdown in 90%.
-- Median max drawdown falls from \$129 to \$66. Uniform downsizing to the same capital reaches \$69, so the recipe matches uniform on drawdown risk and beats it on PnL.
+- On holdout it beats the same-capital uniform baseline on both dollars and drawdown in 67% of touched wallets.
+- Compared with doing nothing, it improves PnL in 86% of touched wallets and drawdown in 89%.
+- Median max drawdown falls from $123 to $62. Uniform downsizing to the same capital reaches $68.
 - It keeps 84% of capital deployed.
+
+**Also passes: `tree · block`.** This is the stricter state inside pyramiding: more than 1.65× your entry in a pool with under ~$1.5M of 24-hour volume.
+- Coverage is lower (66%), but the beat rate is higher (73%).
+- Δ is +2.5 (+2.1…+3.0).
+- In the product it serves as the **red** alert level (see the caveat on the tree in Deviation 3).
+
+`pump24 · block` (do not buy after a +200% day) fails: beat 50%.
 
 ## 5. Post-hoc robustness (not pre-registered; run after the holdout verdict)
 The question is whether the effect is specific to pyramiding, or would show up for any add-on, any random 24% of lots, or any large move. The table below uses the holdout and the `block` intervention. Full results are in `results/robustness_holdout.csv`.
 
-| check (holdout, block) | lots hit | lot median r | coverage | beat | Δ pts (95% CI) | moonshot-excl. beat |
+| check | lots hit | lot median r | coverage | beat | Δ pts (95% CI) | moonshot-excl. beat |
 |---|---|---|---|---|---|---|
-| pyramid >1.1x (frozen) | 24% | -53% | 86% | 68% | +2.8 (+2.4…+3.3) | 68% |
-| placebo: add-on within 0.9-1.1x | 19% | -6% | 95% | 38% | -0.4 (-0.8…-0.1) | 37% |
-| placebo: add-on below 0.9x (avgdown) | 18% | -15% | 76% | 43% | -0.0 (-0.3…+0.3) | 47% |
-| placebo: first buys only | 39% | -4% | 100% | 18% | -2.0 (-2.3…-1.7) | 19% |
-| dose: pyramid 1.1-1.5x | 10% | -29% | 81% | 51% | +0.4 (+0.0…+0.7) | 50% |
-| dose: pyramid 1.5-2x | 5% | -50% | 66% | 60% | +0.5 (+0.2…+0.6) | 62% |
-| dose: pyramid >2x | 9% | -83% | 63% | 76% | +2.9 (+2.5…+3.4) | 77% |
-| placebo: random lots, same rate | 24% | -12% | 99% | 44% | +0.1 (-0.2…+0.4) | 46% |
+| pyramid >1.1x (frozen) | 24% | -53% | 86% | 67% | +2.9 (+2.4…+3.3) | 67% |
+| placebo: add-on within 0.9-1.1x | 18% | -6% | 95% | 37% | -0.5 (-0.9…-0.1) | 37% |
+| placebo: add-on below 0.9x (avgdown) | 17% | -15% | 76% | 44% | +0.0 (-0.3…+0.4) | 47% |
+| placebo: first buys only | 40% | -3% | 100% | 16% | -2.0 (-2.4…-1.7) | 19% |
+| dose: pyramid 1.1-1.5x | 10% | -29% | 81% | 50% | +0.4 (+0.0…+0.7) | 50% |
+| dose: pyramid 1.5-2x | 5% | -50% | 66% | 60% | +0.5 (+0.3…+0.7) | 62% |
+| dose: pyramid >2x | 9% | -83% | 63% | 76% | +3.0 (+2.5…+3.4) | 77% |
+| placebo: random lots, same rate | 24% | -11% | 99% | 44% | +0.3 (-0.1…+0.6) | 46% |
 
-
-Other (non-pyramid) lots: median r −6%.
+Other (non-pyramid) lots: median r -6%.
 - **Every placebo fails.** Neutral add-ons, averaging down, first buys and random lots at the same rate all do no better than uniform, and some do worse.
-- **The effect rises with the dose.** The higher above your entry you add, the worse the lot does: median −29% between 1.1× and 1.5×, −50% between 1.5× and 2×, −83% above 2×.
-- **It is not a bad-tick artifact.** Restricting to lots whose trade price is within 0.8–1.25× of the candle close gives 67% beat and Δ +2.8 (CI +2.4…+3.3).
+- **The effect rises with the dose.** The higher above your entry you add, the worse the lot does: median -29% between 1.1× and 1.5×, -50% between 1.5× and 2×, -83% above 2×.
 
 ## 6. Caveats
-- **Dollar totals are dominated by a few large wallets.** Dev-train is negative versus uniform (−\$13k) while dev-test is +\$371k. The per-wallet beat rate and the normalized Δ are the robust metrics; quote totals only next to medians. The typical wallet is small: median capital \$764 over 90 days, and a median gain of \$17 versus doing nothing.
-- **Exits are held fixed.** Each counterfactual keeps the trader's own exits. A blocked add-on is removed, but its pro-rata share of later sells is not redistributed. This is the standard lot-level counterfactual, but traders may have behaved differently with a smaller position.
+- **Dollar totals are dominated by a few large wallets.** For example, dev-train is −$11,346 versus uniform. The per-wallet beat rate and the normalized Δ are the robust metrics; quote totals only next to medians.
+- **The typical wallet is small.** Median capital is $776 over 90 days, with a median gain of $17 versus doing nothing.
+- **Exits are held fixed.** Each counterfactual keeps the trader's own exits. A blocked add-on is removed, but its pro-rata share of later sells is not redistributed. Traders may have behaved differently with a smaller position.
 - **Unrealized PnL** is marked on 4 Dec 2026.
-- **Drawdown** books each lot's PnL at its buy time, not its exit time.
-- **Selection bias in positions.** Only positions whose whole history lies in the 90-day window are scored, which leans towards shorter-lived positions.
-- **Population.** Wallets were discovered through trending and new Solana pools, so this is a memecoin-active population. Bots were excluded by the page cap and by trades per day, but semi-automated traders remain.
+- **Drawdown** books each lot's PnL at its buy time. The extension's replay draws a realized-PnL path instead (booked at sells), so its drawdowns are not the same metric.
+- **Selection bias in positions.** Only positions whose whole history lies in the 90-day window are scored.
+- **Population.** Wallets were discovered through trending and new Solana pools, so this is a memecoin-active population. Semi-automated traders remain.
 - **Cooldowns are unvalidated.** No claim about them is made (Deviation 2).
-- **Holdout size.** 1,400 wallets were fetched instead of about 1,500.
 
 ## 7. Product spec: Tilt
-**What it detects.** At the moment a Solana wallet signs a buy, Tilt checks one thing: is this an add-on to a token you already hold, at a price more than 10% above your first entry? Above 2× it escalates to a red alert. The check needs only the wallet's own trade history (Coingecko `/onchain/.../wallets/{addr}/trades`) and the live pool price.
+**What it detects.** At the moment a buy is about to be signed, Tilt checks whether it is an add-on to a token you still hold, and how far the price is above your first entry in this holding.
+- **Amber:** the price is more than 1.1× your first entry. This is the pre-registered `pyramid` state.
+- **Red:** the price is more than 1.65× your first entry, in a pool with under ~$1.5M of 24-hour volume. This is the `tree` state.
 
-**What it does.** By default it blocks the add-on (a pre-sign guard in a wallet extension or a Jupiter-routed swap UI). The user can override, but must type a reason, and the override is logged. A softer mode caps the add-on at 50% size; on holdout that gives 69% beat and Δ +1.4 points.
+The inputs are the wallet's own trades (Coingecko `/onchain/networks/solana/wallets/{addr}/trades`), the token price (`/onchain/simple/networks/solana/token_price`) and the pool's 24-hour volume.
 
-**What the user sees.** A card with:
-- "You're chasing your own winner: this token is +140% since your first buy.";
-- your personal record on such add-ons (from your own history);
-- the population number: "Add-ons above 2× your entry lose a median 83%."
+**What it does.**
+- **Wallet-signed dApps** (Jupiter, Raydium and others that ask Phantom, Solflare or Backpack to sign): a full-screen card appears *before* the wallet's signing window. Cancel is the default. "Buy anyway" needs a typed reason and is logged.
+- **Platforms with embedded wallets** (Axiom, which signs through Turnkey with no wallet popup): a watcher reads the wallet's trades and raises a system notification seconds after a pyramid buy lands. An experimental click guard on axiom.trade is also included.
+
+**What the user sees.**
+- "You're chasing your own winner: +140% since your first buy."
+- The population number: add-ons above 2× your entry lose a median 83%.
+- Their own record on earlier pyramid buys, and how their overrides turned out.
 
 **Demo moment.**
-1. Paste a real (anonymized) holdout wallet and replay its last 90 days.
-2. Tilt lights up the 32 pyramid buys (the median touched wallet).
-3. Flip the switch: the equity curve with Tilt sits above the actual curve *and* above the "just trade smaller" curve at the same capital, with a lower drawdown.
-4. End on the holdout scoreboard.
+1. Replay a real, anonymized holdout wallet.
+2. Tilt lights up each pyramid buy as it happens.
+3. The equity curve with Tilt pulls away from both the actual curve and "just trade smaller" at the same capital.
+4. End on the holdout scoreboard. A second demo wallet shows a case where Tilt did *not* help.
 
-**Numbers for the screen (holdout: 900 wallets used, 612 evaluated).**
-- 86% of active wallets pyramid; median 11 pyramid buys per week.
-- Pyramid lots median −53% versus −6% for the trader's other buys.
-- Tilt beats same-capital "just trade smaller" in 68% of wallets on both PnL and drawdown, +2.8 points on deployed capital (95% CI +2.4…+3.3).
-- It still holds with the top 1% of moonshots removed.
-- Worst single-wallet cost versus uniform is \$3.1k.
+**Numbers for the screen (holdout, 612 wallets evaluated).**
+- 86% of active wallets pyramid.
+- Pyramid lots have a median return of -53%, against -6% for the trader's other buys.
+- Blocking them beats same-capital "just trade smaller" in 67% of wallets on both PnL and drawdown, by +2.9 points on deployed capital (95% CI +2.4…+3.3).
+- The result holds with the top 1% of moonshots removed.
 
 ## 8. Reproduce
 ```bash
@@ -217,5 +249,7 @@ for d in w w2; do python src/build_buys.py $d && python src/fetch_market.py $d &
 python src/search.py                   # dev-train search -> results/search_train.csv, results/frozen.json
 python src/validate.py                 # dev-test + holdout -> results/validation.csv, results/holdout_wallets_*.csv
 python src/robustness.py               # post-hoc checks -> results/robustness_holdout.csv
+python src/report.py                   # regenerates this file from section "Deviation 3" on
+node extension/test/parity.js data/tilt/parity_expected.json   # JS extension core == Python pipeline
 ```
 The wallet sample depends on when `collect_wallets.py` runs, because trending pools change. Exact numbers will therefore differ on a rerun; the protocol is fixed.
