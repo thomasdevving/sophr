@@ -67,3 +67,22 @@ This section was written and committed before any recipe was evaluated. The only
 - **Check.** Summed per token, both definitions agree: correlation 0.999, median absolute difference 0.
 - **Reporting.** The old definition is kept as `r_v` and reported for the frozen recipes as a sensitivity check.
 - **Effect on the pre-registration.** Everything else in section 1 is unchanged.
+
+### Deviation 2: cooldown valuation (decided on dev-train only, before any test or holdout data)
+- **Pre-registered rule and its flaw.** The pre-registered cooldown rule bought the same dollars N minutes later and kept the original lot's exits. The first train run gave impossible effects: mean Δ of +1,350% of deployed capital for `loss24|cool60`.
+- **Cause.** 34% of lots are fully sold within 60 minutes. The delayed lot was credited with sells that happened *before it existed*. After a rug, that means buying at a post-crash price and "selling" at pre-crash prices.
+- **Corrected rule.**
+  - The part of the lot that was sold inside the cooldown window is treated as bought and sold at `px_N`: return 0, no capital at risk.
+  - The rest gets the lot's later exits, with entry at `px_N`.
+  - Bad ticks (`px_N` more than 20× away from the buy price) leave the lot unchanged.
+- **Corrected result.** Every cooldown recipe is now *worse* than uniform downsizing, with CIs below 0.
+- **Why neither version can be trusted.** Units still held after N minutes are disproportionately the trader's losers (they hold losers, sell winners fast). Under this rule, the cooldown inherits that selection.
+- **Conclusion.** The two valuations disagree in sign. Cooldowns cannot be valued credibly from trade data with a fixed-exit assumption. **No cooldown claim is made.** Cooldown rows stay in `results/search_train.csv` for transparency.
+- **Effect on selection.** Under the original valuation, all three frozen recipes would have been cooldowns. The frozen set below comes from the corrected run.
+
+### Frozen recipes (dev-train selection, rule from section 1)
+1. `pyramid|block`: do not add to a position that is already up more than 10% from your first entry. On dev-train: 83% coverage, 69% of touched wallets beat uniform on both dollars and drawdown, Δ +3.1 pts (CI +1.5 to +4.6).
+2. `pump24|block`: do not buy a token that is up more than 200% in the last 24 hours. On dev-train: Δ +0.9 pts (CI 0.0 to +1.9), beat rate 53%.
+3. `union(pyramid+pump24)|cap75`: trim either state to 75% size. On dev-train: Δ +0.3 pts (CI −0.0 to +0.6), beat rate 62%.
+
+The depth-2 tree (add-on above 2.24× the first price in a pool with under $1.5M of 24-hour volume) scored well, but its coverage was 47%, below the 50% eligibility rule, so it is not frozen.

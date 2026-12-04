@@ -29,8 +29,15 @@ def apply(L, mask, iv):
         ok = m & ~np.isnan(med); usd[ok] = np.minimum(usd[ok], med[ok])
     elif iv.startswith('cap'): usd[m] *= int(iv[3:]) / 100
     elif iv.startswith('cool'):
-        pxn = L[f'px{iv[4:]}'].values; ok = m & ~np.isnan(pxn) & (pxn > 0)
-        r[ok] = (1 + r[ok]) * L.px.values[ok] / pxn[ok] - 1
+        # the delayed lot buys the same dollars at px_N; the share of the original lot that was sold inside the
+        # cooldown cannot happen and is treated as bought and sold at px_N (return 0); the rest gets the
+        # original lot's later exits. Prices more than 20x away from the buy price are treated as bad ticks.
+        N = iv[4:]; px = L.px.values; pxn = L[f'px{N}'].values; e = L[f'e{N}'].values; vl = L[f'vl{N}'].values
+        ok = m & ~np.isnan(pxn) & (pxn > px / 20) & (pxn < px * 20) & ~np.isnan(e)
+        late = np.where(np.isnan(vl), 0.0, vl / np.where(pxn > 0, pxn, np.nan) - 1)
+        # same PnL written as capital actually at risk (usd * (1 - e)) times the return of the late part, so the
+        # same-capital uniform baseline is scaled to the capital the cooldown really leaves in the market
+        usd[ok] = usd[ok] * (1 - e[ok]); r[ok] = np.where(e[ok] >= 1 - 1e-9, 0.0, late[ok])
     return usd, r
 
 

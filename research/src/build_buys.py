@@ -60,16 +60,28 @@ def wallet_rows(wid, j):
         tsu = 0.0 if tsu != tsu else tsu; tst = 0.0 if tst != tst else tst
         rem = tu - tst
         p_now = max(tb + pnl - tsu, 0.0) / rem if rem > 0.005 * tu else 0.0
+        # lot = [open units, proceeds, usd, buy time, units bought, early units/proceeds for 15 and 60 min]
         lots = []
         for y in g.itertuples():
-            if y.kind == 'buy': lots.append([y.units, 0.0, y.usd])
+            if y.kind == 'buy': lots.append([y.units, 0.0, y.usd, y.ts, y.units, 0.0, 0.0, 0.0, 0.0])
             else:
                 op = sum(l[0] for l in lots)
                 if op <= 0: continue
                 fr = min(1.0, y.units / op)
                 for l in lots:
                     q = l[0] * fr; l[1] += q * y.px; l[0] -= q
-        lotR[tok] = [(l[1] + l[0] * p_now) / l[2] - 1 for l in lots]
+                    dt = (y.ts - l[3]).total_seconds()
+                    if dt <= 900: l[5] += q; l[6] += q * y.px
+                    if dt <= 3600: l[7] += q; l[8] += q * y.px
+        out = []
+        for l in lots:
+            val = l[1] + l[0] * p_now; u0 = l[4]
+            rec = [val / l[2] - 1]
+            for eu, ep in ((l[5], l[6]), (l[7], l[8])):
+                e = min(eu / u0, 1.0) if u0 > 0 else np.nan
+                rec += [e, (val - ep) / (u0 - eu) if u0 - eu > 1e-9 * u0 else np.nan]
+            out.append(rec)
+        lotR[tok] = out
 
     hold = defaultdict(float); cost = defaultdict(float); peak = defaultdict(float)
     first_px = {}; ep_real = defaultdict(float); known = set(); dirty = set()
@@ -94,7 +106,7 @@ def wallet_rows(wid, j):
                 loss24_rel=sum(l for a, b, l in loss_sells) / med if med == med else np.nan,
                 n_closes=len(closes), streak=streak, burst=len(recent), hour=ts.hour,
                 r_v=exitV[tok] / x.px - 1 if tok in exitV else np.nan,
-                r=lotR[tok][nbuy[tok]] if tok in lotR else np.nan))
+                **(dict(zip(('r', 'e15', 'vl15', 'e60', 'vl60'), lotR[tok][nbuy[tok]])) if tok in lotR else {'r': np.nan})))
             nbuy[tok] += 1
             if tok not in known and tok not in dirty:
                 known.add(tok)

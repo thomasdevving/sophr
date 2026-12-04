@@ -65,7 +65,7 @@ def main(sub):
     B = pd.read_pickle(f'{D}/buys_{sub}.pkl'); L = B[B.r.notna()]
     cr = pools_created(L.pool.unique().tolist())
     print('pools with created_at', sum(v is not None for v in cr.values()), '/', len(cr), flush=True)
-    L = L.assign(t=L.ts.astype('int64') // 10**9)
+    L = L.assign(t=(L.ts - pd.Timestamp(0, tz='UTC')) // pd.Timedelta('1s'))
     jobs = [(p, tok, g.t.tolist()) for (p, tok), g in L.groupby(['pool', 'token'])]
     print('pool/token pairs', len(jobs), flush=True)
     n = 0

@@ -22,7 +22,7 @@ def main(sub):
     B = pd.read_pickle(f'{D}/buys_{sub}.pkl'); L = B[B.r.notna()].copy()
     cr = json.load(open(f'{D}/pools_created.json'))
     L['age_h'] = (L.ts - pd.to_datetime(L.pool.map(cr), utc=True)).dt.total_seconds() / 3600
-    L['t'] = L.ts.astype('int64') // 10**9
+    L['t'] = (L.ts - pd.Timestamp(0, tz='UTC')) // pd.Timedelta('1s')
     out = {k: np.full(len(L), np.nan) for k in ('pump1h', 'pump24', 'vol24', 'px15', 'px60', 'px_bar')}
     pos = {ix: n for n, ix in enumerate(L.index)}
     for (pool, tok), g in L.groupby(['pool', 'token']):
