@@ -13,7 +13,8 @@ const ROUTES = [
   { re: new RegExp(`^onchain/simple/networks/solana/token_price/${A}(,${A}){0,29}$`), ttl: 15 },
   { re: new RegExp(`^onchain/networks/solana/pools/${A}$`), ttl: 86400 },
 ];
-const PARAMS = new Set(['from', 'to', 'per_page', 'cursor', 'networks', 'page']);
+// allowed query parameters and their shape (Coingecko's pagination cursor is an opaque token of a few hundred chars)
+const PARAMS = { from: /^\d{1,13}$/, to: /^\d{1,13}$/, per_page: /^\d{1,3}$/, page: /^\d{1,3}$/, networks: /^solana$/, cursor: /^[A-Za-z0-9_\-+/=.:%]{1,2048}$/ };
 const LIMIT = 120, WINDOW = 60000;   // requests per IP per minute
 const hits = new Map();
 
@@ -33,7 +34,7 @@ module.exports = async (req, res) => {
   const qs = new URLSearchParams();
   for (const [k, v] of url.searchParams) {
     if (k === 'path') continue;
-    if (!PARAMS.has(k) || v.length > 200) return send(400, { error: 'Parameter not allowed' });
+    if (!Object.hasOwn(PARAMS, k) || !PARAMS[k].test(v)) return send(400, { error: 'Parameter not allowed' });
     qs.append(k, v);
   }
   const key = process.env.COINGECKO_API_KEY;
