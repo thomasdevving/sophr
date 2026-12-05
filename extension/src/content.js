@@ -97,8 +97,10 @@
   }
 
   /** Decide what to show for a check result. Returns whether the buy may go ahead. */
+  let currentLogId = null;     // the log entry this card belongs to (background `log`), sent back with the decision
   async function present(r) {
     if (!r || r.error || r.skip) return true;
+    currentLogId = r.logId || null;
     const sigs = r.signals || [];
     const blocks = sigs.filter((x) => x.mode === 'block'), notes = sigs.filter((x) => x.mode === 'notify');
     let allow = true;
@@ -256,7 +258,7 @@
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false, 'cancel'); } };
     const done = (allow, decision) => {
       host.remove(); document.removeEventListener('keydown', onKey, true);
-      send({ ...msgFor(decision), reason: $('reason') ? $('reason').value : '' });
+      send({ ...msgFor(decision), reason: $('reason') ? $('reason').value : '', logId: currentLogId });
       resolve(allow);
     };
     document.addEventListener('keydown', onKey, true);

@@ -35,6 +35,14 @@ The *Your game* tab in the replay measures every buy against the wallet's own la
 - **Cost you.** With your own wallet loaded, a habit gets a *Cost you* tag when your buys like it closed at least 10 points worse than your other buys and lost money in total. We tested whether that predicts the future (`research/src/personal_oos.js`): for chasing it does, blocking it afterwards helped 78% of holdout and 76% of fresh wallets with that history. For the other habits it does not (16% to 58%), and the tab says so.
 - **Your own record.** For every habit, the card, the notices and settings show how your own closed buys like it went: how many lost and the dollar total, with the *Cost you* tag when the strict rule above matches. For chasing the card also shows how your add-ons at the current price level went. We also tested letting your history pick a stricter chase threshold than 1.1×. It did not clear the pre-registered bar on fresh wallets (66% vs 69% for 1.1× on the same wallets), so 1.1× stays for everyone (`research/results/personal_chase.md`). Wallets whose history shows no costly chasing got less from the block (44–46% on the sets we had seen), so we pre-registered a switch to *Notice* for them and tested it on 2000 new wallets: 51% (45–57%), which missed the bar of under 50%. Block stays the default, and settings shows that result to those wallets so they can choose (`research/results/calm_chase.md`).
 
+## Tilt log
+Open it from the popup. Every card and notice is logged with what you chose and what happened after:
+- **You cancelled:** what the token did 1 h and 24 h after the card (Coingecko's hourly candles of its top pool), and in dollars at your usual buy size, since a buy you never signed has no size. When the token went up, the log says Tilt was wrong.
+- **You bought anyway, or saw a notice:** the result of that buy, sold part at your sale prices and the rest at today's price.
+- **Before Tilt:** your record per habit and your costliest add-ons above 1.1× from before you installed it.
+
+The logic is in `src/log.js`; `test/bg-log.js` checks it end to end against the live proxy.
+
 ## Privacy and safety
 - **Read-only.** Tilt never signs, never sees private keys, and never changes a transaction. It can only let your wallet's own popup open, or stop it when you press Cancel.
 - **Fast at the click.** On trading sites (and any site where you connect a wallet) Tilt fetches your history and the token's price while you look at the token, and keeps it fresh while you are active. Measured through the proxy on a research wallet (`test/bg-speed.js`, median of 3): 3.6 s on a fresh install, 0.5 s with stored history, 9 ms after the warm-up.

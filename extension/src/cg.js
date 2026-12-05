@@ -80,6 +80,24 @@
     return id ? id.replace(/^solana_/, '') : null;
   }
 
-  const api = { get, walletTrades, walletPnl, tokenPrice, poolBaseToken, DAY };
+  /** Current USD prices for many tokens (30 per call). Returns { mint: price }. */
+  async function tokenPrices(mints) {
+    const out = {};
+    for (let i = 0; i < mints.length; i += 30) {
+      const part = mints.slice(i, i + 30);
+      const j = await get(`/onchain/simple/networks/solana/token_price/${part.join(',')}`);
+      const p = (j.data && j.data.attributes && j.data.attributes.token_prices) || {};
+      for (const m of part) { const v = parseFloat(p[m] ?? p[m.toLowerCase()]); if (Number.isFinite(v)) out[m] = v; }
+    }
+    return out;
+  }
+
+  /** Hourly USD candles of a pool's base token, ending before `beforeMs`. Returns ohlcv_list ([sec, o, h, l, c, v]). */
+  async function ohlcvHour(pool, beforeMs, limit = 30) {
+    const j = await get(`/onchain/networks/solana/pools/${pool}/ohlcv/hour`, { aggregate: 1, before_timestamp: unix(beforeMs), limit, currency: 'usd' });
+    return (j.data && j.data.attributes && j.data.attributes.ohlcv_list) || [];
+  }
+
+  const api = { get, walletTrades, walletPnl, tokenPrice, tokenPrices, ohlcvHour, poolBaseToken, DAY };
   root.TiltCG = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

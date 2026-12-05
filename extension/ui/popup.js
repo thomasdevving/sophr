@@ -35,5 +35,6 @@
   $('barO').style.transform = `scaleX(${(Math.abs(q) / m).toFixed(4)})`; });
 
   $('replay').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/replay.html') });
+  $('log').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/log.html') });
   $('settings').onclick = $('settings2').onclick = () => chrome.runtime.openOptionsPage();
 })();

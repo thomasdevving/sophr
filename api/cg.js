@@ -12,9 +12,11 @@ const ROUTES = [
   { re: new RegExp(`^onchain/networks/solana/tokens/${A}$`), ttl: 86400 },
   { re: new RegExp(`^onchain/simple/networks/solana/token_price/${A}(,${A}){0,29}$`), ttl: 15 },
   { re: new RegExp(`^onchain/networks/solana/pools/${A}$`), ttl: 86400 },
+  { re: new RegExp(`^onchain/networks/solana/pools/${A}/ohlcv/hour$`), ttl: 300 },
 ];
 // allowed query parameters and their shape (Coingecko's pagination cursor is an opaque token of a few hundred chars)
-const PARAMS = { from: /^\d{1,13}$/, to: /^\d{1,13}$/, per_page: /^\d{1,3}$/, page: /^\d{1,3}$/, networks: /^solana$/, cursor: /^[A-Za-z0-9_\-+/=.:%]{1,2048}$/ };
+const PARAMS = { from: /^\d{1,13}$/, to: /^\d{1,13}$/, per_page: /^\d{1,3}$/, page: /^\d{1,3}$/, networks: /^solana$/, cursor: /^[A-Za-z0-9_\-+/=.:%]{1,2048}$/,
+  aggregate: /^(1|4|12)$/, before_timestamp: /^\d{1,13}$/, limit: /^\d{1,4}$/, currency: /^(usd|token)$/ };
 const LIMIT = 120, WINDOW = 60000;   // requests per IP per minute
 const hits = new Map();
 

@@ -1,0 +1,48 @@
+<!-- generated from ui/log.html by tools/make_previews.py -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilt · Log</title>
+<link rel="stylesheet" href="../ui/tilt.css">
+<link rel="stylesheet" href="../ui/log.css">
+</head>
+<body>
+<header class="head">
+  <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Tilt</div>
+  <nav class="links"><a href="replay.html">Replay</a><a href="options.html">Settings</a></nav>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Tilt log</h1>
+    <p class="muted" id="introTxt">Every time Tilt stepped in, what you chose, and what happened after.</p>
+  </section>
+
+  <section class="tiles glass" aria-label="Totals" id="tiles">
+    <div class="tile"><span class="label">Tilt stepped in</span><b class="big num" id="tN">—</b><span class="sub faint" id="tNsub"></span></div>
+    <div class="tile"><span class="label">You cancelled</span><b class="big num" id="tC">—</b><span class="sub" id="tCsub"></span></div>
+    <div class="tile"><span class="label">You bought anyway</span><b class="big num" id="tP">—</b><span class="sub" id="tPsub"></span></div>
+    <div class="tile"><span class="label">After a notice</span><b class="big num" id="tO">—</b><span class="sub" id="tOsub"></span></div>
+  </section>
+  <p class="wrong faint" id="wrong" hidden></p>
+
+  <section class="sec">
+    <div class="secHead"><h2>Since you installed Tilt</h2><span class="faint small" id="since"></span></div>
+    <ol class="entries" id="entries"></ol>
+    <p class="empty muted" id="empty" hidden>Nothing yet. Each card and notice lands here, and once a day has passed you see what the token did after you cancelled.</p>
+  </section>
+
+  <section class="sec">
+    <div class="secHead"><h2>Before Tilt</h2><span class="faint small">your closed buys from the 90 days before</span></div>
+    <div class="before" id="before"></div>
+  </section>
+
+  <p class="method faint small">How this is measured. You cancelled: the token's price 1 h and 24 h after the card, from Coingecko's hourly candles of its top pool, compared with the price on the card; dollars use your usual buy (the median of your last 50 buys), because a buy you never signed has no size. You bought anyway, or saw a notice: your buy of that token within 10 minutes, sold part at your sale prices and the rest at today's price. A buy that never happened (you rejected it in the wallet) shows as not found.</p>
+</main>
+<script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}}};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
+<script>(()=>{const H=3600000,n=Date.now(),L={chase:"Adding to a winner",revengeFast:"Jumping straight back in",getEven:"Trying to win it back",longSession:"Marathon session",overtradeDay:"Overtrading",tiltSessionDeep:"Trading deep in the red",revengeSize:"Sizing up after a loss",martingale:"Doubling down on a losing streak",hotHand:"Hot hand"};const rows=[{ts:n-20*60000,kind:"card",symbol:"WIF",mint:"m1",rel:1.42,price:1,items:[{id:"chase",mode:"block",level:"amber"}],decision:"cancel",usual:48,cf:{rNow:-0.03}},{ts:n-5*H,kind:"notice",symbol:"POPCAT",items:[{id:"longSession",mode:"notify"}],decision:"notice",buy:{usd:52,r:-0.18,pnl:-9.36,open:true}},{ts:n-27*H,kind:"card",symbol:"BONKE",mint:"m2",rel:2.31,price:1,items:[{id:"chase",mode:"block",level:"red"},{id:"overtradeDay",mode:"notify"}],decision:"cancel",usual:48,cf:{r1h:-0.12,r24h:-0.41,rNow:-0.47,final:true}},{ts:n-31*H,kind:"card",symbol:"MOODENG",rel:1.27,price:1,items:[{id:"chase",mode:"block",level:"amber"}],decision:"proceed",reason:"Volume is exploding, this one is different",buy:{usd:120,r:-0.36,pnl:-43.2,open:false}},{ts:n-50*H,kind:"card",symbol:"GIGA",mint:"m3",price:1,items:[{id:"revengeFast",mode:"block"}],decision:"cancel",usual:48,cf:{r1h:0.08,r24h:0.22,rNow:0.15,final:true}},{ts:n-74*H,kind:"after",symbol:"PNUT",items:[{id:"revengeSize",mode:"notify"}],decision:"landed",buy:{usd:150,r:-0.22,pnl:-33,open:false}}];window.LOG_FIXTURE={wallet:true,usual:48,installedAt:n-4*24*H,rows,labels:L,summary:{n:6,cards:4,notices:2,cancel:{n:3,known:2,down:1,up:1,medR24:-0.095,usd:-9.12},proceed:{n:1,found:1,lost:1,pnl:-43.2},notice:{n:2,found:2,lost:2,pnl:-42.36}},before:[{ts:n-40*24*H,symbol:"FWOG",usd:210,rel:1.85,r:-0.71,pnl:-149.1},{ts:n-22*24*H,symbol:"MEW",usd:95,rel:1.32,r:-0.58,pnl:-55.1},{ts:n-12*24*H,symbol:"SC",usd:60,rel:2.4,r:-0.62,pnl:-37.2}],profile:{chase:{closed:21,lost:12,usd:-205.97,costYou:true},revengeFast:{closed:6,lost:6,usd:-211.98,costYou:true},getEven:{closed:6,lost:3,usd:5.29},martingale:{closed:2,lost:2,usd:-161.25},tiltSessionDeep:{closed:2,lost:1,usd:-48.61},longSession:{closed:0}}};})()</script>
+<script src="../ui/log.js"></script>
+</body>
+</html>
