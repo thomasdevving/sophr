@@ -1,21 +1,77 @@
 # Tilt
 
-Tilt is a Chrome extension for Solana traders. It checks every buy before your wallet asks you to sign, and stops you when you are about to add to a token you already hold, far above your first entry.
+**For Solana memecoin traders who buy in seconds and lose it back on the add-on.** Tilt checks every buy before your wallet asks you to sign. When you are about to add to a token you already hold, far above your first entry, it stops you first.
 
-On 612 independent holdout wallets, blocking those buys beat simply trading smaller in 67% of them. On 778 fresh wallets fetched later, it was 67% again.
+- **Try it without installing:** [the replay](https://tilt-teal.vercel.app/app/ui/replay.html) plays back a real (anonymized) wallet's 90 days, with and without Tilt.
+- **Site and download:** [tilt-teal.vercel.app](https://tilt-teal.vercel.app)
+- **On your phone:** a Telegram bot. Paste a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, and it answers with the same check ([setup](#telegram-bot)).
 
-Tilt also shows the rest of your game: how you trade after a loss, sizing up to win it back, long sessions, overtrading. By default it gives a notice for these instead of blocking them, because blocking them did not beat trading smaller on either wallet set. Every warning is the user's choice: off, notice or block.
+## The problem
+Adding to a winner feels like conviction. In our data it is the habit that costs the most. On independent holdout wallets, add-ons above 1.1× the first entry returned a median **−53%**, while every other buy returned **−6%**.
 
-- `extension/`: the extension (Manifest V3). Install steps and how it works: [extension/README.md](extension/README.md).
-- `site/`: the landing page, hosted on Vercel. `scripts/build.sh` copies the extension's UI into `site/app/` so the page and the replay demo run the same code as the extension.
-- `scripts/pack.sh`: builds `site/download/tilt-extension.zip`, the download on the site.
-- `api/cg.js`: a small Vercel function that forwards the few read-only Coingecko endpoints Tilt uses, so users need no API key. The key lives only in the Vercel environment (`COINGECKO_API_KEY`).
-- `research/`: the study behind every number: pre-registrations, scripts and aggregate results. Wallet data is not committed; results are per anonymized wallet id or aggregates.
+The test: if a rule had blocked those buys, would the wallet have done better than just trading smaller with the same capital? That held for **67% of 612** holdout wallets. On 778 fresh wallets fetched later, it was 67% again. Every number is pre-registered and reproducible in [`research/`](research/).
+
+Tilt also tracks the rest of your game: how you trade after a loss, sizing up to win it back, long sessions and overtrading. By default these get a notice instead of a block, because blocking them did not beat trading smaller on either wallet set. Each warning is your call: off, notice or block.
+
+## What you get
+| | |
+|---|---|
+| **The card** | Shown before the wallet popup opens. It says how far above your entry you are, what add-ons at that level did, and how *your own* add-ons went. Cancel is the default. Buying anyway takes a typed reason. |
+| **Notices** | Show the other habits, with your record for each one. On Axiom and other embedded wallets, a watcher alerts you seconds after a buy lands. |
+| **Tilt log** | Shows every time Tilt stepped in and what happened after: what the token did 24 h after you cancelled, and what your buy did when you went ahead. When Tilt was wrong, the log says so. You can filter it by date. |
+| **Telegram bot** | The same check without the extension. `/check` shows your habits, and `/watch` alerts you after a buy that looks like tilt. |
+| **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Tilt. |
+
+## Who it is for, and how it gets to them
+- **Who:** active Solana traders on Jupiter, Raydium, Axiom, Photon and pump.fun. They decide in seconds, often late at night, and know their PnL better than their habits.
+- **Desktop:** the Chrome extension. Today it installs as an unpacked download from the site. Next step: a Chrome Web Store listing, so it installs in one click and updates itself.
+- **Phone and Axiom:** the Telegram bot. No install and no wallet connection, just a public address. It also reaches traders who never open a desktop browser.
+- **Trust before reach:** traders will not install something that sits between them and their wallet unless they can check it. So the code, the research and every result are public, and Tilt is read-only.
+
+## Trust assumptions
+- **Read-only.** Tilt never signs, never sees private keys and never changes a transaction. It can only let your wallet's popup open, or stop it when you press Cancel.
+- **Fails open.** If Tilt cannot decide within 8 seconds, or anything errors, your transaction goes through as normal.
+- **Data.** Prices and trades come from the Coingecko on-chain API through a small proxy (`api/cg.js`) that forwards only read-only endpoints. The API key lives only in the Vercel environment. The extension keeps your settings and log in `chrome.storage.local`. The bot stores only chat id → wallet address (and only if storage is set up). `/forget` deletes it.
+- **Not financial advice.** Tilt shows your own record and tested base rates. The decision stays yours.
+
+## Status: what is tested, what is not
+- **Tested:**
+  - The JS core matches the Python research, wallet by wallet (625/625).
+  - The card runs against fake Wallet Standard and legacy wallets, and the background worker against the live API.
+  - The proxy is live.
+  - The check takes 3.6 s cold and 9 ms after warm-up.
+  - The bot passed an end-to-end run with real Coingecko data and Telegram faked locally.
+- **Not yet:**
+  - The bot has not run on real Telegram. It needs a bot token, see below.
+  - The Axiom click guard has not been tried on the live site.
+  - There is no Chrome Web Store listing yet.
+- **Users:** no outside users yet. Tell us what Tilt got wrong in [Issues](https://github.com/thomasdevving/tilt/issues/new?template=feedback.md). That feedback shapes the defaults.
+
+## Built in public
+Each research step was committed before its results:
+- a pre-registration with the metric and the bar to clear
+- then the run
+- then the result, including the ones that failed
+
+A personal chase threshold and a calmer default for traders whose chasing never cost them both missed their bar. The results say so, and the defaults did not change. The commit history shows the order.
+
+## Repository
+- `extension/`: the Chrome extension (Manifest V3). Install steps and how it works: [extension/README.md](extension/README.md).
+- `site/`: the landing page, hosted on Vercel. `scripts/build.sh` copies the extension's UI into `site/app/`, so the page and the replay run the same code as the extension.
+- `api/cg.js`: the read-only Coingecko proxy, so users need no API key.
+- `api/tg.js`, `api/tg-watch.js`, `api/_lib/`: the Telegram bot. It uses the same core, signals and research numbers as the extension.
+- `research/`: pre-registrations, scripts and aggregate results. Wallet data is not committed. Results are aggregates or per anonymized wallet id.
+- `scripts/pack.sh`: builds the download zip. `scripts/tg-test.js`: a local end-to-end test of the bot.
+
+## Telegram bot
+The bot runs on the same Vercel project. To run your own:
+1. Create a bot with [@BotFather](https://t.me/BotFather).
+2. In Vercel, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any random string) and `CRON_SECRET` (another random string). `COINGECKO_API_KEY` is already there for the proxy.
+3. Optional, for `/wallet` and `/watch`: add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, the bot still answers `/check <address>` and `<address> <token>`.
+4. Redeploy, then open `https://<your-domain>/api/tg?setup=<TELEGRAM_WEBHOOK_SECRET>` once. This registers the webhook and the command menu.
+5. For `/watch` alerts, add the repository secret `TILT_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
 
 ## Run the site locally
 ```bash
 sh scripts/build.sh && python3 -m http.server 8080 --directory site
 ```
-
-## Data
-Prices, trades and PnL come from the Coingecko on-chain API. The research behind the figures is in `research/`. Tilt is read-only: it never signs and never holds keys. Not financial advice.

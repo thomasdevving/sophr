@@ -319,6 +319,7 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
 .installCard.in .popBar i { transform: scaleX(var(--v, 0)); }
 
 .foot { max-width: var(--wrap); margin: 0 auto; padding: 32px 20px 48px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-top: 1px solid var(--line); font-size: 13px; }
+.footLinks { display: flex; gap: 18px; }
 
 /* blur-in on scroll */
 [data-reveal] { opacity: 0; filter: blur(14px); transform: translateY(28px) scale(.985); transition: opacity .9s var(--ease), filter 1s var(--ease), transform 1s var(--ease); transition-delay: calc(var(--d, 0) * 110ms); }
