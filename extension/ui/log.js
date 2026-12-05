@@ -13,20 +13,31 @@
   if (!d.wallet) $('introTxt').textContent = 'Add your wallet in Settings to see what happened after each card.';
   const label = (id) => (d.labels && d.labels[id]) || id;
 
+  const PER = 20, DAY = 86400000;
+  const all = d.rows.slice().sort((x, y) => y.ts - x.ts);
+  const st = { from: null, to: null, days: 0, page: 1 };
+  const day = (ts) => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const iso = (ts) => { const t = new Date(ts); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+  const startOf = (v) => (v ? new Date(v + 'T00:00:00').getTime() : null);
+  const endOf = (v) => (v ? new Date(v + 'T00:00:00').getTime() + DAY - 1 : null);
+  if (all.length) { $('from').min = $('to').min = iso(all[all.length - 1].ts); $('from').max = $('to').max = iso(Date.now()); }
+
   // ---------- totals
-  const s = d.summary, c = s.cancel, p = s.proceed, o = s.notice;
-  $('tN').textContent = s.n;
-  $('tNsub').textContent = `${s.cards} card${s.cards === 1 ? '' : 's'} · ${s.notices} notice${s.notices === 1 ? '' : 's'}`;
-  $('tC').textContent = c.n;
-  $('tCsub').innerHTML = c.known
-    ? `24 h later down in <b>${c.down} of ${c.known}</b>, median <b class="${cls(c.medR24)}">${pct(c.medR24)}</b><br>≈ <b class="${cls(c.usd)}">${usd(c.usd)}</b> at your usual buy size`
-    : c.n ? 'The 24 h result shows a day after each cancel.' : 'No cancels yet.';
-  $('tP').textContent = p.n;
-  $('tPsub').innerHTML = p.found ? `<b>${p.lost} of ${p.found}</b> lost, <b class="${cls(p.pnl)}">${usd(p.pnl)}</b> in total` : p.n ? 'Those buys were not found yet.' : 'No overrides yet.';
-  $('tO').textContent = o.n;
-  $('tOsub').innerHTML = o.found ? `<b>${o.lost} of ${o.found}</b> buys lost, <b class="${cls(o.pnl)}">${usd(o.pnl)}</b>` : o.n ? 'Those buys were not found yet.' : 'No notices yet.';
-  if (c.up) { $('wrong').hidden = false; $('wrong').textContent = `Tilt was wrong ${c.up} time${c.up === 1 ? '' : 's'}: you cancelled and the token was higher 24 h later. Those count against Tilt above.`; }
-  $('since').textContent = d.installedAt ? `since ${new Date(d.installedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : '';
+  function totals(rows) {
+    const s = globalThis.TiltLog.summarize(rows, d.usual), c = s.cancel, p = s.proceed, o = s.notice;
+    $('tN').textContent = s.n;
+    $('tNsub').textContent = `${s.cards} card${s.cards === 1 ? '' : 's'} · ${s.notices} notice${s.notices === 1 ? '' : 's'}`;
+    $('tC').textContent = c.n;
+    $('tCsub').innerHTML = c.known
+      ? `24 h later down in <b>${c.down} of ${c.known}</b>, median <b class="${cls(c.medR24)}">${pct(c.medR24)}</b><br>≈ <b class="${cls(c.usd)}">${usd(c.usd)}</b> at your usual buy size`
+      : c.n ? 'The 24 h result shows a day after each cancel.' : 'No cancels yet.';
+    $('tP').textContent = p.n;
+    $('tPsub').innerHTML = p.found ? `<b>${p.lost} of ${p.found}</b> lost, <b class="${cls(p.pnl)}">${usd(p.pnl)}</b> in total` : p.n ? 'Those buys were not found yet.' : 'No overrides yet.';
+    $('tO').textContent = o.n;
+    $('tOsub').innerHTML = o.found ? `<b>${o.lost} of ${o.found}</b> buys lost, <b class="${cls(o.pnl)}">${usd(o.pnl)}</b>` : o.n ? 'Those buys were not found yet.' : 'No notices yet.';
+    $('wrong').hidden = !c.up;
+    if (c.up) $('wrong').textContent = `Tilt was wrong ${c.up} time${c.up === 1 ? '' : 's'}: you cancelled and the token was higher 24 h later. Those count against Tilt above.`;
+  }
 
   // ---------- entries
   const DEC = { cancel: 'Cancelled', proceed: 'Bought anyway', notice: 'Notice', landed: 'After the buy', null: 'No answer' };
@@ -44,9 +55,7 @@
     const b = e.buy;
     return `Your $${b.usd.toFixed(0)} buy: <b class="${cls(b.r)}">${pct(b.r)}</b> <span class="faint">${usd(b.pnl)}${b.open ? ', still held, at today\'s price' : ''}</span>`;
   }
-  const list = $('entries');
-  if (!d.rows.length) $('empty').hidden = false;
-  for (const e of d.rows) {
+  function entry(e) {
     const li = document.createElement('li');
     li.className = 'entry';
     const lvl = (e.items || []).find((x) => x.id === 'chase');
@@ -57,8 +66,77 @@
         ${e.reason ? `<span class="reason">“${esc(e.reason)}”</span>` : ''}</span>
       <span class="tag dec ${e.decision || 'open'}">${DEC[e.decision] || DEC.null}</span>
       <span class="out">${outcome(e)}</span>`;
-    list.appendChild(li);
+    return li;
   }
+
+  /** Page numbers with gaps: 1 … 4 5 6 … 12. A gap is a button that jumps to the middle of the pages it hides. */
+  function pageList(cur, n) {
+    if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1);
+    const lo = Math.max(2, Math.min(cur - 1, n - 4)), hi = Math.min(n - 1, Math.max(cur + 1, 5));
+    const out = [1];
+    if (lo > 2) out.push({ gap: Math.floor((1 + lo) / 2) });
+    for (let i = lo; i <= hi; i++) out.push(i);
+    if (hi < n - 1) out.push({ gap: Math.ceil((hi + n) / 2) });
+    out.push(n);
+    return out;
+  }
+  function pager(total) {
+    const nav = $('pager'), n = Math.ceil(total / PER);
+    nav.hidden = n <= 1;
+    if (n <= 1) { nav.innerHTML = ''; return; }
+    const cur = st.page, first = (cur - 1) * PER + 1, last = Math.min(total, cur * PER);
+    const btn = (p, txt, aria, extra = '') => `<button type="button" data-page="${p}" ${aria ? `aria-label="${aria}"` : ''} ${extra}>${txt}</button>`;
+    nav.innerHTML = `<span class="faint small">${first}–${last} of ${total}</span><span class="pages">`
+      + btn(cur - 1, '‹', 'Newer entries', cur === 1 ? 'disabled' : '')
+      + pageList(cur, n).map((p) => typeof p === 'number'
+        ? btn(p, p, `Page ${p}`, p === cur ? 'aria-current="page"' : '')
+        : `<button type="button" class="gap" data-page="${p.gap}" aria-label="${p.gap > cur ? 'Earlier entries' : 'Newer entries'}, page ${p.gap}" title="Page ${p.gap}">…</button>`).join('')
+      + btn(cur + 1, '›', 'Earlier entries', cur === n ? 'disabled' : '') + '</span>';
+  }
+  $('pager').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-page]');
+    if (!b || b.disabled) return;
+    st.page = +b.dataset.page;
+    render();
+    $('listTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  function render() {
+    const lo = st.days ? Date.now() - st.days * DAY : startOf(st.from), hi = st.days ? null : endOf(st.to);
+    const rows = all.filter((e) => (lo === null || e.ts >= lo) && (hi === null || e.ts <= hi));
+    const filtered = lo !== null || hi !== null;
+    totals(rows);
+    const n = Math.max(1, Math.ceil(rows.length / PER));
+    st.page = Math.min(Math.max(1, st.page), n);
+    const list = $('entries');
+    list.replaceChildren(...rows.slice((st.page - 1) * PER, st.page * PER).map(entry));
+    $('empty').hidden = rows.length > 0;
+    $('empty').textContent = all.length ? 'Nothing in this period. Pick another range or All.' : 'Nothing yet. Each card and notice lands here, and once a day has passed you see what the token did after you cancelled.';
+    $('listTitle').textContent = filtered ? 'In this period' : 'Since you installed Tilt';
+    $('since').textContent = filtered
+      ? `${lo !== null ? day(lo) : day(all.length ? all[all.length - 1].ts : Date.now())} – ${hi !== null ? day(hi) : 'today'}`
+      : d.installedAt ? `since ${day(d.installedAt)}` : '';
+    pager(rows.length);
+  }
+
+  const seg = $('range');
+  const press = (days) => { for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-pressed', String(days !== null && +b.dataset.days === days)); };
+  seg.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    st.days = +b.dataset.days; st.from = st.to = null; st.page = 1;
+    $('from').value = st.days ? iso(Date.now() - st.days * DAY) : ''; $('to').value = '';
+    press(st.days);
+    render();
+  });
+  for (const id of ['from', 'to']) $(id).addEventListener('change', () => {
+    st.from = $('from').value || null; st.to = $('to').value || null;
+    if (st.from && st.to && st.from > st.to) { [st.from, st.to] = [st.to, st.from]; $('from').value = st.from; $('to').value = st.to; }
+    st.days = 0; st.page = 1;
+    press(st.from || st.to ? null : 0);
+    render();
+  });
+  render();
 
   // ---------- before Tilt
   const bef = $('before'), prof = d.profile;

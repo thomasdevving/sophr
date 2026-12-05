@@ -26,7 +26,9 @@ LOG_FIX = ('<script>(()=>{const H=3600000,n=Date.now(),L={chase:"Adding to a win
   '{ts:n-31*H,kind:"card",symbol:"MOODENG",rel:1.27,price:1,items:[{id:"chase",mode:"block",level:"amber"}],decision:"proceed",reason:"Volume is exploding, this one is different",buy:{usd:120,r:-0.36,pnl:-43.2,open:false}},'
   '{ts:n-50*H,kind:"card",symbol:"GIGA",mint:"m3",price:1,items:[{id:"revengeFast",mode:"block"}],decision:"cancel",usual:48,cf:{r1h:0.08,r24h:0.22,rNow:0.15,final:true}},'
   '{ts:n-74*H,kind:"after",symbol:"PNUT",items:[{id:"revengeSize",mode:"notify"}],decision:"landed",buy:{usd:150,r:-0.22,pnl:-33,open:false}}];'
-  'window.LOG_FIXTURE={wallet:true,usual:48,installedAt:n-4*24*H,rows,labels:L,'
+  # older filler rows so the pager shows (preview only)
+  'const S=["JUP","RAY","ORCA","MEW","SC","FWOG"];for(let i=0;i<150;i++){const t=n-(80+i*9)*H,c=i%3===0;rows.push(c?{ts:t,kind:"card",symbol:S[i%6],mint:"x"+i,rel:1.2+(i%5)/10,price:1,items:[{id:"chase",mode:"block",level:"amber"}],decision:"cancel",usual:48,cf:{r1h:-0.02,r24h:(i%4-2)/10,final:true}}:{ts:t,kind:"notice",symbol:S[i%6],items:[{id:"overtradeDay",mode:"notify"}],decision:"notice",buy:{usd:40+i%30,r:(i%5-3)/10,pnl:(i%5-3)*4,open:false}});}'
+  'window.LOG_FIXTURE={wallet:true,usual:48,installedAt:n-60*24*H,rows,labels:L,'
   'summary:{n:6,cards:4,notices:2,cancel:{n:3,known:2,down:1,up:1,medR24:-0.095,usd:-9.12},proceed:{n:1,found:1,lost:1,pnl:-43.2},notice:{n:2,found:2,lost:2,pnl:-42.36}},'
   'before:[{ts:n-40*24*H,symbol:"FWOG",usd:210,rel:1.85,r:-0.71,pnl:-149.1},{ts:n-22*24*H,symbol:"MEW",usd:95,rel:1.32,r:-0.58,pnl:-55.1},{ts:n-12*24*H,symbol:"SC",usd:60,rel:2.4,r:-0.62,pnl:-37.2}],'
   'profile:{chase:{closed:21,lost:12,usd:-205.97,costYou:true},revengeFast:{closed:6,lost:6,usd:-211.98,costYou:true},getEven:{closed:6,lost:3,usd:5.29},martingale:{closed:2,lost:2,usd:-161.25},tiltSessionDeep:{closed:2,lost:1,usd:-48.61},longSession:{closed:0}}};})()</script>\n')

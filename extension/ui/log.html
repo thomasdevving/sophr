@@ -19,6 +19,19 @@
     <p class="muted" id="introTxt">Every time Tilt stepped in, what you chose, and what happened after.</p>
   </section>
 
+  <div class="filters" role="group" aria-label="Period">
+    <div class="seg range" id="range">
+      <button type="button" data-days="0" aria-pressed="true">All</button>
+      <button type="button" data-days="1">24 h</button>
+      <button type="button" data-days="7">7 days</button>
+      <button type="button" data-days="30">30 days</button>
+    </div>
+    <div class="dates">
+      <label><span class="faint">From</span><input type="date" id="from"></label>
+      <label><span class="faint">To</span><input type="date" id="to"></label>
+    </div>
+  </div>
+
   <section class="tiles glass" aria-label="Totals" id="tiles">
     <div class="tile"><span class="label">Tilt stepped in</span><b class="big num" id="tN">—</b><span class="sub faint" id="tNsub"></span></div>
     <div class="tile"><span class="label">You cancelled</span><b class="big num" id="tC">—</b><span class="sub" id="tCsub"></span></div>
@@ -28,8 +41,9 @@
   <p class="wrong faint" id="wrong" hidden></p>
 
   <section class="sec">
-    <div class="secHead"><h2>Since you installed Tilt</h2><span class="faint small" id="since"></span></div>
+    <div class="secHead"><h2 id="listTitle">Since you installed Tilt</h2><span class="faint small" id="since"></span></div>
     <ol class="entries" id="entries"></ol>
+    <nav class="pager" id="pager" aria-label="Log pages" hidden></nav>
     <p class="empty muted" id="empty" hidden>Nothing yet. Each card and notice lands here, and once a day has passed you see what the token did after you cancelled.</p>
   </section>
 
@@ -40,6 +54,7 @@
 
   <p class="method faint small">How this is measured. You cancelled: the token's price 1 h and 24 h after the card, from Coingecko's hourly candles of its top pool, compared with the price on the card; dollars use your usual buy (the median of your last 50 buys), because a buy you never signed has no size. You bought anyway, or saw a notice: your buy of that token within 10 minutes, sold part at your sale prices and the rest at today's price. A buy that never happened (you rejected it in the wallet) shows as not found.</p>
 </main>
+<script src="../src/log.js"></script>
 <script src="log.js"></script>
 </body>
 </html>
