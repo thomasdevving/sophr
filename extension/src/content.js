@@ -95,7 +95,7 @@
     box-shadow: 0 30px 80px -24px rgba(0,0,0,.85); animation: pop .34s cubic-bezier(.22,1,.36,1); }
   .top { display: flex; align-items: center; gap: 10px; padding: 18px 20px 0; font: 600 14px/1 ${DISP}; }
   .logo { width: 20px; color: #3ee08f; overflow: visible; }
-  .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 ${SANS}; color: ${LV}; background: ${LVS}; padding: 6px 10px; border-radius: 999px; }
+  .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 ${SANS}; color: ${red ? '#ff8a82' : LV}; background: ${LVS}; padding: 6px 10px; border-radius: 999px; }
   .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .body { padding: 20px 20px 18px; }
   .num { font-variant-numeric: tabular-nums; }

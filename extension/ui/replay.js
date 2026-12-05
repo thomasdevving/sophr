@@ -11,7 +11,7 @@
   const inExtension = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
 
   // on the website there is no extension to fetch a wallet with, so the third source is hidden
-  if (!inExtension) { const own = document.querySelector('[data-src="own"]'); if (own) own.hidden = true; }
+  if (!inExtension) for (const own of document.querySelectorAll('[data-src="own"]')) own.hidden = true;
   const st = { source: 'win', mode: 'block', speed: 1, t: 0, playing: false, data: null, res: null, flagged: [], shown: 0, raf: 0, last: 0 };
 
   // ---------- formatting
@@ -54,6 +54,7 @@
     const run = (key) => { let pk = 0, dd = 0; return c.map((p) => { pk = Math.max(pk, p[key]); dd = Math.max(dd, pk - p[key]); return dd; }); };
     st.dd = { actual: run('actual'), uniform: run('uniform'), tilt: run('tilt') };
     drawChart(); drawStrip(); resetFeed(); update(true);
+    if (!$('v-mind').hidden) renderMind();
   }
 
   function xOf(ts) { return PAD.l + (W - PAD.l - PAD.r) * (st.t1 > st.t0 ? (ts - st.t0) / (st.t1 - st.t0) : 0); }
@@ -218,14 +219,15 @@
   // ---------- views
   function showView(v) {
     press('view', 'view', v);
-    for (const id of ['replay', 'evidence']) $('v-' + id).hidden = id !== v;
+    for (const id of ['replay', 'mind', 'evidence']) $('v-' + id).hidden = id !== v;
     $('modeBox').classList.toggle('off', v !== 'replay');
     if (v === 'evidence') { setPlaying(false); requestAnimationFrame(() => requestAnimationFrame(growEvidence)); }
+    else if (v === 'mind') { setPlaying(false); renderMind(); if (window.TiltTabs) window.TiltTabs.refresh(); }
     else if (window.TiltTabs) window.TiltTabs.refresh();
   }
 
   async function selectSource(src) {
-    st.source = src; press('source', 'src', src); setPlaying(false);
+    st.source = src; press('source', 'src', src); press('mindSrc', 'src', src); setPlaying(false);
     $('ownBox').hidden = src !== 'own';
     if (src === 'own') {
       if (!inExtension) $('ownMsg').textContent = 'Available when Tilt runs as an extension with your Coingecko key.';
@@ -236,6 +238,7 @@
 
   $('view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.view); });
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) showView(b.dataset.goto); });
+  $('mindSrc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; selectSource(b.dataset.src); if (b.dataset.src === 'own') showView('replay'); });
   $('source').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) selectSource(b.dataset.src); });
   $('mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !st.data) return; st.mode = b.dataset.mode; press('mode', 'mode', st.mode); const t = st.t; compute(); st.t = t; update(true); });
   $('speed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.speed = +b.dataset.speed; press('speed', 'speed', b.dataset.speed); });
@@ -276,6 +279,36 @@
     for (const i of document.querySelectorAll('#checks i')) i.style.transform = `scaleX(${i.dataset.s})`;
     for (const i of document.querySelectorAll('#dose i')) i.style.transform = `scaleY(${i.dataset.s})`;
     if (window.TiltTabs) window.TiltTabs.refresh();
+  }
+
+  // ---------- your game: the mental-game mirror (src/mind.js), shown, not blocked
+  const HAB = window.TILT_HABITS || { signals: {}, sets: {} };
+  function renderMind() {
+    if (!st.data || !window.TiltMind) return;
+    const mir = window.TiltMind.mirror(st.data.trades, st.res);
+    $('mindWho').textContent = st.data.label.split(' · ')[0] === 'Anonymized holdout wallet' ? `Holdout wallet · ${st.source === 'win' ? 'median win' : 'median miss'}` : st.data.label;
+    const a = mir.after;
+    if (Number.isFinite(a.pace)) {
+      $('mPace').textContent = a.pace.toFixed(1) + '×';
+      $('mSize').textContent = a.size >= 1.05 ? `and ${a.size.toFixed(1)}× bigger` : a.size <= 0.95 ? `but ${(1 / a.size).toFixed(1)}× smaller` : 'at your usual size';
+      $('mPaceBar').style.setProperty('--w', Math.min(1, 1 / a.pace).toFixed(3));
+      $('mPaceNote').textContent = `${a.n} buys within 30 min of a loss. Gap between buys vs your usual gap.`;
+    } else { $('mPace').textContent = '—'; $('mSize').textContent = ''; $('mPaceBar').style.setProperty('--w', 1); $('mPaceNote').textContent = `Only ${a.n} buys after a loss: too few to compare.`; }
+    const sets = HAB.sets || {};
+    $('mindWhy').textContent = sets.holdout ? `Blocking anything but chasing did not beat trading smaller on ${sets.holdout.wallets} holdout + ${sets.fresh ? sets.fresh.wallets : 0} fresh wallets. ${Math.round(100 * sets.holdout.afterLossFaster)}% of them speed up after a loss.` : '';
+    $('mRows').innerHTML = '';
+    for (const r of mir.rows) {
+      const h = (HAB.signals[r.id] || {}).holdout;
+      const li = document.createElement('li');
+      li.className = 'mRow ' + r.group + (r.blocked ? ' blocked' : '') + (r.n ? '' : ' none');
+      const ret = Number.isFinite(r.medR) ? `<b class="num ${r.medR < r.restMedR ? 'neg' : ''}">${fmtPct(r.medR)}</b><span class="faint num"> vs ${fmtPct(r.restMedR)}</span>` : `<span class="faint">${r.n ? 'too few' : '—'}</span>`;
+      li.innerHTML = `<span class="sig"><i class="gdot"></i><span><b></b><span class="faint note"></span></span></span>
+        <span class="cnt num">${r.n ? `${r.n} <span class="faint">· ${Math.round(r.share * 100)}%</span>` : '<span class="faint">none</span>'}</span>
+        <span class="ret">${ret}</span>
+        <span class="hold">${h ? `<span class="hbar"><i style="--w:${h.beat}"></i></span><span class="num">${pct0(h.beat)}</span>` : ''}${r.blocked ? '<span class="tag red">Stops</span>' : '<span class="tag uni">Shows</span>'}</span>`;
+      li.querySelector('b').textContent = r.label; li.querySelector('.note').textContent = r.note;
+      $('mRows').appendChild(li);
+    }
   }
 
   selectSource('win');

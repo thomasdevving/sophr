@@ -12,6 +12,7 @@
   <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Tilt</div>
   <nav class="tabs" role="group" aria-label="View" id="view">
     <button data-view="replay" aria-pressed="true">Replay</button>
+    <button data-view="mind" aria-pressed="false">Your game</button>
     <button data-view="evidence" aria-pressed="false">Evidence</button>
   </nav>
   <div class="barEnd" id="modeBox">
@@ -94,6 +95,36 @@
   </div>
 </main>
 
+<!-- ===================== YOUR GAME ===================== -->
+<main class="view" id="v-mind" hidden>
+  <div class="grid mind">
+    <section class="cell mindHero">
+      <div class="cellHead"><span class="label" id="mindWho"></span>
+        <nav class="seg" role="group" aria-label="Wallet" id="mindSrc">
+          <button data-src="win" aria-pressed="true">Typical win</button>
+          <button data-src="miss" aria-pressed="false">Typical miss</button>
+          <button data-src="own" aria-pressed="false">Your wallet</button>
+        </nav>
+      </div>
+      <p class="afterLoss"><span>After a loss you buy</span> <b class="num" id="mPace">—</b> <span>faster</span> <span class="muted" id="mSize"></span></p>
+      <div class="paceBar" aria-hidden="true"><span class="pb usual"><i style="--w:1"></i><em>Your usual pace</em></span><span class="pb loss"><i id="mPaceBar"></i><em>After a loss</em></span></div>
+      <p class="faint small" id="mPaceNote"></p>
+    </section>
+
+    <section class="cell mindKey">
+      <div class="keyRow"><span class="tag red">Stops</span><span>The one habit that costs money</span></div>
+      <div class="keyRow"><span class="tag uni">Shows</span><span>The rest of your game, so you see it coming</span></div>
+      <p class="faint small" id="mindWhy"></p>
+    </section>
+
+    <section class="cell mindList">
+      <div class="mHead"><span>Signal</span><span>Your buys</span><span>Your return</span><span>Blocking helped</span></div>
+      <ol id="mRows"></ol>
+      <p class="faint small mFoot">Your return: median of these buys vs your other buys. Blocking helped: share of holdout wallets better off if Tilt had blocked them (bar: 60%).</p>
+    </section>
+  </div>
+</main>
+
 <!-- ===================== EVIDENCE ===================== -->
 <main class="view" id="v-evidence" hidden>
   <div class="grid ev">
@@ -139,7 +170,9 @@
 
 <script src="tabs.js"></script>
 <script src="../src/core.js"></script>
+<script src="../src/mind.js"></script>
 <script src="stats.js"></script>
+<script src="habits.js"></script>
 <script src="demo-data.js"></script>
 <script src="replay.js"></script>
 </body>

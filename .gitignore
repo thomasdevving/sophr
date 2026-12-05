@@ -2,4 +2,5 @@
 .vercel/
 .DS_Store
 site/app/
-.impeccable/hook.cache.json
+.impeccable/
+.vercel

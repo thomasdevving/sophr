@@ -21,6 +21,7 @@
   <nav class="navL" aria-label="Sections">
     <a href="#how">How it works</a>
     <a href="#evidence">Evidence</a>
+    <a href="#game">Your game</a>
     <a href="#install">Install</a>
   </nav>
   <a class="brand" href="#top" aria-label="Tilt home"><svg class="logo"><use href="#logo"/></svg>Tilt</a>
@@ -172,6 +173,39 @@
     </div>
   </section>
 
+  <!-- YOUR GAME -->
+  <section class="sec" id="game">
+    <div class="secHead" data-reveal>
+      <span class="kicker">Your game</span>
+      <h2>It sees your tilt. It only stops what costs money.</h2>
+      <p class="secSub">Every buy is measured against your own last 50. Tilt shows how losses change your trading, and blocks only the one habit where blocking paid off.</p>
+    </div>
+
+    <div class="gameGrid">
+      <article class="panel glass gameMirror" data-reveal>
+        <div class="panelHead"><div><h3>After a loss, most traders speed up</h3><span class="faint">Gap between buys within 30 min of a real loss, vs their usual gap</span></div></div>
+        <div class="gStats">
+          <div><span class="num gBig" id="gHold"></span><span class="faint">of <span id="gHoldN"></span> holdout wallets buy faster</span></div>
+          <div><span class="num gBig" id="gFresh"></span><span class="faint">of <span id="gFreshN"></span> fresh wallets, checked later</span></div>
+        </div>
+        <div class="gDemo">
+          <p class="gLine">The demo wallet buys <b class="num" id="gPace"></b> faster <span id="gSize"></span></p>
+          <div class="gBars">
+            <span class="gb"><i style="--w:1"></i><em>usual pace</em></span>
+            <span class="gb loss"><i id="gPaceBar"></i><em>after a loss</em></span>
+          </div>
+        </div>
+        <p class="faint small">“Real loss” means a loss of at least half your usual buy.</p>
+      </article>
+
+      <article class="panel glass" data-reveal style="--d:1">
+        <div class="panelHead"><div><h3>Block it, or just show it?</h3><span class="faint">Share of wallets better off if Tilt blocks those buys. Bar to clear: 60%.</span></div></div>
+        <ul class="gSig" id="gSig"></ul>
+        <p class="faint small">Thick bar: holdout wallets. Thin bar: fresh wallets. Only chasing a winner clears 60% on both.</p>
+      </article>
+    </div>
+  </section>
+
   <!-- INSTALL -->
   <section class="sec install" id="install">
     <div class="installCard glass" data-reveal>
@@ -212,6 +246,8 @@
 
 <script src="app/src/core.js"></script>
 <script src="app/ui/stats.js"></script>
+<script src="app/src/mind.js"></script>
+<script src="app/ui/habits.js"></script>
 <script src="app/ui/demo-data.js"></script>
 <script src="main.js"></script>
 </body>

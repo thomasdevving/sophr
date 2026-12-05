@@ -87,7 +87,7 @@ button { font: inherit; color: inherit; }
 .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; padding: 4px 10px; border-radius: var(--pill); }
 .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .tag.amber, .tag.off { color: var(--amber); background: var(--amber-soft); }
-.tag.red { color: var(--red); background: var(--red-soft); }
+.tag.red { color: #ff8a82; background: var(--red-soft); }
 .tag.ok { color: var(--tilt); background: var(--tilt-soft); }
 
 /* inputs */

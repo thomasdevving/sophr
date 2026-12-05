@@ -45,8 +45,36 @@
   for (const k of ['win', 'miss']) {
     const d = DEMO[k];
     const res = C.replay(d.trades, new Map(Object.entries(d.exits)), { mode: 'block' });
-    runs[k] = { curve: res.curve, flagged: res.scored.filter((l) => l.flagged).length };
+    runs[k] = { curve: res.curve, flagged: res.scored.filter((l) => l.flagged).length, res, trades: d.trades };
   }
+
+  // ---------- your game
+  (function game() {
+    const HB = window.TILT_HABITS, M = window.TiltMind;
+    if (!HB || !M) return;
+    const h = HB.sets.holdout, f = HB.sets.fresh;
+    set('gHold', pct(h.afterLossFaster, false)); set('gHoldN', String(h.afterLossWallets));
+    set('gFresh', pct(f.afterLossFaster, false)); set('gFreshN', String(f.afterLossWallets));
+    const a = M.mirror(runs.win.trades, runs.win.res).after;
+    if (Number.isFinite(a.pace)) {
+      set('gPace', a.pace.toFixed(1) + '×');
+      set('gSize', a.size >= 1.05 ? `and ${a.size.toFixed(1)}× bigger` : a.size <= 0.95 ? `but ${(1 / a.size).toFixed(1)}× smaller` : 'at its usual size');
+      $('gPaceBar').style.setProperty('--w', Math.min(1, 1 / a.pace).toFixed(3));
+    } else $('gPaceBar').closest('.gDemo').hidden = true;
+    const list = $('gSig');
+    M.SIGNALS.forEach((sg, i) => {
+      const r = HB.signals[sg.id]; if (!r || !r.holdout) return;
+      const li = document.createElement('li');
+      li.className = sg.group + (sg.blocked ? ' stop' : '');
+      li.style.setProperty('--i', i);
+      const fr = r.fresh ? r.fresh.beat : null;
+      li.innerHTML = `<span class="gl"><i class="gdot"></i><span></span></span><b class="num"></b><span class="tag ${sg.blocked ? 'red' : 'uni'}">${sg.blocked ? 'Stops' : 'Shows'}</span>
+        <span class="gbar"><i style="--v:${r.holdout.beat}"></i>${fr != null ? `<s style="--v:${fr}"></s>` : ''}</span>`;
+      li.querySelector('.gl span').textContent = sg.label;
+      li.querySelector('b').textContent = pct(r.holdout.beat, false) + (fr != null ? ` · ${pct(fr, false)}` : '');
+      list.appendChild(li);
+    });
+  })();
 
   // mini chart in the hero
   (function mini() {
