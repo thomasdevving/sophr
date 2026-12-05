@@ -7,7 +7,8 @@ importScripts('src/core.js', 'src/mind.js', 'src/cg.js', 'ui/stats.js', 'ui/habi
 const C = self.TiltCore, CG = self.TiltCG, S = self.TILT_STATS, Mind = self.TiltMind, HB = self.TILT_HABITS;
 const NOTICE_GAP = 30 * 60000;   // the same notice at most once per 30 minutes
 const DAY = 86400000, HISTORY_DAYS = 90, FRESH_MS = 20000;
-const mem = { hist: new Map(), symbols: new Map() };
+const mem = { hist: new Map(), histP: new Map(), symbols: new Map(), market: new Map(), pools: new Map(), warm: new Map() };
+const MARKET_MS = 15000, WARM_MS = 15000;   // a price is reused for 15 s; one warm-up per mint set per 15 s
 
 const store = {
   get: async (k, d) => ((await chrome.storage.local.get(k))[k] ?? d),
@@ -19,10 +20,17 @@ const slim = (t) => Object.fromEntries(SLIM.map((k) => [k, t[k]]));
 const key = (t) => `${t.tx_hash}|${t.kind}|${t.from_token_address}|${t.to_token_address}`;
 
 /** Wallet trades for the last 90 days, newest first (API order), cached and topped up incrementally. */
-async function history(wallet, force = false) {
+async function history(wallet, force = false, maxAge = FRESH_MS) {
+  const k = wallet + (force ? ':force' : '');
+  if (mem.histP.has(k)) return mem.histP.get(k);
+  const p = loadHistory(wallet, force, maxAge).finally(() => mem.histP.delete(k));
+  mem.histP.set(k, p);
+  return p;
+}
+async function loadHistory(wallet, force, maxAge) {
   let h = mem.hist.get(wallet) || (await store.get('hist:' + wallet, null));
   const now = Date.now();
-  if (h && !force && now - h.checkedAt < FRESH_MS) return h;
+  if (h && !force && now - h.checkedAt < maxAge) return h;
   if (!h || now - h.fetchedTo > 25 * DAY) {
     const trades = (await CG.walletTrades(wallet, now - HISTORY_DAYS * DAY, now)).map(slim);
     h = { trades, fetchedTo: now, checkedAt: now };
@@ -47,7 +55,15 @@ async function symbol(mint) {
 }
 
 /** Current price and 24h volume of the token's top pool (falls back to the simple price endpoint). */
-async function market(mint) {
+function market(mint) {
+  const c = mem.market.get(mint);
+  if (c && Date.now() - c.t < MARKET_MS) return c.p;
+  const p = fetchMarket(mint);
+  mem.market.set(mint, { t: Date.now(), p });
+  p.then((v) => { if (!Number.isFinite(v.price)) mem.market.delete(mint); });
+  return p;
+}
+async function fetchMarket(mint) {
   try {
     const j = await CG.get(`/onchain/networks/solana/tokens/${mint}/pools`, { page: 1 });
     for (const p of j.data || []) {
@@ -83,8 +99,10 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
   const rp = C.replay(trades, null, { eligibleOnly: false });
   const cands = [...new Set([...candidates, ...keys.filter((k) => held.has(k))])].filter((m) => held.has(m) && m !== sellHint);
   let best = null;
-  for (const mint of G.chase === 'off' ? [] : cands.slice(0, 3)) {
-    const mk = await market(mint);
+  const picks = G.chase === 'off' ? [] : cands.slice(0, 3);
+  const mks = await Promise.all(picks.map((m) => market(m)));
+  for (const [i, mint] of picks.entries()) {
+    const mk = mks[i];
     const v = C.checkBuy(trades, mint, mk.price, Date.now(), mk.vol24);
     if (v.flagged && (!best || (v.level === 'red') > (best.level === 'red') || v.rel > best.rel)) best = { ...v, mint };
   }
@@ -128,6 +146,31 @@ async function profile() {
   const trades = C.normalizeTrades(h.trades, []);
   const prof = Mind.profile(trades, C.replay(trades, null, { eligibleOnly: false }));
   return { profile: prof, personal: Object.fromEntries(Mind.SIGNALS.map((s) => [s.id, personal(s.id)])) };
+}
+
+/**
+ * Warm-up: the page shows a token (or the user is active on a trading site), so fetch what the check at the
+ * click will need: the wallet history, the pool's base token, and price + symbol for held candidates.
+ * Same calls the check would make, made earlier; nothing new is sent.
+ */
+async function warm({ candidates = [], sellHint = null }) {
+  const wallet = await store.get('wallet', null);
+  if (!wallet) return { skip: 'no-wallet' };
+  const id = wallet + '|' + candidates.join(',');
+  const last = mem.warm.get(id);
+  if (last && Date.now() - last < WARM_MS) return { ok: true, cached: true };
+  mem.warm.set(id, Date.now());
+  const h = await history(wallet, false, 10000);   // fresher than the check needs, so the click finds it cached
+  const held = C.heldMints(C.normalizeTrades(h.trades, []));
+  const mints = candidates.filter((m) => held.has(m) && m !== sellHint).slice(0, 3);
+  await Promise.all(mints.map((m) => Promise.all([market(m), symbol(m)])));
+  return { ok: true, held: mints.length };
+}
+
+/** Pool -> base token, kept for the session (a pool's base token never changes). */
+async function poolBase(pool) {
+  if (!mem.pools.has(pool)) mem.pools.set(pool, CG.poolBaseToken(pool).catch((e) => { mem.pools.delete(pool); throw e; }));
+  return mem.pools.get(pool);
 }
 
 /** How the user's earlier overrides turned out: buys of that mint within 10 minutes after the override. */
@@ -222,7 +265,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         const [trades, pnl] = await Promise.all([CG.walletTrades(msg.wallet, now - HISTORY_DAYS * DAY, now), CG.walletPnl(msg.wallet)]);
         return reply({ trades, pnl });
       }
-      if (msg.type === 'POOL_BASE') return reply({ mint: await CG.poolBaseToken(msg.pool) });
+      if (msg.type === 'POOL_BASE') return reply({ mint: await poolBase(msg.pool) });
+      if (msg.type === 'WARM') return reply(await warm(msg));
       if (msg.type === 'TEST_KEY') { await CG.get('/key', {}, { direct: true }); return reply({ ok: true }); }
       if (msg.type === 'TEST_PROXY') { await CG.tokenPrice(C.SOL); return reply({ ok: true }); }
       reply({ error: 'unknown message' });

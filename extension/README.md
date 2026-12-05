@@ -37,6 +37,7 @@ The *Your game* tab in the replay measures every buy against the wallet's own la
 
 ## Privacy and safety
 - **Read-only.** Tilt never signs, never sees private keys, and never changes a transaction. It can only let your wallet's own popup open, or stop it when you press Cancel.
+- **Fast at the click.** On trading sites (and any site where you connect a wallet) Tilt fetches your history and the token's price while you look at the token, and keeps it fresh while you are active. Measured through the proxy on a research wallet (`test/bg-speed.js`, median of 3): 3.6 s on a fresh install, 0.5 s with stored history, 9 ms after the warm-up.
 - **Fails open.** If Tilt can't decide within 8 seconds, or anything errors, your transaction goes through as normal.
 - **Data.** Tilt talks to the Tilt proxy (`tilt-teal.vercel.app/api/cg`), which forwards only read-only Coingecko endpoints and logs nothing, or straight to `pro-api.coingecko.com` if you add your own key. Your settings, key and Tilt log stay in `chrome.storage.local`.
 

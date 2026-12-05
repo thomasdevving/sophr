@@ -27,8 +27,44 @@
     return { candidates: [...cands], sellHint: sell };
   }
 
+  // the page's hints only change with the URL, so they are kept per URL (the pool lookup is the slow part)
+  let hintsFor = null, hintsP = null;
+  function hintsNow() {
+    if (hintsFor !== location.href || !hintsP) {
+      hintsFor = location.href;
+      hintsP = pageHints().then((h) => { if (!h.candidates.length) hintsP = null; return h; });   // retry pages without a token
+    }
+    return hintsP;
+  }
+
+  // ---------- warm-up: fetch what the check needs while the user looks at a token, so the click is fast
+  const TRADE_SITES = /(^|\.)(jup\.ag|raydium\.io|orca\.so|meteora\.ag|axiom\.trade|photon-sol\.tinyastro\.io|dexscreener\.com|bullx\.io|pump\.fun|gmgn\.ai|birdeye\.so)$/;
+  let walletSeen = false, lastWarm = 0, lastUse = 0, warmedHref = '';
+  const onTradeSite = () => TRADE_SITES.test(location.hostname) || walletSeen;
+  async function warmUp(force = false) {
+    if (!onTradeSite() || document.visibilityState !== 'visible') return;
+    if (!force && Date.now() - lastWarm < 15000) return;
+    lastWarm = Date.now();
+    try { const h = await hintsNow(); send({ type: 'WARM', candidates: h.candidates, sellHint: h.sellHint }); } catch (e) { /* best effort */ }
+  }
+  // on a new page (single-page apps change the URL without reloading), when the tab comes back,
+  // and every 15 s while the user was active in the last 2 minutes (the check reuses history up to 20 s old)
+  let warming = false;
+  function startWarm() {          // only on trading sites, or a site where a wallet connected
+    if (warming || !onTradeSite()) return;
+    warming = true;
+    setInterval(() => {
+      if (location.href !== warmedHref) { warmedHref = location.href; warmUp(true); }
+      else if (Date.now() - lastUse < 120000) warmUp();
+    }, 1000);
+    document.addEventListener('visibilitychange', () => warmUp());
+    for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { lastUse = Date.now(); warmUp(); }, { capture: true, passive: true });
+    addEventListener('pointermove', () => { lastUse = Date.now(); }, { passive: true });
+  }
+  startWarm();
+
   async function runCheck(payload) {
-    const hints = await pageHints();
+    const hints = await hintsNow();
     return withTimeout(send({ type: 'CHECK', wallet: payload.wallet, keys: payload.keys || [], candidates: hints.candidates, sellHint: hints.sellHint }), CHECK_TIMEOUT);
   }
 
@@ -36,7 +72,7 @@
   window.addEventListener('message', async (e) => {
     if (e.source !== window || !e.data || !e.data[TAG]) return;
     const d = e.data;
-    if (d[TAG] === 'wallet') { send({ type: 'WALLET', wallet: d.wallet }); return; }
+    if (d[TAG] === 'wallet') { send({ type: 'WALLET', wallet: d.wallet }); walletSeen = true; startWarm(); warmUp(true); return; }
     if (d[TAG] !== 'check') return;
     let allow = true;
     try { allow = await present(await runCheck(d.payload)); } catch (err) { allow = true; }
