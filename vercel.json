@@ -23,6 +23,12 @@
   "functions": {
     "api/cg.js": {
       "maxDuration": 20
+    },
+    "api/tg.js": {
+      "maxDuration": 30
+    },
+    "api/tg-watch.js": {
+      "maxDuration": 60
     }
   }
 }

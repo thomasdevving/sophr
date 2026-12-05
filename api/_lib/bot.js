@@ -1,0 +1,145 @@
+/* What the Tilt bot says. handle(chat, text) returns the replies (Telegram HTML); watchOne(chat) returns the
+ * alerts for buys that landed since the last look. No network calls to Telegram here, so it can be tested. */
+const T = require('./tilt.js');
+const KV = require('./kv.js');
+const { S, HB, Mind } = T;
+
+const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100)) + '%';
+const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
+const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
+const SITE = 'https://tilt-teal.vercel.app';
+const NOTICE_GAP = 30 * 60000;
+
+const HELP = [
+  '<b>Tilt</b> checks a buy against your own trading history before you make it.',
+  '',
+  '1. Send <code>/wallet &lt;your address&gt;</code> once.',
+  '2. Before you buy, paste the token address or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link.',
+  'Tilt tells you if it would be chasing a winner you already hold, and what your own record says.',
+  '',
+  '/check: your habits from the last 90 days',
+  '/watch: alerts here after buys that look like tilt (/stop to end)',
+  '/forget: delete your wallet from the bot',
+  '',
+  `Read-only: Tilt never sees keys and never trades. Research and code: ${SITE}`,
+].join('\n');
+
+/** Addresses in a message, from plain text or from links (last path segments first, as trading sites put the token or pool there). */
+function addresses(text) {
+  const out = [];
+  for (const w of text.split(/\s+/)) {
+    let parts = [w];
+    try { const u = new URL(w); parts = u.pathname.split(/[/_-]/).reverse().concat([...u.searchParams.values()]); } catch (e) { /* not a link */ }
+    for (const p of parts) if (T.B58.test(p) && !out.includes(p)) out.push(p);
+  }
+  return out;
+}
+
+function record(label, r, costTxt = true) {
+  if (!r || !r.closed) return null;
+  return `${esc(label)}: ${r.lost}/${r.closed} closed lost, <b>${usd(r.usd)}</b>${r.costYou && costTxt ? ' · <b>cost you</b>' : ''}`;
+}
+
+async function report(wallet) {
+  const w = await T.load(wallet);
+  const lines = [`<b>Tilt check</b> · <code>${short(wallet)}</code>`, `${w.rp.buys.length} buys in the last 90 days.`, ''];
+  const recs = Mind.SIGNALS.map((s) => ({ s, r: w.profile[s.id] })).filter((x) => x.r.closed > 0).sort((a, b) => a.r.usd - b.r.usd).slice(0, 4);
+  if (recs.length) { lines.push('<b>Your habits</b> (closed buys)'); for (const x of recs) lines.push('• ' + record(x.s.label, x.r)); }
+  else lines.push('No closed buys that match a Tilt habit yet.');
+  const a = w.mirror.after;
+  if (Number.isFinite(a.pace)) lines.push('', `After a real loss you buy <b>${a.pace.toFixed(1)}× faster</b>${a.size >= 1.05 ? ` and ${a.size.toFixed(1)}× bigger` : ''} (${a.n} buys).`);
+  const ch = await T.chasing(w);
+  if (ch.length) {
+    lines.push('', '<b>Buying more of these now would be chasing</b>');
+    for (const c of ch) lines.push(`• ${esc(c.symbol)} ${pct(c.rel - 1)} vs your first buy${c.level === 'red' ? ' (far above entry)' : ''}`);
+  }
+  const ph = HB.personal && HB.personal.chase && HB.personal.chase.holdout;
+  if (w.profile.chase.costYou && ph) lines.push('', `Chasing cost you. For wallets with a history like yours, blocking it afterwards helped ${Math.round(ph.beat * 100)}% of ${ph.n}.`);
+  return lines.join('\n');
+}
+
+async function tokenReply(wallet, addr) {
+  const w = await T.load(wallet);
+  const r = await T.checkToken(w, addr);
+  if (!r.found) return 'Coingecko knows no Solana token or pool at that address.';
+  const L = [];
+  if (r.flagged) {
+    const red = r.level === 'red';
+    L.push(`${red ? '🔴' : '🟠'} <b>You already hold ${esc(r.symbol)}, ${pct(r.rel - 1)} vs your first buy.</b>`);
+    L.push(`Adding now buys it at a worse price. Add-ons ${esc(r.population.label)} above entry lost a median ${pct(r.population.r)} in our holdout.`);
+    const mine = record('Your add-ons', w.profile.chase);
+    if (mine) L.push(mine);
+    if (r.band && r.band.closed) L.push(`Yours at ${esc(r.band.label)}: ${r.band.lost}/${r.band.closed} lost`);
+    const ph = HB.personal.chase && HB.personal.chase.holdout;
+    L.push(w.profile.chase.costYou && ph ? `For wallets whose history showed chasing cost them, blocking it afterwards helped ${Math.round(ph.beat * 100)}% of ${ph.n}.`
+      : `Blocking these buys helped ${Math.round(S.beat * 100)}% of ${S.walletsEvaluated} tested wallets.`);
+  } else if (r.holding) L.push(`You hold ${esc(r.symbol)}${Number.isFinite(r.rel) ? `, ${pct(r.rel - 1)} vs your first buy` : ''}. Not above 1.1×, so not chasing.`);
+  else L.push(`You don't hold ${esc(r.symbol)}, so this is not an add-on.`);
+  for (const f of r.signals) {
+    const mine = record('Your buys like this', w.profile[f.id], false);
+    L.push('', `<b>${esc(f.label)}</b>: ${esc(f.note)}.` + (mine ? `\n${mine}` : '') + (f.holdout ? `\nBlocking it helped ${Math.round(f.holdout.beat * 100)}% of tested wallets, below the 60% bar.` : ''));
+  }
+  if (!r.flagged && !r.signals.length) L.push('Nothing from Tilt for this buy.');
+  L.push('', '<i>Read-only. Your call.</i>');
+  return L.join('\n');
+}
+
+async function handle(chat, text) {
+  const [cmd, arg] = text.trim().split(/\s+/, 2);
+  const c = (cmd || '').toLowerCase().replace(/@.*$/, '');
+  const saved = KV.enabled ? await KV.getChat(chat) : null;
+  if (c === '/start' || c === '/help') return [HELP];
+  if (c === '/wallet') {
+    if (!arg || !T.B58.test(arg)) return ['Send it like this: <code>/wallet &lt;your Solana address&gt;</code>'];
+    if (!KV.enabled) return [`This bot runs without storage, so it cannot remember wallets. Use <code>/check ${esc(arg)}</code>, or paste <code>${esc(short(arg))}</code> and a token together.`];
+    await KV.setChat(chat, { ...(saved || {}), wallet: arg, since: Date.now() });
+    return [`Saved <code>${short(arg)}</code>. Paste a token address or link before you buy. /check shows your habits.`];
+  }
+  if (c === '/forget') { if (KV.enabled) await KV.forget(chat); return ['Deleted. The bot keeps nothing about this chat now.']; }
+  if (c === '/check') {
+    const wallet = arg && T.B58.test(arg) ? arg : saved && saved.wallet;
+    if (!wallet) return ['Send <code>/wallet &lt;address&gt;</code> first, or <code>/check &lt;address&gt;</code>.'];
+    return [await report(wallet)];
+  }
+  if (c === '/watch' || c === '/stop') {
+    if (!KV.enabled) return ['Watching needs storage, which this bot does not have yet. Checks work without it.'];
+    if (!saved || !saved.wallet) return ['Send <code>/wallet &lt;address&gt;</code> first.'];
+    await KV.setChat(chat, { ...saved, watch: c === '/watch', since: Date.now() });
+    return [c === '/watch' ? 'Watching. After a buy that looks like tilt, you get a note here (at most one per habit per 30 min).' : 'Stopped watching.'];
+  }
+  // a pasted token, pool or link: "<token>" with a saved wallet, or "<wallet> <token>"
+  const addrs = addresses(text);
+  if (!addrs.length) return ['Paste a token address or link, or send /help.'];
+  let wallet = saved && saved.wallet, token = addrs[0];
+  if (addrs.length >= 2) { wallet = addrs[0]; token = addrs[1]; }
+  if (!wallet) return ['Which wallet is yours? Send <code>/wallet &lt;address&gt;</code> once, then paste the token again.'];
+  return [await tokenReply(wallet, token)];
+}
+
+/** Alerts for one watched chat: buys since the last look that Tilt would have flagged. Updates the chat's state. */
+async function watchOne(chat) {
+  const s = await KV.getChat(chat);
+  if (!s || !s.watch || !s.wallet) return [];
+  const w = await T.load(s.wallet);
+  const since = s.since || Date.now(), out = [], noticeAt = s.noticeAt || {}, now = Date.now();
+  const due = (id) => { if (now - (noticeAt[id] || 0) < NOTICE_GAP) return false; noticeAt[id] = now; return true; };
+  for (const l of w.rp.buys.filter((x) => x.flagged && x.ts > since).slice(-3)) {
+    if (!due('chase:' + l.token)) continue;
+    const pop = S.dose[l.rel > 2 ? 2 : l.rel > 1.5 ? 1 : 0];
+    out.push(`${l.level === 'red' ? '🔴' : '🟠'} <b>You just added to a winner</b>\n$${l.usd.toFixed(2)} into ${esc(await T.symbol(l.token))} at ${pct(l.rel - 1)} vs your first buy. Add-ons ${esc(pop.label)} above entry lost a median ${pct(pop.r)} in our holdout.` +
+      (w.profile.chase.closed ? `\nYour add-ons: ${w.profile.chase.lost}/${w.profile.chase.closed} lost.` : ''));
+  }
+  const seen = new Set();
+  for (const f of Mind.landed(w.trades, w.rp.buys, since).reverse()) {
+    if (seen.has(f.id) || !due(f.id)) continue;
+    seen.add(f.id);
+    const m = w.profile[f.id];
+    out.push(`🟡 <b>${esc(f.label)}</b>\n$${f.usd.toFixed(2)} into ${esc(await T.symbol(f.token))}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${esc(f.note)}.` + (m && m.closed ? `\nYour past buys like this: ${m.lost}/${m.closed} lost.` : ''));
+  }
+  const last = w.rp.buys.length ? w.rp.buys[w.rp.buys.length - 1].ts : since;
+  await KV.setChat(chat, { ...s, since: Math.max(since, last), noticeAt });
+  return out;
+}
+
+module.exports = { handle, watchOne, addresses, HELP };
