@@ -1,5 +1,5 @@
 # Runs the Sophr Telegram watcher every 5 minutes (Vercel's free plan only allows daily cron jobs).
-# Needs the repository secret TILT_CRON_SECRET, equal to CRON_SECRET in Vercel. Without it the job does nothing.
+# Needs the repository secret SOPHR_CRON_SECRET, equal to CRON_SECRET in Vercel. Without it the job does nothing.
 name: Telegram watcher
 on:
   schedule:
@@ -13,7 +13,7 @@ jobs:
     steps:
       - name: Call the watcher
         env:
-          CRON_SECRET: ${{ secrets.TILT_CRON_SECRET }}
+          CRON_SECRET: ${{ secrets.SOPHR_CRON_SECRET }}
         run: |
-          if [ -z "$CRON_SECRET" ]; then echo "TILT_CRON_SECRET is not set; skipping."; exit 0; fi
+          if [ -z "$CRON_SECRET" ]; then echo "SOPHR_CRON_SECRET is not set; skipping."; exit 0; fi
           curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://sophr.vercel.app/api/tg-watch

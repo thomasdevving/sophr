@@ -73,7 +73,7 @@ The bot runs on the same Vercel project. To run your own:
 2. In Vercel, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any random string) and `CRON_SECRET` (another random string). `COINGECKO_API_KEY` is already there for the proxy.
 3. Optional, for `/wallet` and `/watch`: add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, the bot still answers `/check <address>` and `<address> <token>`.
 4. Redeploy, then open `https://<your-domain>/api/tg?setup=<TELEGRAM_WEBHOOK_SECRET>` once. This registers the webhook and the command menu.
-5. For `/watch` alerts, add the repository secret `TILT_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
+5. For `/watch` alerts, add the repository secret `SOPHR_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
 
 ## Run the site locally
 ```bash
