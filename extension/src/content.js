@@ -68,7 +68,7 @@
     let allow = true;
     if (r.flagged && r.verdict && r.verdict.mode !== 'notify') allow = await showCard(r.verdict, blocks);
     else {
-      if (r.flagged && r.verdict) notes.unshift({ id: 'chase', label: 'Adding to a winner', text: `${esc(r.verdict.symbol)} is ${pct(r.verdict.rel - 1)} vs your first buy.` });
+      if (r.flagged && r.verdict) notes.unshift({ id: 'chase', label: 'Adding to a winner', text: `${esc(r.verdict.symbol)} is ${pct(r.verdict.rel - 1)} vs your first buy.`, mine: r.verdict.profile });
       if (blocks.length) allow = await showSignalCard(blocks);
     }
     if (allow && notes.length) showToast(notes);
@@ -162,13 +162,14 @@
   li { padding-left: 14px; position: relative; color: #a1b2a9; }
   li::before { content: ""; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #f0a93e; }
   li b { color: #eef3ef; font-weight: 600; display: block; }
+  li .mine { display: block; margin-top: 2px; font-size: 12px; color: #82948b; }
   .foot { margin-top: 10px; font-size: 11px; color: #82948b; }
   @keyframes in { from { opacity: 0; transform: translateY(-8px); filter: blur(4px); } }
   @media (prefers-reduced-motion: reduce) { .t { animation: none; } }
 </style>
 <div class="t" role="status" aria-live="polite">
   <div class="top">${LOGO}Tilt<span>Notice</span><button id="x" aria-label="Dismiss">×</button></div>
-  <ul>${items.slice(0, 3).map((x) => `<li><b>${esc(x.label)}</b>${x.text || esc(context(x) || x.note || '')}</li>`).join('')}</ul>
+  <ul>${items.slice(0, 3).map((x) => `<li><b>${esc(x.label)}</b>${x.text || esc(context(x) || x.note || '')}${x.mine && x.mine.closed ? `<span class="mine">Your past buys like this: ${x.mine.lost}/${x.mine.closed} lost${x.mine.costYou ? ', it cost you ' + usd(x.mine.usd).replace('−', '') : ''}.</span>` : ''}</li>`).join('')}</ul>
   <div class="foot">Your buy goes through. Turn notices off in Tilt settings.</div>
 </div>`;
     document.documentElement.appendChild(host);
@@ -195,7 +196,9 @@
       <div class="facts">
         <div class="row"><span>What it is</span><b>${esc(x.note)}</b></div>
         ${sigs.slice(1).map((y) => `<div class="row"><span>Also</span><b>${esc(y.label)}</b></div>`).join('')}
-        ${rs && Number.isFinite(rs.beat) ? `<div class="row"><span>Blocking this on ${rs.wallets} wallets</span><b class="num">helped ${Math.round(rs.beat * 100)}%</b></div>` : ''}
+        ${x.mine ? mineRow('Your buys like this', x.mine) : ''}
+        ${x.mine && x.mine.costYou && x.personal ? `<div class="row"><span>Blocking it for wallets with a history like yours</span><b class="num">helped ${Math.round(x.personal.beat * 100)}%</b></div>`
+          : rs && Number.isFinite(rs.beat) ? `<div class="row"><span>Blocking this on ${rs.wallets} wallets</span><b class="num">helped ${Math.round(rs.beat * 100)}%</b></div>` : ''}
       </div>
       <div class="btns"><button class="primary" id="cancel">Cancel buy</button><button id="anyway">Buy anyway</button></div>
       <div class="why" id="why">
@@ -228,12 +231,16 @@
     $('cancel').focus();
   }
 
+  /** One row with your own record for a signal (closed buys): "7/10 lost · -$80", tagged when it cost you. */
+  function mineRow(label, p) {
+    const all = p.closed ? `${p.lost}/${p.closed} lost · <span class="${p.usd < 0 ? 'neg' : ''}">${usd(p.usd)}</span>` : 'none closed yet';
+    return `<div class="row"><span class="lbl">${label}${p.costYou ? '<i class="cost">Cost you</i>' : ''}</span><b class="num">${all}</b></div>`;
+  }
   /** Your own chase record (closed add-ons above 1.1x), and the same for the band this buy is in. */
   function mine(p, rec) {
     if (!p) return `<div class="row"><span>Your past add-ons</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost` : 'none yet'}</b></div>`;
-    const all = p.closed ? `${p.lost}/${p.closed} lost · <span class="${p.usd < 0 ? 'neg' : ''}">${usd(p.usd)}</span>` : 'none closed yet';
     const band = p.band && p.band.closed ? `<div class="row"><span>Yours at ${esc(p.band.label)}</span><b class="num">${p.band.lost}/${p.band.closed} lost</b></div>` : '';
-    return `<div class="row"><span class="lbl">Your add-ons${p.costYou ? '<i class="cost">Cost you</i>' : ''}</span><b class="num">${all}</b></div>${band}`;
+    return mineRow('Your add-ons', p) + band;
   }
   /** The research line: for a history like yours when the strict rule matches, else for all tested wallets. */
   function foot(v) {

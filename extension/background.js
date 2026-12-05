@@ -88,13 +88,15 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
     const v = C.checkBuy(trades, mint, mk.price, Date.now(), mk.vol24);
     if (v.flagged && (!best || (v.level === 'red') > (best.level === 'red') || v.rel > best.rel)) best = { ...v, mint };
   }
+  // your own record per signal (closed buys), for the card, the notices and the settings page
+  const prof = Mind.profile(trades, rp, Date.now(), best ? best.rel : NaN);
   // the rest of your game: signals that can be seen before the buy's size is known
   const buying = [...candidates, ...keys.filter((k) => held.has(k))].find((m) => m !== sellHint) || null;
   const signals = [];
   for (const f of Mind.pending(trades, buying)) {
     const mode = G[f.id];
     if (mode === 'off' || (mode === 'notify' && !(await dueNotice(f.id)))) continue;
-    signals.push({ ...f, mode, research: research(f.id) });
+    signals.push({ ...f, mode, research: research(f.id), mine: prof[f.id], personal: personal(f.id) });
   }
   if (!best) return signals.length ? { flagged: false, signals } : { ok: true, checked: cands.length };
   best.mode = G.chase;
@@ -104,24 +106,28 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
   best.population = S.dose[best.rel > 2 ? 2 : best.rel > 1.5 ? 1 : 0];
   best.stats = { beat: S.beat, wallets: S.walletsEvaluated, pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR, dose: S.dose };
   best.overrides = overrideSummary(await store.get('overrides', []), rp.buys);
-  best.profile = Mind.chaseProfile(rp, Date.now(), best.rel);
-  best.personal = personalChase();
+  best.profile = prof.chase;
+  best.personal = personal('chase');
   return { flagged: true, verdict: best, signals };
 }
 
-/** Research result for wallets whose own history shows chasing cost them (strict rule, out of sample). */
-function personalChase() {
-  const p = HB && HB.personal && HB.personal.chase;
+/** " Your past buys like this: 7/10 lost." for a notification, or "" when none closed yet. */
+const mineLine = (m) => (m && m.closed ? ` Your past buys like this: ${m.lost}/${m.closed} lost.` : '');
+
+/** Research result for wallets whose own history shows a habit cost them (strict rule, out of sample). */
+function personal(id) {
+  const p = HB && HB.personal && HB.personal[id];
   return p && p.holdout ? { beat: p.holdout.beat, n: p.holdout.n, fresh: p.fresh ? p.fresh.beat : null } : null;
 }
 
-/** Your chase record for the settings page, from the cached history (no extra calls when it is fresh). */
+/** Your record per signal for the settings page, from the cached history (no extra calls when it is fresh). */
 async function profile() {
   const wallet = await store.get('wallet', null);
   if (!wallet) return { skip: 'no-wallet' };
   const h = await history(wallet);
-  const rp = C.replay(C.normalizeTrades(h.trades, []), null, { eligibleOnly: false });
-  return { chase: Mind.chaseProfile(rp), personal: personalChase() };
+  const trades = C.normalizeTrades(h.trades, []);
+  const prof = Mind.profile(trades, C.replay(trades, null, { eligibleOnly: false }));
+  return { profile: prof, personal: Object.fromEntries(Mind.SIGNALS.map((s) => [s.id, personal(s.id)])) };
 }
 
 /** How the user's earlier overrides turned out: buys of that mint within 10 minutes after the override. */
@@ -161,7 +167,9 @@ async function watch() {
   }
   // other signals on buys that landed (sizes are known now); one notification per signal
   const seen = new Set();
-  for (const f of Mind.landed(trades, rp.buys, since).reverse()) {
+  const landed = Mind.landed(trades, rp.buys, since).reverse();
+  const prof = landed.length ? Mind.profile(trades, rp) : null;
+  for (const f of landed) {
     if (G[f.id] === 'off' || seen.has(f.id)) continue;
     seen.add(f.id);
     if (!(await dueNotice(f.id))) continue;
@@ -169,7 +177,7 @@ async function watch() {
     chrome.notifications.create('tilt-' + f.id + '-' + f.ts, {
       type: 'basic', iconUrl: 'icons/128.png', priority: 1,
       title: 'Tilt: ' + f.label.toLowerCase(),
-      message: `$${f.usd.toFixed(2)} into ${sym}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${f.note}. Change this in Tilt settings.`,
+      message: `$${f.usd.toFixed(2)} into ${sym}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${f.note}.${mineLine(prof[f.id])} Change this in Tilt settings.`,
     });
   }
   if (rp.buys.length) await store.set('watchSince', Math.max(since, rp.buys[rp.buys.length - 1].ts));

@@ -30,22 +30,25 @@
     }
     showProfile();
   }
-  // your own chase record, from the wallet's cached history (the background worker computes it)
+  // your own record per signal, from the wallet's cached history (the background worker computes it)
   const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
   async function showProfile() {
-    const row = document.querySelector('.guard[data-sig="chase"] .gtxt');
-    if (!row) return;
     let r = null;
     try { r = await chrome.runtime.sendMessage({ type: 'PROFILE' }); } catch (e) { /* no wallet or offline */ }
-    if (!r || !r.chase) return;
-    const p = r.chase, el = document.createElement('span');
-    el.className = 'gmine' + (p.costYou ? ' cost' : '');
-    el.textContent = p.closed ? `Your history: ${p.lost} of ${p.closed} closed add-ons lost, ${usd(p.usd)} in total.` : 'Your history: no closed add-ons yet.';
-    if (p.costYou) {
-      const tag = document.createElement('i'); tag.textContent = 'Cost you'; el.prepend(tag, ' ');
-      if (r.personal) el.append(` For wallets with a history like this, blocking it afterwards helped ${pct(r.personal.beat)} of ${r.personal.n}.`);
+    if (!r || !r.profile) return;
+    for (const sig of M.SIGNALS) {
+      const p = r.profile[sig.id], row = document.querySelector(`.guard[data-sig="${sig.id}"] .gtxt`);
+      if (!p || !row) continue;
+      const el = document.createElement('span');
+      el.className = 'gmine';
+      el.textContent = p.closed ? `Your history: ${p.lost} of ${p.closed} closed buys like this lost, ${usd(p.usd)} in total.` : 'Your history: no closed buys like this yet.';
+      const P = r.personal && r.personal[sig.id];
+      if (p.costYou) {
+        const tag = document.createElement('i'); tag.textContent = 'Cost you'; el.prepend(tag, ' ');
+        if (P) el.append(` For wallets with a history like this, blocking it afterwards helped ${pct(P.beat)} of ${P.n}${P.beat < 0.6 ? ', below the 60% bar' : ''}.`);
+      }
+      row.appendChild(el);
     }
-    row.appendChild(el);
   }
   await renderGuards();
   $('resetGuards').onclick = async () => { await G.reset(); await renderGuards(); msg('guardMsg', 'Back to the defaults.', 'ok'); };

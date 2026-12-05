@@ -5,8 +5,11 @@ usage: python3 extension/tools/make_previews.py"""
 import os, re
 EXT = os.path.join(os.path.dirname(__file__), '..')
 STUB = ('<script>(()=>{'
-        # PROFILE: the demo "median miss" wallet's chase record (Mind.chaseProfile), and HB.personal.chase.holdout
-        'const PROFILE={chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true,band:null},personal:{beat:0.7799,n:209}};'
+        # PROFILE: the demo "median miss" wallet's records (Mind.profile) and HB.personal holdout results
+        'const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},'
+        'revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},'
+        'tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},'
+        'personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}}};'
         'const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:{error:"preview"})},'
         'storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>\n')
 DRIVE = ('<script>addEventListener("load",()=>setTimeout(()=>{const q=new URLSearchParams(location.search),$=(s)=>document.querySelector(s);'
