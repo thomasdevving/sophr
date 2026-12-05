@@ -5,7 +5,7 @@ D='data/tilt'
 OUT=sys.argv[1] if len(sys.argv)>1 else 'w'; N=int(sys.argv[2]) if len(sys.argv)>2 else 450; SEED=int(sys.argv[3]) if len(sys.argv)>3 else 7
 cnt=json.load(open(f'{D}/wallets_seen.json'))
 done=set()
-for d in ('w','w2','w3'):
+for d in ('w','w2','w3','w4'):
     if os.path.isdir(f'{D}/{d}') and d!=OUT: done|={f[:-5] for f in os.listdir(f'{D}/{d}')}
 random.seed(SEED); ws=random.sample([w for w in cnt if w not in done],min(N,len(cnt)-len(done)))
 WIN=[('2026-09-05','2026-10-05'),('2026-10-05','2026-11-04'),('2026-11-04','2026-12-04')]
