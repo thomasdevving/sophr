@@ -104,7 +104,24 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
   best.population = S.dose[best.rel > 2 ? 2 : best.rel > 1.5 ? 1 : 0];
   best.stats = { beat: S.beat, wallets: S.walletsEvaluated, pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR, dose: S.dose };
   best.overrides = overrideSummary(await store.get('overrides', []), rp.buys);
+  best.profile = Mind.chaseProfile(rp, Date.now(), best.rel);
+  best.personal = personalChase();
   return { flagged: true, verdict: best, signals };
+}
+
+/** Research result for wallets whose own history shows chasing cost them (strict rule, out of sample). */
+function personalChase() {
+  const p = HB && HB.personal && HB.personal.chase;
+  return p && p.holdout ? { beat: p.holdout.beat, n: p.holdout.n, fresh: p.fresh ? p.fresh.beat : null } : null;
+}
+
+/** Your chase record for the settings page, from the cached history (no extra calls when it is fresh). */
+async function profile() {
+  const wallet = await store.get('wallet', null);
+  if (!wallet) return { skip: 'no-wallet' };
+  const h = await history(wallet);
+  const rp = C.replay(C.normalizeTrades(h.trades, []), null, { eligibleOnly: false });
+  return { chase: Mind.chaseProfile(rp), personal: personalChase() };
 }
 
 /** How the user's earlier overrides turned out: buys of that mint within 10 minutes after the override. */
@@ -191,6 +208,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         return reply({ ok: true });
       }
       if (msg.type === 'STATE') return reply(await state());
+      if (msg.type === 'PROFILE') return reply(await profile());
       if (msg.type === 'REPLAY_FETCH') {
         const now = Date.now();
         const [trades, pnl] = await Promise.all([CG.walletTrades(msg.wallet, now - HISTORY_DAYS * DAY, now), CG.walletPnl(msg.wallet)]);

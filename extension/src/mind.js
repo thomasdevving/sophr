@@ -146,7 +146,23 @@
     return { after, rows, buys: rp.buys.length };
   }
 
-  const api = { wilson, median, annotate, SIGNALS, MIN_N, mirror, GUARD_DEFAULTS, modesOf, guards, pending, landed };
+  /** Your chase record from your own closed buys (exited before `now`): how add-ons above 1.1x went for you,
+   * the same for the band `rel` falls in (1.1-1.5x, 1.5-2x, >2x), and the strict "cost you" rule that was
+   * tested out of sample (>= 5 closed hits, median return >= 10 points below your other buys, net loss). */
+  const BANDS = [[1.1, 1.5, '1.1–1.5×'], [1.5, 2, '1.5–2×'], [2, Infinity, 'over 2×']];
+  function chaseProfile(rp, now = Date.now(), rel = NaN) {
+    const done = rp.buys.filter((l) => l.exitTs !== null && l.exitTs < now && Number.isFinite(l.r));
+    const hit = done.filter((l) => l.flagged), rest = done.filter((l) => !l.flagged);
+    const sum = (a) => a.reduce((s, l) => s + l.pnl, 0);
+    const medR = hit.length >= MIN_N ? median(hit.map((l) => l.r)) : NaN, restMedR = rest.length ? median(rest.map((l) => l.r)) : NaN;
+    const bi = BANDS.findIndex(([lo, hi]) => rel > lo && rel <= hi);
+    const inBand = bi < 0 ? [] : hit.filter((l) => l.rel > BANDS[bi][0] && l.rel <= BANDS[bi][1]);
+    return { n: rp.buys.filter((l) => l.flagged).length, closed: hit.length, lost: hit.filter((l) => l.pnl < 0).length, usd: sum(hit), medR, restMedR,
+      costYou: hit.length >= MIN_N && medR <= restMedR - 0.10 && sum(hit) < 0,
+      band: bi < 0 ? null : { label: BANDS[bi][2], closed: inBand.length, lost: inBand.filter((l) => l.pnl < 0).length, usd: sum(inBand) } };
+  }
+
+  const api = { wilson, median, annotate, SIGNALS, MIN_N, mirror, GUARD_DEFAULTS, modesOf, guards, pending, landed, chaseProfile };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TiltMind = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

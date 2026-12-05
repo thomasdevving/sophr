@@ -1,6 +1,7 @@
 // Minimal stand-in for chrome.runtime / chrome.storage so the content script can run in a plain page.
 (() => {
-  const C = window.TiltCore, S = window.TILT_STATS, demo = window.TILT_DEMO.win;
+  const C = window.TiltCore, S = window.TILT_STATS, M = window.TiltMind, HB = window.TILT_HABITS;
+  const demo = window.TILT_DEMO[new URLSearchParams(location.search).get('w') || 'win'];   // ?w=win|miss
   const trades = demo.trades;
   const held = [...C.heldMints(trades)];
   window.__HELD_KEY = 'HoLdTokenMint1111111111111111111111111111111';   // stands in for a held mint
@@ -19,7 +20,9 @@
       const first = trades.find((t) => t.token === mint && t.kind === 'buy').px;
       const v = C.checkBuy(trades, mint, first * 2.4, trades[trades.length - 1].ts + 1, 400000);
       return { flagged: true, verdict: { ...v, mint, symbol: 'BONKE', population: S.dose[v.rel > 2 ? 2 : v.rel > 1.5 ? 1 : 0],
-        stats: { beat: S.beat, wallets: S.walletsEvaluated, dose: S.dose }, overrides: { n: 3, closed: 2, lost: 2, pnl: -41.2 }, mode: chase }, signals };
+        stats: { beat: S.beat, wallets: S.walletsEvaluated, dose: S.dose }, overrides: { n: 3, closed: 2, lost: 2, pnl: -41.2 }, mode: chase,
+        profile: M && M.chaseProfile(C.replay(trades, null, { eligibleOnly: false }), trades[trades.length - 1].ts + 1, v.rel),
+        personal: HB && { beat: HB.personal.chase.holdout.beat, n: HB.personal.chase.holdout.n } }, signals };
     },
     WALLET: (m) => { window.__log.push({ type: 'WALLET', wallet: m.wallet }); return { ok: true }; },
     DECISION: (m) => { window.__log.push({ type: 'DECISION', decision: m.decision, reason: m.reason, signal: m.signal }); return { ok: true }; },

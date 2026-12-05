@@ -119,6 +119,9 @@
   .row + .row { border-top: 1px solid rgba(255,255,255,.07); }
   .row b { color: #eef3ef; font-weight: 600; white-space: nowrap; }
   .row b.neg { color: #f2625a; }
+  .row b .neg { color: #f2625a; }
+  .lbl { display: inline-flex; align-items: center; gap: 8px; }
+  .cost { font: 600 11px/1 ${SANS}; font-style: normal; color: #ff8a82; background: rgba(242,98,90,.14); padding: 4px 8px; border-radius: 999px; }
   .btns { display: flex; gap: 8px; margin-top: 16px; }
   button { font: 600 14px/1 ${SANS}; border-radius: 999px; padding: 13px 18px; cursor: pointer; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #eef3ef; transition: transform .12s cubic-bezier(.22,1,.36,1), background .2s, border-color .2s; }
   button:hover { background: rgba(255,255,255,.09); } button:active { transform: scale(.98); }
@@ -225,6 +228,20 @@
     $('cancel').focus();
   }
 
+  /** Your own chase record (closed add-ons above 1.1x), and the same for the band this buy is in. */
+  function mine(p, rec) {
+    if (!p) return `<div class="row"><span>Your past add-ons</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost` : 'none yet'}</b></div>`;
+    const all = p.closed ? `${p.lost}/${p.closed} lost · <span class="${p.usd < 0 ? 'neg' : ''}">${usd(p.usd)}</span>` : 'none closed yet';
+    const band = p.band && p.band.closed ? `<div class="row"><span>Yours at ${esc(p.band.label)}</span><b class="num">${p.band.lost}/${p.band.closed} lost</b></div>` : '';
+    return `<div class="row"><span class="lbl">Your add-ons${p.costYou ? '<i class="cost">Cost you</i>' : ''}</span><b class="num">${all}</b></div>${band}`;
+  }
+  /** The research line: for a history like yours when the strict rule matches, else for all tested wallets. */
+  function foot(v) {
+    const P = v.personal;
+    if (v.profile && v.profile.costYou && P) return `Read-only. For wallets whose history showed chasing cost them, blocking it afterwards helped ${Math.round(P.beat * 100)}% of ${P.n}.`;
+    return `Read-only. Blocking these buys helped ${Math.round(v.stats.beat * 100)}% of ${v.stats.wallets} tested wallets.`;
+  }
+
   function showCard(v, extra = []) {
     addFonts();
     return new Promise((resolve) => {
@@ -257,7 +274,7 @@
       ${gauge}
       <div class="facts">
         <div class="row"><span>Typical add-on at this level</span><b class="num neg">${pct(med.r)}</b></div>
-        <div class="row"><span>Your past add-ons</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost` : 'none yet'}</b></div>
+        ${mine(v.profile, rec)}
         ${extra.map((y) => `<div class="row"><span>Also</span><b>${esc(y.label)}</b></div>`).join('')}
         ${ov.n ? `<div class="row"><span>Your overrides</span><b class="num">${ov.closed ? `${ov.lost}/${ov.closed} lost` : ov.n}</b></div>` : ''}
       </div>
@@ -267,7 +284,7 @@
         <div class="btns"><button id="confirm" disabled>Confirm buy</button></div>
       </div>
     </div>
-    <p class="foot">Read-only. Blocking these buys helped ${Math.round(v.stats.beat * 100)}% of ${v.stats.wallets} tested wallets.</p>
+    <p class="foot">${foot(v)}</p>
   </div>
 </div>`;
       document.documentElement.appendChild(host);

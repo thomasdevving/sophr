@@ -25,8 +25,27 @@
       li.querySelector('.muted').textContent = sig.note;
       li.querySelector('.gh').textContent = hint(sig);
       li.appendChild(G.control(sig, g[sig.id], (m) => msg('guardMsg', `${sig.label}: ${G.LABEL[m].toLowerCase()}. Saved.`, 'ok')));
+      li.dataset.sig = sig.id;
       list.appendChild(li);
     }
+    showProfile();
+  }
+  // your own chase record, from the wallet's cached history (the background worker computes it)
+  const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
+  async function showProfile() {
+    const row = document.querySelector('.guard[data-sig="chase"] .gtxt');
+    if (!row) return;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: 'PROFILE' }); } catch (e) { /* no wallet or offline */ }
+    if (!r || !r.chase) return;
+    const p = r.chase, el = document.createElement('span');
+    el.className = 'gmine' + (p.costYou ? ' cost' : '');
+    el.textContent = p.closed ? `Your history: ${p.lost} of ${p.closed} closed add-ons lost, ${usd(p.usd)} in total.` : 'Your history: no closed add-ons yet.';
+    if (p.costYou) {
+      const tag = document.createElement('i'); tag.textContent = 'Cost you'; el.prepend(tag, ' ');
+      if (r.personal) el.append(` For wallets with a history like this, blocking it afterwards helped ${pct(r.personal.beat)} of ${r.personal.n}.`);
+    }
+    row.appendChild(el);
   }
   await renderGuards();
   $('resetGuards').onclick = async () => { await G.reset(); await renderGuards(); msg('guardMsg', 'Back to the defaults.', 'ok'); };
