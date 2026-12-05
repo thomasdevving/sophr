@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tilt · Stop chasing your own winners</title>
+<meta name="description" content="Tilt is a Chrome extension that checks every Solana buy before you sign, and stops you from adding to a token far above your first entry.">
+<meta name="theme-color" content="#040706">
+<link rel="icon" href="assets/icon-128.png">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/chivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <nav class="navL" aria-label="Sections">
+    <a href="#how">How it works</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#install">Install</a>
+  </nav>
+  <a class="brand" href="#top" aria-label="Tilt home"><svg class="logo"><use href="#logo"/></svg>Tilt</a>
+  <div class="navR">
+    <a class="navLink" href="https://github.com/thomasdevving/tilt">GitHub</a>
+    <a class="btn white" href="download/tilt-extension.zip" download>Download</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="glow" aria-hidden="true"></div>
+    <svg class="arcs" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <circle cx="1180" cy="760" r="420"/><circle cx="1260" cy="700" r="300"/><circle cx="160" cy="980" r="380"/>
+    </svg>
+
+    <div class="heroText" id="heroText">
+      <h1>Stop chasing<br>your own winners</h1>
+      <p class="lede">Tilt checks every Solana buy before you sign. Adding to a token far above your first entry? It stops you first.</p>
+      <div class="ctaRow">
+        <a class="cta" href="download/tilt-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
+        <a class="ghost" href="app/ui/replay.html">Try the replay</a>
+      </div>
+    </div>
+
+    <div class="badge" aria-hidden="true">
+      <svg viewBox="0 0 120 120" class="ring"><defs><path id="circ" d="M60 60 m-46 0 a46 46 0 1 1 92 0 a46 46 0 1 1 -92 0"/></defs><text><textPath href="#circ">READ-ONLY · NEVER SIGNS · FAILS OPEN · </textPath></text></svg>
+      <span class="core"><svg><use href="#logo"/></svg></span>
+    </div>
+    <svg class="squiggle" viewBox="0 0 160 70" aria-hidden="true"><path d="M4 18 C30 70 70 64 84 40 C96 18 70 8 64 30 C58 54 104 62 150 46"/><path class="head" d="M140 38 L152 46 L140 54"/></svg>
+
+    <!-- the extension, centre stage -->
+    <div class="stage" id="stage">
+      <div class="float f1 glass" data-depth="0.12">
+        <span class="fLabel">Return per buy · holdout</span>
+        <div class="cmp">
+          <div><span class="cmpK">Adding to a winner</span><span class="cmpBar"><i class="bad" id="cmpA"></i></span><b class="num neg" id="cmpAv"></b></div>
+          <div><span class="cmpK">Every other buy</span><span class="cmpBar"><i id="cmpB"></i></span><b class="num" id="cmpBv"></b></div>
+        </div>
+      </div>
+
+      <div class="float f2 glass" data-depth="0.2">
+        <span class="lockDot"><svg><use href="#logo"/></svg></span>
+        <div><b>Read-only</b><span>Never signs. Never holds keys.</span></div>
+      </div>
+
+      <div class="float f3 glass" data-depth="0.16">
+        <div class="f3Head"><span class="fLabel" id="miniLabel">Holdout wallet · median win</span></div>
+        <div class="f3Fig"><span class="num" id="miniTilt"></span><span class="f3Sub">with Tilt</span><span class="f3Was"><span class="num" id="miniWas"></span> without</span></div>
+        <div class="miniChart"><svg id="mini" viewBox="0 0 260 90" preserveAspectRatio="none" aria-hidden="true"></svg><span class="miniDot" id="miniDot"></span></div>
+      </div>
+
+      <div class="float f4 glass" data-depth="0.26">
+        <span class="bigPct num" id="beatHero"></span>
+        <span class="f4Sub">of <b id="nHero"></b> unseen wallets did better with Tilt</span>
+      </div>
+
+      <figure class="device" id="device" aria-label="Example Tilt warning, shown before your wallet asks to sign">
+        <div class="tc" id="tc">
+          <div class="tcTop"><svg class="logo"><use href="#logo"/></svg>Tilt<span class="tag red">Far above entry</span></div>
+          <div class="tcBody">
+            <div class="tcBig"><span class="num">+140%</span><span>vs your first buy</span></div>
+            <h2>You already hold BONKE</h2>
+            <p>Adding now buys it at a worse price, in a thin market.</p>
+            <div class="gauge"><div class="track"><span></span><span></span><span></span><span></span><i style="left:93.3%"></i></div>
+              <div class="ticks"><span style="left:6.6%">1.1×</span><span style="left:33.3%">1.5×</span><span style="left:66.7%">2×</span></div></div>
+            <div class="facts">
+              <div class="row"><span>Typical add-on at this level</span><b class="num neg" id="tcDose"></b></div>
+              <div class="row"><span>Your past add-ons</span><b class="num">5/12 lost</b></div>
+            </div>
+            <div class="tcBtns" id="tcBtns"><button class="primary" id="tcCancel">Cancel buy</button><button id="tcAnyway">Buy anyway</button></div>
+            <div class="tcWhy" id="tcWhy"><textarea placeholder="Why is this one different?" aria-label="Reason for buying anyway" maxlength="280" id="tcReason"></textarea><div class="tcBtns end"><button id="tcConfirm" disabled>Confirm buy</button></div></div>
+            <div class="tcDone" id="tcDone" hidden><b>Buy cancelled</b><span>Nothing was signed. Your wallet never opened.</span><button id="tcReset">Show again</button></div>
+          </div>
+          <p class="tcFoot">Read-only. Blocking these buys helped <span id="tcBeat"></span> of <span id="tcN"></span> tested wallets.</p>
+        </div>
+        <figcaption>Example alert. The card is interactive.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- WHERE -->
+  <section class="where" data-reveal>
+    <span class="whereK">Works with</span>
+    <ul>
+      <li>Jupiter</li><li>Raydium</li><li>Phantom</li><li>Solflare</li><li>Backpack</li><li>Axiom <em>watcher</em></li>
+    </ul>
+  </section>
+
+  <!-- HOW -->
+  <section class="sec" id="how">
+    <div class="secHead" data-reveal>
+      <span class="kicker">How it works</span>
+      <h2>One check, right before you sign</h2>
+    </div>
+    <div class="steps">
+      <article class="step glass" data-reveal style="--d:0">
+        <span class="stepN">01</span>
+        <h3>You hit buy</h3>
+        <p>Tilt reads which token the transaction buys. It changes nothing.</p>
+        <div class="stepViz vizSwap"><span>SOL</span><svg><use href="#arrow"/></svg><span>BONKE</span></div>
+      </article>
+      <article class="step glass" data-reveal style="--d:1">
+        <span class="stepN">02</span>
+        <h3>It checks your history</h3>
+        <p>Do you already hold it? How far above your first buy is this price?</p>
+        <div class="stepViz vizGauge"><div class="track"><span></span><span></span><span></span><span></span><i></i></div><div class="ticks"><span style="left:6.6%">1.1×</span><span style="left:33.3%">1.5×</span><span style="left:66.7%">2×</span></div></div>
+      </article>
+      <article class="step glass" data-reveal style="--d:2">
+        <span class="stepN">03</span>
+        <h3>You decide</h3>
+        <p>Cancel is the default. Buying anyway takes a reason, and Tilt keeps score.</p>
+        <div class="stepViz vizBtns"><span class="pill g">Cancel buy</span><span class="pill">Buy anyway</span></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- EVIDENCE -->
+  <section class="sec" id="evidence">
+    <div class="secHead" data-reveal>
+      <span class="kicker">Evidence</span>
+      <h2>Tested on wallets it never saw</h2>
+      <p class="secSub">Rules frozen first, then scored on <span id="nEv"></span> independent Solana wallets, 5 Sep – 4 Dec 2026.</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi glass" data-reveal style="--d:0"><span class="num v g" id="kBeat"></span><span class="k">beat “just trade smaller” on PnL and drawdown</span></div>
+      <div class="kpi glass" data-reveal style="--d:1"><span class="num v" id="kDD"></span><span class="k">median max drawdown, before → with Tilt</span></div>
+      <div class="kpi glass" data-reveal style="--d:2"><span class="num v" id="kDelta"></span><span class="k">return on deployed capital, <span id="kCI"></span></span></div>
+    </div>
+
+    <div class="evGrid">
+      <article class="panel glass" data-reveal>
+        <div class="panelHead">
+          <div><h3>Replay of a real wallet</h3><span class="faint" id="evLabel"></span></div>
+          <div class="seg" id="evSrc"><button data-src="win" aria-pressed="true">Typical win</button><button data-src="miss" aria-pressed="false">Typical miss</button></div>
+        </div>
+        <div class="legend"><span class="lg act">Actual</span><span class="lg uni">Trade smaller</span><span class="lg til">With Tilt</span></div>
+        <div class="bigChart"><svg id="evChart" viewBox="0 0 800 300" preserveAspectRatio="none" aria-label="Equity curves: actual, trade smaller, with Tilt"></svg><div class="axis" id="evAxis"></div></div>
+        <div class="evFoot"><span><b class="num" id="evAct"></b> actual</span><span><b class="num" id="evUni"></b> trade smaller</span><span><b class="num g" id="evTil"></b> with Tilt</span></div>
+      </article>
+
+      <article class="panel glass" data-reveal style="--d:1">
+        <div class="panelHead"><div><h3>Only this habit costs money</h3><span class="faint">Share of wallets better off if a rule blocks those buys</span></div></div>
+        <ul class="checks" id="checks"></ul>
+        <p class="faint small">Below 50%, blocking them hurts. Random blocking does not help.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section class="sec install" id="install">
+    <div class="installCard glass" data-reveal>
+      <div class="installL">
+        <span class="kicker">Install</span>
+        <h2>Running in two minutes</h2>
+        <ol>
+          <li><span><b>Download</b> the zip and unzip it.</span></li>
+          <li><span>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the <code>tilt</code> folder.</span></li>
+          <li><span>Paste a Coingecko API key (Analyst plan) in settings.</span></li>
+        </ol>
+        <div class="ctaRow left">
+          <a class="cta" href="download/tilt-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
+          <a class="ghost" href="https://github.com/thomasdevving/tilt">Source on GitHub</a>
+        </div>
+        <p class="faint small">Not in the Chrome Web Store yet. Your key and log stay in your browser.</p>
+      </div>
+      <div class="installR" aria-hidden="true">
+        <div class="pop glass">
+          <div class="popTop"><svg class="logo"><use href="#logo"/></svg>Tilt<span class="tag ok">Guarding</span></div>
+          <div class="popRow"><span>Adding to a winner</span><span class="popBar"><i class="bad"></i></span><b class="num neg" id="popA"></b></div>
+          <div class="popRow"><span>Other buys</span><span class="popBar"><i></i></span><b class="num" id="popB"></b></div>
+          <div class="popList">
+            <div><i class="dot red"></i><span>BONKE<em>Cancelled</em></span><b class="num neg">+140%</b></div>
+            <div><i class="dot amber"></i><span>WIFHAT<em>Overrode</em></span><b class="num amber">+31%</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="#top"><svg class="logo"><use href="#logo"/></svg>Tilt</a>
+  <span class="faint">Data: Coingecko on-chain API. Research figures from a frozen holdout. Not financial advice.</span>
+  <a class="navLink" href="https://github.com/thomasdevving/tilt">GitHub</a>
+</footer>
+
+<script src="app/src/core.js"></script>
+<script src="app/ui/stats.js"></script>
+<script src="app/ui/demo-data.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -55,7 +55,7 @@
     {
       "resources": [
         "ui/fonts/chivo.woff2",
-        "ui/fonts/chivo-mono.woff2"
+        "ui/fonts/unbounded.woff2"
       ],
       "matches": [
         "https://*/*"

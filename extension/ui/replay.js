@@ -10,6 +10,8 @@
   const NS = 'http://www.w3.org/2000/svg';
   const inExtension = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
 
+  // on the website there is no extension to fetch a wallet with, so the third source is hidden
+  if (!inExtension) { const own = document.querySelector('[data-src="own"]'); if (own) own.hidden = true; }
   const st = { source: 'win', mode: 'block', speed: 1, t: 0, playing: false, data: null, res: null, flagged: [], shown: 0, raf: 0, last: 0 };
 
   // ---------- formatting
@@ -80,8 +82,8 @@
     }
     const defs = el('defs', {}, svg), cp = el('clipPath', { id: 'reveal' }, defs);
     const grad = el('linearGradient', { id: 'tiltFill', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
-    el('stop', { offset: '0', 'stop-color': '#4fd8b4', 'stop-opacity': '.16' }, grad);
-    el('stop', { offset: '1', 'stop-color': '#4fd8b4', 'stop-opacity': '0' }, grad);
+    el('stop', { offset: '0', 'stop-color': '#3ee08f', 'stop-opacity': '.16' }, grad);
+    el('stop', { offset: '1', 'stop-color': '#3ee08f', 'stop-opacity': '0' }, grad);
     st.clip = el('rect', { x: 0, y: 0, width: 0, height: H }, cp);
     const step = (key) => {
       let dstr = `M${xOf(c[0].ts).toFixed(1)},${y(c[0][key]).toFixed(1)}`;
