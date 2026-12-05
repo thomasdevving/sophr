@@ -268,5 +268,13 @@ globalThis.TILT_HABITS = {
    }
   }
  },
- "personalRule": "history = first 60% of a wallet's scored buys; flagged when >= 5 hits, their median return >= 10 points below the rest, and a net loss; then blocked in the last 40%"
+ "personalRule": "history = first 60% of a wallet's scored buys; flagged when >= 5 hits, their median return >= 10 points below the rest, and a net loss; then blocked in the last 40%",
+ "calm": {
+  "beat": 0.5133,
+  "lo": 0.4531,
+  "hi": 0.5731,
+  "n": 263,
+  "set": "w4 (2000 new wallets)",
+  "rule": ">= 10 closed buys and no add-on threshold in {1.0,1.1,1.25,1.5,2.0} whose buys cost you; chase blocked afterwards"
+ }
 };

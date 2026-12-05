@@ -47,6 +47,10 @@
         const tag = document.createElement('i'); tag.textContent = 'Cost you'; el.prepend(tag, ' ');
         if (P) el.append(` For wallets with a history like this, blocking it afterwards helped ${pct(P.beat)} of ${P.n}${P.beat < 0.6 ? ', below the 60% bar' : ''}.`);
       }
+      // calm chase history: tested as a reason to default to Notice and it missed the bar (research/results/calm_chase.md),
+      // so the default stays Block; the result is shown so the user can decide
+      if (sig.id === 'chase' && p.calm && !p.costYou && HB && HB.calm)
+        el.append(` Chasing has not cost you so far. For wallets like that, blocking it afterwards helped ${pct(HB.calm.beat)} of ${HB.calm.n} new wallets. Notice is your call.`);
       row.appendChild(el);
     }
   }
