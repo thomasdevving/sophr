@@ -46,3 +46,10 @@ def page(name, extra='', pre=''):
 page('options.html')
 page('replay.html', DRIVE)
 page('log.html', pre=LOG_FIX)
+
+# the popup: its own stub (test/popup-stub.js) instead of the shared one, loaded right before popup.js
+pp = open(os.path.join(EXT, 'ui', 'popup.html')).read()
+pp = re.sub(r'(src|href)="(?!\.\./|https?:|#|data:)([^"]+\.(?:js|css))"', lambda m: f'{m.group(1)}="../ui/{m.group(2)}"', pp)
+pp = pp.replace('<script src="../ui/popup.js"></script>', '<script src="../ui/stats.js"></script><script src="popup-stub.js"></script><script src="../ui/popup.js"></script>')
+open(os.path.join(EXT, 'test', 'popup-preview.html'), 'w').write('<!-- generated from ui/popup.html by tools/make_previews.py -->\n' + pp)
+print('wrote test/popup-preview.html')

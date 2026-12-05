@@ -10,6 +10,7 @@ const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x)
 const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
 const SITE = 'https://sophr.vercel.app';
 const NOTICE_GAP = 30 * 60000;
+const CREDIT = '<a href="https://www.coingecko.com/">Data provided by CoinGecko</a>';
 
 const HELP = [
   '<b>Sophr</b> checks a buy against your own trading history before you make it.',
@@ -56,6 +57,7 @@ async function report(wallet) {
   }
   const ph = HB.personal && HB.personal.chase && HB.personal.chase.holdout;
   if (w.profile.chase.costYou && ph) lines.push('', `Chasing cost you. For wallets with a history like yours, blocking it afterwards helped ${Math.round(ph.beat * 100)}% of ${ph.n}.`);
+  lines.push('', `<i>${CREDIT}</i>`);
   return lines.join('\n');
 }
 
@@ -81,7 +83,7 @@ async function tokenReply(wallet, addr) {
     L.push('', `<b>${esc(f.label)}</b>: ${esc(f.note)}.` + (mine ? `\n${mine}` : '') + (f.holdout ? `\nBlocking it helped ${Math.round(f.holdout.beat * 100)}% of tested wallets, below the 60% bar.` : ''));
   }
   if (!r.flagged && !r.signals.length) L.push('Nothing from Sophr for this buy.');
-  L.push('', '<i>Read-only. Your call.</i>');
+  L.push('', `<i>Read-only. Your call. ${CREDIT}</i>`);
   return L.join('\n');
 }
 
@@ -128,14 +130,14 @@ async function watchOne(chat) {
     if (!due('chase:' + l.token)) continue;
     const pop = S.dose[l.rel > 2 ? 2 : l.rel > 1.5 ? 1 : 0];
     out.push(`${l.level === 'red' ? '🔴' : '🟠'} <b>You just added to a winner</b>\n$${l.usd.toFixed(2)} into ${esc(await T.symbol(l.token))} at ${pct(l.rel - 1)} vs your first buy. Add-ons ${esc(pop.label)} above entry lost a median ${pct(pop.r)} in our holdout.` +
-      (w.profile.chase.closed ? `\nYour add-ons: ${w.profile.chase.lost}/${w.profile.chase.closed} lost.` : ''));
+      (w.profile.chase.closed ? `\nYour add-ons: ${w.profile.chase.lost}/${w.profile.chase.closed} lost.` : '') + `\n<i>${CREDIT}</i>`);
   }
   const seen = new Set();
   for (const f of Mind.landed(w.trades, w.rp.buys, since).reverse()) {
     if (seen.has(f.id) || !due(f.id)) continue;
     seen.add(f.id);
     const m = w.profile[f.id];
-    out.push(`🟡 <b>${esc(f.label)}</b>\n$${f.usd.toFixed(2)} into ${esc(await T.symbol(f.token))}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${esc(f.note)}.` + (m && m.closed ? `\nYour past buys like this: ${m.lost}/${m.closed} lost.` : ''));
+    out.push(`🟡 <b>${esc(f.label)}</b>\n$${f.usd.toFixed(2)} into ${esc(await T.symbol(f.token))}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${esc(f.note)}.` + (m && m.closed ? `\nYour past buys like this: ${m.lost}/${m.closed} lost.` : '') + `\n<i>${CREDIT}</i>`);
   }
   const last = w.rp.buys.length ? w.rp.buys[w.rp.buys.length - 1].ts : since;
   await KV.setChat(chat, { ...s, since: Math.max(since, last), noticeAt });

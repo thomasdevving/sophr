@@ -65,7 +65,10 @@ h2 { font: 500 15px/1.3 var(--display); letter-spacing: -0.01em; margin: 0; }
 .recs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .recs li .faint { font-size: 12px; }
 .recs li.cost b:first-child::after { content: "Cost you"; margin-left: 8px; font-size: 11px; font-weight: 600; color: #ff8a82; background: var(--red-soft); padding: 2px 7px; border-radius: var(--pill); }
-.method { margin-top: 36px; max-width: 80ch; line-height: 1.6; }
+.credit { margin: 28px 0 0; }
+.credit a { color: inherit; text-underline-offset: 2px; }
+.credit a:hover { color: var(--text); }
+.method { margin-top: 10px; max-width: 80ch; line-height: 1.6; }
 
 @media (max-width: 760px) {
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

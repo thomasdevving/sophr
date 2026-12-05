@@ -4,3 +4,5 @@
 site/app/
 .impeccable/
 .vercel
+.env
+.env.local

@@ -37,3 +37,7 @@ header { display: flex; align-items: center; justify-content: space-between; hei
 
 footer { display: flex; gap: 8px; margin-top: 16px; }
 footer .primary { flex: 1; }
+footer .btn { white-space: nowrap; padding: 10px 14px; }
+.credit { margin: 10px 0 0; font-size: 11px; text-align: center; }
+.credit a { color: inherit; text-underline-offset: 2px; }
+.credit a:hover { color: var(--text); }

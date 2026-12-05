@@ -173,6 +173,8 @@
   textarea:focus { border-color: #3ee08f; }
   .why .btns { margin-top: 8px; justify-content: flex-end; }
   .foot { padding: 0 20px 18px; font-size: 12px; color: #82948b; }
+  .cg { color: inherit; text-decoration: underline; text-decoration-color: rgba(130,148,139,.5); text-underline-offset: 2px; }
+  .cg:hover { color: #eef3ef; }
   ::selection { background: #3ee08f; color: #03140b; }
   @keyframes fade { from { opacity: 0 } } @keyframes pop { from { transform: translateY(10px) scale(.985); opacity: 0; filter: blur(4px) } }
   @media (prefers-reduced-motion: reduce) { .back, .card, .why.on { animation: none; } }
@@ -202,13 +204,14 @@
   li b { color: #eef3ef; font-weight: 600; display: block; }
   li .mine { display: block; margin-top: 2px; font-size: 12px; color: #82948b; }
   .foot { margin-top: 10px; font-size: 11px; color: #82948b; }
+  .cg { color: inherit; text-decoration: underline; text-decoration-color: rgba(130,148,139,.5); text-underline-offset: 2px; }
   @keyframes in { from { opacity: 0; transform: translateY(-8px); filter: blur(4px); } }
   @media (prefers-reduced-motion: reduce) { .t { animation: none; } }
 </style>
 <div class="t" role="status" aria-live="polite">
   <div class="top">${LOGO}Sophr<span>Notice</span><button id="x" aria-label="Dismiss">×</button></div>
   <ul>${items.slice(0, 3).map((x) => `<li><b>${esc(x.label)}</b>${x.text || esc(context(x) || x.note || '')}${x.mine && x.mine.closed ? `<span class="mine">Your past buys like this: ${x.mine.lost}/${x.mine.closed} lost${x.mine.costYou ? ', it cost you ' + usd(x.mine.usd).replace('−', '') : ''}.</span>` : ''}</li>`).join('')}</ul>
-  <div class="foot">Your buy goes through. Turn notices off in Sophr settings.</div>
+  <div class="foot">Your buy goes through. Turn notices off in Sophr settings. ${CG_CREDIT}</div>
 </div>`;
     document.documentElement.appendChild(host);
     const close = () => host.remove();
@@ -244,7 +247,7 @@
         <div class="btns"><button id="confirm" disabled>Confirm buy</button></div>
       </div>
     </div>
-    <p class="foot">You set Sophr to stop this. Change it in Sophr settings.</p>
+    <p class="foot">You set Sophr to stop this. Change it in Sophr settings.<br>${CG_CREDIT}</p>
   </div>
 </div>`;
       document.documentElement.appendChild(host);
@@ -281,6 +284,7 @@
     return mineRow('Your add-ons', p) + band;
   }
   /** The research line: for a history like yours when the strict rule matches, else for all tested wallets. */
+  const CG_CREDIT = '<a class="cg" href="https://www.coingecko.com/" target="_blank" rel="noopener">Data provided by CoinGecko</a>';
   function foot(v) {
     const P = v.personal;
     if (v.profile && v.profile.costYou && P) return `Read-only. For wallets whose history showed chasing cost them, blocking it afterwards helped ${Math.round(P.beat * 100)}% of ${P.n}.`;
@@ -329,7 +333,7 @@
         <div class="btns"><button id="confirm" disabled>Confirm buy</button></div>
       </div>
     </div>
-    <p class="foot">${foot(v)}</p>
+    <p class="foot">${foot(v)}<br>${CG_CREDIT}</p>
   </div>
 </div>`;
       document.documentElement.appendChild(host);

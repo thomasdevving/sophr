@@ -24,6 +24,35 @@ Sophr also tracks the rest of your game: how you trade after a loss, sizing up t
 | **Telegram bot** | The same check without the extension. `/check` shows your habits, and `/watch` alerts you after a buy that looks like tilt. |
 | **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Sophr. |
 
+## Screenshots
+| The card, before your wallet opens | The replay: a real wallet, with and without Sophr |
+|---|---|
+| ![The Sophr card](store/images/1-card.png) | ![The replay](store/images/2-replay.png) |
+| **Your game: your record per habit** | **The Sophr log (sample entries)** |
+| ![Your game](store/images/3-your-game.png) | ![The Sophr log](store/images/4-log.png) |
+
+## How Coingecko API is used
+Coingecko's on-chain API is the only data source. Every number Sophr shows comes from it, from the research or from the live check. On screen it is credited as "Data provided by CoinGecko".
+
+| Endpoint | What Sophr does with it |
+|---|---|
+| `/onchain/networks/solana/wallets/{wallet}/trades` | Gets your last 90 days of swaps. These are the base of everything: your first entry per token, your usual buy size, your habits and your own record. |
+| `/onchain/networks/solana/tokens/{token}/pools` | Gets the live price and 24 h volume of the token you are about to buy. The card compares that price with your first entry. Low volume raises a red flag. |
+| `/onchain/simple/networks/solana/token_price/{tokens}` | Batches prices for your holdings: the bot's list of "buying more would be chasing", the open part of a buy in the log, and a price fallback. |
+| `/onchain/networks/solana/pools/{pool}` | Turns a pool address (what Dexscreener, Photon and Axiom put in their links) into the token. |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | Gives the hourly candles behind the Sophr log: what the token did 1 h and 24 h after you cancelled. |
+| `/onchain/wallets/{wallet}/pnl` | Gives the PnL figures behind the replay's outcomes. |
+| `/onchain/networks/solana/tokens/{token}` | Gets token symbols for the card, the log and the bot. |
+
+The research used the same API to find wallets (`trending_pools`, pools and pool trades), to fetch their trades and PnL, and to check outcomes with minute candles (`research/`).
+
+All calls go through `api/cg.js`, a Vercel function that holds the key, allows only these read-only routes and caches them for 15 s to 24 h. Users need no key. The bot calls the same endpoints server-side (`api/_lib/sophr.js`).
+
+## How Solana is used
+- **Wallets.** The extension wraps the signing methods of Solana wallets on the page: Wallet Standard (Phantom, Solflare, Backpack and others) and the legacy `window.solana`. It reads the transaction's static account keys before the wallet popup opens. It then lets the wallet open, or rejects the request when you press Cancel. It never signs and never changes the transaction.
+- **On-chain history.** Your public Solana trade history is the input for every check. The address comes from the wallet you connect, from settings, or from `/wallet` in the bot.
+- **Embedded wallets.** Axiom and similar platforms sign server-side, through Turnkey, with no popup to wrap. For those, a watcher reads your on-chain trades every minute and alerts you right after a costly buy lands.
+
 ## Who it is for, and how it gets to them
 - **Who:** active Solana traders on Jupiter, Raydium, Axiom, Photon and pump.fun. They decide in seconds, often late at night, and know their PnL better than their habits.
 - **Desktop:** the Chrome extension. Today it installs as an unpacked download from the site. Next step: a Chrome Web Store listing, so it installs in one click and updates itself.
@@ -76,7 +105,16 @@ The bot runs on the same Vercel project. To run your own:
 4. Redeploy, then open `https://<your-domain>/api/tg?setup=<TELEGRAM_WEBHOOK_SECRET>` once. This registers the webhook and the command menu.
 5. For `/watch` alerts, add the repository secret `SOPHR_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
 
-## Run the site locally
-```bash
-sh scripts/build.sh && python3 -m http.server 8080 --directory site
-```
+## Setup
+**Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `sophr` folder. Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the replay](https://sophr.vercel.app/app/ui/replay.html).
+
+**Run your own copy.**
+1. Copy `.env.example` to `.env` and set `COINGECKO_API_KEY`. In Vercel, set it as an environment variable.
+2. Run the site locally:
+   ```bash
+   sh scripts/pack.sh && sh scripts/build.sh && python3 -m http.server 8080 --directory site
+   ```
+3. Deploy with `vercel --prod`. Vercel serves `site/` and the functions in `api/`. To use your own proxy, point `PROXY` in `extension/src/cg.js` and `host_permissions` in `extension/manifest.json` at your domain.
+4. For the bot, see [Telegram bot](#telegram-bot).
+
+**Tests.** See [extension/README.md](extension/README.md#tests). The bot's end-to-end test is `scripts/tg-test.js`.

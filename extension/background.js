@@ -255,7 +255,7 @@ async function watch() {
     const sym = await symbol(l.token);
     const pop = S.dose[l.rel > 2 ? 2 : l.rel > 1.5 ? 1 : 0];
     chrome.notifications.create('tilt-' + l.ts + '-' + l.token, {
-      type: 'basic', iconUrl: 'icons/128.png', priority: 2,
+      type: 'basic', iconUrl: 'icons/128.png', contextMessage: 'Data provided by CoinGecko', priority: 2,
       title: l.level === 'red' ? 'Sophr: red flag, you are chasing a winner' : 'Sophr: you just added to a winner',
       message: `$${l.usd.toFixed(2)} into ${sym} at ${Math.round((l.rel - 1) * 100)}% above your first buy. Add-ons ${pop.label} above entry lost a median ${Math.round(-pop.r * 100)}% in our holdout.`,
     });
@@ -276,7 +276,7 @@ async function watch() {
     const sym = await symbol(f.token);
     await addLog({ id: 'w' + f.ts.toString(36) + f.id, ts: f.ts, kind: 'after', mint: f.token, symbol: sym, buyTs: f.ts, items: [{ id: f.id, mode: 'notify' }], decision: 'landed' });
     chrome.notifications.create('tilt-' + f.id + '-' + f.ts, {
-      type: 'basic', iconUrl: 'icons/128.png', priority: 1,
+      type: 'basic', iconUrl: 'icons/128.png', contextMessage: 'Data provided by CoinGecko', priority: 1,
       title: 'Sophr: ' + f.label.toLowerCase(),
       message: `$${f.usd.toFixed(2)} into ${sym}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${f.note}.${mineLine(prof[f.id])} Change this in Sophr settings.`,
     });
