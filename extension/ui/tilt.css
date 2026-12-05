@@ -107,3 +107,12 @@ input:focus { border-color: var(--tilt); }
 ::-webkit-scrollbar-track { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* guard mode control (settings + Your game) */
+.mode { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--pill); background: var(--glass); border: 1px solid var(--edge); flex: none; }
+.mode button { border: 0; background: none; padding: 5px 11px; border-radius: var(--pill); color: var(--muted); font: 500 12px/1 var(--sans); cursor: pointer; transition: color .2s var(--ease), background .2s var(--ease); }
+.mode button:hover { color: var(--text); }
+.mode button:focus-visible { outline: 2px solid var(--tilt); outline-offset: 1px; }
+.mode button[aria-checked="true"] { background: var(--raise); color: var(--text); }
+.mode button[data-mode="notify"][aria-checked="true"] { background: var(--amber-soft); color: var(--amber); }
+.mode button[data-mode="block"][aria-checked="true"] { background: var(--red-soft); color: #ff8a82; }

@@ -1,9 +1,9 @@
 /* Tilt mind: the mental game you can see in a wallet's own trades, measured against that wallet's
  * own normal (its usual buy size, its usual pace), using only what happened before each buy.
  *
- * Tilt SHOWS these signals. It does not block them: on 639 holdout wallets and 277 fresh ones, blocking
- * any of them did not beat simply trading smaller (see ui/habits.js and the research repo). The one habit
- * that does cost money, adding to a winner, is the `chase` flag from core.js and stays a hard stop.
+ * By default Tilt stops only `chase` (adding to a winner) and gives a light notice for the rest: on the
+ * research wallets, blocking any other signal did not beat simply trading smaller (see ui/habits.js).
+ * Every signal is the user's choice though: off, notice or block (GUARD_DEFAULTS, chrome.storage `guards`).
  * Definitions match the research script src/mental.js (frozen before the holdout run).
  */
 (function (root) {
@@ -78,15 +78,50 @@
   const SIGNALS = [
     { id: 'chase', group: 'greed', blocked: true, label: 'Adding to a winner', note: 'More of a token you hold, above 1.1× your first buy', test: (l) => !!l.flagged },
     { id: 'revengeSize', group: 'loss', label: 'Sizing up after a loss', note: '1.5× your usual buy, within 30 min of a real loss', test: M((m) => m.sinceLoss <= 30 * MIN && m.lossRel >= 0.5 && m.sizeX >= 1.5) },
-    { id: 'revengeFast', group: 'loss', label: 'Jumping straight back in', note: 'A new token within 3 min of a real loss', test: M((m, l) => m.sinceLoss <= 3 * MIN && m.lossRel >= 0.5 && m.lossTok !== l.token) },
-    { id: 'getEven', group: 'loss', label: 'Trying to win it back', note: 'Re-buying a token you just sold at a loss', test: M((m) => m.sameTokSell && m.sameTokSell.loss && m.sameTokSell.since <= HOUR) },
+    { id: 'revengeFast', presign: true, group: 'loss', label: 'Jumping straight back in', note: 'A new token within 3 min of a real loss', test: M((m, l) => m.sinceLoss <= 3 * MIN && m.lossRel >= 0.5 && m.lossTok !== l.token) },
+    { id: 'getEven', presign: true, group: 'loss', label: 'Trying to win it back', note: 'Re-buying a token you just sold at a loss', test: M((m) => m.sameTokSell && m.sameTokSell.loss && m.sameTokSell.since <= HOUR) },
     { id: 'martingale', group: 'loss', label: 'Doubling down on a losing streak', note: 'Bigger and bigger buys after 2+ losses', test: M((m) => m.lossStreak >= 2 && m.rising && m.sizeX >= 1.5) },
-    { id: 'tiltSessionDeep', group: 'session', label: 'Trading deep in the red', note: 'Session down 3× your usual buy', test: M((m) => m.sessPnlX <= -3) },
-    { id: 'longSession', group: 'session', label: 'Marathon session', note: '3 h or more without a 30 min break', test: M((m) => m.sessHours >= 3) },
-    { id: 'overtradeDay', group: 'session', label: 'Overtrading', note: '3× as many buys as your usual day', test: M((m) => m.last24 >= 3 * m.medDay) },
+    { id: 'tiltSessionDeep', presign: true, group: 'session', label: 'Trading deep in the red', note: 'Session down 3× your usual buy', test: M((m) => m.sessPnlX <= -3) },
+    { id: 'longSession', presign: true, group: 'session', label: 'Marathon session', note: '3 h or more without a 30 min break', test: M((m) => m.sessHours >= 3) },
+    { id: 'overtradeDay', presign: true, group: 'session', label: 'Overtrading', note: '3× as many buys as your usual day', test: M((m) => m.last24 >= 3 * m.medDay) },
     { id: 'hotHand', group: 'win', label: 'Hot hand', note: '2× your usual size after 3+ wins', test: M((m) => m.winStreak >= 3 && m.sizeX >= 2) },
   ];
   const MIN_N = 5;
+  /** Default mode per signal. 'block' = card before you sign, 'notify' = a notice, 'off' = nothing. */
+  const GUARD_DEFAULTS = Object.fromEntries(SIGNALS.map((s) => [s.id, s.blocked ? 'block' : 'notify']));
+  /** Modes a signal supports. Signals that depend on the buy's size can only be seen after the buy lands. */
+  const modesOf = (s) => (s.blocked || s.presign ? ['off', 'notify', 'block'] : ['off', 'notify']);
+  function guards(stored) {
+    const g = { ...GUARD_DEFAULTS, ...(stored || {}) };
+    for (const s of SIGNALS) if (!modesOf(s).includes(g[s.id])) g[s.id] = GUARD_DEFAULTS[s.id];
+    return g;
+  }
+
+  /**
+   * Signals that fire for a buy that is about to be signed (its size is not known yet, so only
+   * `presign` signals can fire). `trades` = normalized history, `mint` = the token being bought (or null).
+   */
+  function pending(trades, mint, now = Date.now()) {
+    const buys = [];
+    for (const t of trades) if (t.kind === 'buy') buys.push({ ts: t.ts, token: t.token });
+    const next = { ts: now, token: mint || null };
+    buys.push(next);
+    annotate(trades.concat([{ ts: now, kind: 'buy', token: mint || '__pending', units: 0, px: NaN, usd: NaN }]), buys);
+    const m = next.m;
+    if (!m) return [];
+    return SIGNALS.filter((s) => s.presign && s.test(next)).map((s) => ({
+      id: s.id, label: s.label, note: s.note, group: s.group,
+      ctx: { sinceLossMin: Number.isFinite(m.sinceLoss) ? Math.round(m.sinceLoss / MIN) : null, sessHours: m.sessHours, last24: m.last24, medDay: m.medDay, sessPnlX: m.sessPnlX },
+    }));
+  }
+
+  /** Signals that fired on buys that already landed after `since` (the trade watcher; sizes are known). */
+  function landed(trades, buys, since) {
+    annotate(trades, buys);
+    const out = [];
+    for (const l of buys) if (l.ts > since && l.m) for (const s of SIGNALS) if (!s.blocked && s.test(l)) out.push({ id: s.id, label: s.label, note: s.note, ts: l.ts, token: l.token, usd: l.usd, sizeX: l.m.sizeX });
+    return out;
+  }
 
   /**
    * The mirror for one wallet. `rp` = core.replay(trades, exits, ...). Outcomes use rp.scored lots.
@@ -111,7 +146,7 @@
     return { after, rows, buys: rp.buys.length };
   }
 
-  const api = { wilson, median, annotate, SIGNALS, MIN_N, mirror };
+  const api = { wilson, median, annotate, SIGNALS, MIN_N, mirror, GUARD_DEFAULTS, modesOf, guards, pending, landed };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TiltMind = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

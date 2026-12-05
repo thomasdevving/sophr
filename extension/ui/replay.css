@@ -244,3 +244,12 @@ body { padding: 0 24px 32px; max-width: 1400px; margin: 0 auto; }
   .mRow .hold { grid-template-columns: auto 1fr 34px 64px; }
   .mRow .hold::before { content: "Blocking helped"; }
 }
+.mCtlHead { display: none; }
+.withCtl .mHead, .withCtl .mRow { grid-template-columns: minmax(0, 1.5fr) 96px 140px 130px 190px; }
+.withCtl .mCtlHead { display: block; justify-self: end; }
+.withCtl .hold { grid-template-columns: 1fr 34px; }
+.mCtl { justify-self: end; }
+.costYou { margin-left: 8px; font-size: 11px; padding: 3px 8px; vertical-align: 1px; }
+.note.personal { margin-top: 4px; color: var(--muted); }
+@media (max-width: 1080px) { .withCtl .mHead, .withCtl .mRow { grid-template-columns: minmax(0, 1.5fr) 90px 130px 120px; } .withCtl .mCtlHead { display: none; } .mCtl { grid-column: 1 / -1; justify-self: start; } }
+@media (max-width: 760px) { .withCtl .mRow { grid-template-columns: 1fr auto; } }

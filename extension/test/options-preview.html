@@ -1,4 +1,4 @@
-<!-- generated from ui/options.html for previewing outside Chrome -->
+<!-- generated from ui/options.html by tools/make_previews.py -->
 <!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tilt · Settings</title><link rel="stylesheet" href="../ui/tilt.css"><link rel="stylesheet" href="../ui/options.css"></head>
@@ -10,13 +10,6 @@
 
   <div class="box">
     <section class="sec">
-      <div class="secHead"><h2>Coingecko API key</h2><span class="tag off" id="keyState">Not set</span></div>
-      <p class="muted">Analyst plan or higher. Stored only in this browser.</p>
-      <div class="row"><input type="password" id="key" autocomplete="off" placeholder="CG-…" aria-label="Coingecko API key"><button class="btn primary" id="saveKey">Save</button><button class="btn" id="testKey">Test</button></div>
-      <p class="msg" id="keyMsg" role="status"></p>
-    </section>
-
-    <section class="sec">
       <div class="secHead"><h2>Wallet</h2></div>
       <p class="muted">Picked up when you connect on a dApp. For Axiom, paste the address it shows.</p>
       <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button></div>
@@ -24,13 +17,31 @@
     </section>
 
     <section class="sec">
-      <div class="secHead"><h2>Protection</h2></div>
+      <div class="secHead"><h2>What Tilt does</h2><button class="linkBtn" id="resetGuards">Reset to defaults</button></div>
+      <p class="muted">Every warning is your call. <b>Block</b> shows a card before you sign, <b>Notice</b> shows a note and lets the buy through, <b>Off</b> does nothing.</p>
+      <ol class="guards" id="guards"></ol>
+      <p class="msg" id="guardMsg" role="status"></p>
+    </section>
+
+    <section class="sec">
+      <div class="secHead"><h2>Where it runs</h2></div>
       <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">Use whichever wallet you connect.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
-      <label class="tog"><span class="txt"><b>Trade watcher</b><span class="muted">Notifies you within a minute of a flagged buy, on any platform.</span></span><input type="checkbox" class="switch" id="watch"></label>
+      <label class="tog"><span class="txt"><b>Trade watcher</b><span class="muted">Checks your trades every minute and notifies you about buys that already landed, on any platform.</span></span><input type="checkbox" class="switch" id="watch"></label>
       <label class="tog"><span class="txt"><b>Axiom click guard <span class="tag amber">Experimental</span></b><span class="muted">Checks Buy clicks on axiom.trade before the order is sent.</span></span><input type="checkbox" class="switch" id="axiomGuard"></label>
+    </section>
+
+    <section class="sec">
+      <div class="secHead"><h2>Own Coingecko key</h2><span class="tag ok" id="keyState">Not needed</span></div>
+      <p class="muted">Optional. Tilt works out of the box through the Tilt server. With your own key (Analyst plan or higher) Tilt talks to Coingecko directly. It stays in this browser.</p>
+      <div class="row"><input type="password" id="key" autocomplete="off" placeholder="CG-…" aria-label="Coingecko API key"><button class="btn primary" id="saveKey">Save</button><button class="btn" id="testKey">Test</button><button class="btn" id="clearKey" hidden>Remove</button></div>
+      <p class="msg" id="keyMsg" role="status"></p>
     </section>
   </div>
   <p class="faint note">Read-only: Tilt never signs and never holds keys.</p>
-  <script>window.chrome={storage:{local:{get:async()=>({cgKey:"x",wallet:""}),set:async()=>{}}},runtime:{sendMessage:async()=>({ok:true})}}</script><script src="../ui/options.js"></script>
+  <script>(()=>{const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
+<script src="../src/mind.js"></script>
+  <script src="../ui/habits.js"></script>
+  <script src="../ui/guards.js"></script>
+  <script src="../ui/options.js"></script>
 </body>
 </html>

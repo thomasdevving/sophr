@@ -1,25 +1,41 @@
 (async () => {
   const $ = (id) => document.getElementById(id);
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+  const M = window.TiltMind, HB = window.TILT_HABITS, G = window.TiltGuards;
   const s = await chrome.storage.local.get(['cgKey', 'wallet', 'autoWallet', 'watch', 'axiomGuard']);
-  const keySet = (on) => { $('keyState').textContent = on ? 'Saved' : 'Not set'; $('keyState').className = 'tag ' + (on ? 'ok' : 'off'); if (on) $('key').placeholder = 'Saved (hidden). Paste a new key to replace it.'; };
-  keySet(!!s.cgKey);
+  const msg = (id, text, cls = '') => { $(id).textContent = text; $(id).className = 'msg ' + cls; };
+
+  // ---------- what Tilt does, per signal
+  const pct = (x) => Math.round(x * 100) + '%';
+  function hint(sig) {
+    const r = HB && HB.signals[sig.id], b = r && r.holdout;
+    const res = b ? `Blocking it helped ${pct(b.beat)} of ${b.touched} tested wallets` : '';
+    if (sig.blocked) return `${res}. Blocked by default.`;
+    const when = sig.presign ? '' : ' Seen after the buy lands, since Tilt needs its size.';
+    return `${res}, below the 60% bar, so a notice by default.${when}`;
+  }
+  async function renderGuards() {
+    const g = await G.load(), list = $('guards');
+    list.innerHTML = '';
+    for (const sig of M.SIGNALS) {
+      const li = document.createElement('li');
+      li.className = 'guard ' + sig.group;
+      li.innerHTML = '<i class="gdot"></i><span class="gtxt"><b></b><span class="muted"></span><span class="faint gh"></span></span>';
+      li.querySelector('b').textContent = sig.label;
+      li.querySelector('.muted').textContent = sig.note;
+      li.querySelector('.gh').textContent = hint(sig);
+      li.appendChild(G.control(sig, g[sig.id], (m) => msg('guardMsg', `${sig.label}: ${G.LABEL[m].toLowerCase()}. Saved.`, 'ok')));
+      list.appendChild(li);
+    }
+  }
+  await renderGuards();
+  $('resetGuards').onclick = async () => { await G.reset(); await renderGuards(); msg('guardMsg', 'Back to the defaults.', 'ok'); };
+
+  // ---------- wallet and platforms
   $('wallet').value = s.wallet || '';
   $('autoWallet').checked = s.autoWallet !== false;
   $('watch').checked = s.watch !== false;
   $('axiomGuard').checked = s.axiomGuard !== false;
-  const msg = (id, text, cls = '') => { $(id).textContent = text; $(id).className = 'msg ' + cls; };
-  $('saveKey').onclick = async () => {
-    const k = $('key').value.trim();
-    if (!k) return msg('keyMsg', 'Paste a key first.', 'err');
-    await chrome.storage.local.set({ cgKey: k }); $('key').value = ''; keySet(true);
-    msg('keyMsg', 'Saved.', 'ok');
-  };
-  $('testKey').onclick = async () => {
-    msg('keyMsg', 'Testing…');
-    const r = await chrome.runtime.sendMessage({ type: 'TEST_KEY' });
-    r && r.ok ? msg('keyMsg', 'Key works.', 'ok') : msg('keyMsg', (r && r.error) || 'Failed.', 'err');
-  };
   $('saveWallet').onclick = async () => {
     const w = $('wallet').value.trim();
     if (w && !B58.test(w)) return msg('walletMsg', 'That does not look like a Solana address.', 'err');
@@ -27,4 +43,26 @@
     msg('walletMsg', w ? 'Saved. The watcher starts from now.' : 'Cleared.', 'ok');
   };
   for (const id of ['autoWallet', 'watch', 'axiomGuard']) $(id).onchange = () => chrome.storage.local.set({ [id]: $(id).checked });
+
+  // ---------- optional own key
+  const keySet = (on) => {
+    $('keyState').textContent = on ? 'Own key' : 'Not needed';
+    $('keyState').className = 'tag ok';
+    $('key').placeholder = on ? 'Saved (hidden). Paste a new key to replace it.' : 'CG-…';
+    $('clearKey').hidden = !on;
+  };
+  keySet(!!s.cgKey);
+  $('saveKey').onclick = async () => {
+    const k = $('key').value.trim();
+    if (!k) return msg('keyMsg', 'Paste a key first.', 'err');
+    await chrome.storage.local.set({ cgKey: k }); $('key').value = ''; keySet(true);
+    msg('keyMsg', 'Saved. Tilt now uses your key.', 'ok');
+  };
+  $('clearKey').onclick = async () => { await chrome.storage.local.remove('cgKey'); keySet(false); msg('keyMsg', 'Removed. Tilt uses its own server again.', 'ok'); };
+  $('testKey').onclick = async () => {
+    msg('keyMsg', 'Testing…');
+    const own = !!(await chrome.storage.local.get('cgKey')).cgKey;
+    const r = await chrome.runtime.sendMessage({ type: own ? 'TEST_KEY' : 'TEST_PROXY' });
+    r && r.ok ? msg('keyMsg', own ? 'Your key works.' : 'The Tilt server works.', 'ok') : msg('keyMsg', (r && r.error) || 'Failed.', 'err');
+  };
 })();

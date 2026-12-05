@@ -39,10 +39,7 @@
     if (d[TAG] === 'wallet') { send({ type: 'WALLET', wallet: d.wallet }); return; }
     if (d[TAG] !== 'check') return;
     let allow = true;
-    try {
-      const r = await runCheck(d.payload);
-      if (r && r.flagged) allow = await showCard(r.verdict);
-    } catch (err) { allow = true; }
+    try { allow = await present(await runCheck(d.payload)); } catch (err) { allow = true; }
     window.postMessage({ [TAG]: 'result', id: d.id, allow }, '*');
   });
 
@@ -63,30 +60,36 @@
     } catch (e) { /* fall back to system fonts */ }
   }
 
-  function showCard(v) {
-    addFonts();
-    return new Promise((resolve) => {
-      const host = document.createElement('div');
-      host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
-      const root = host.attachShadow({ mode: 'closed' });
-      const red = v.level === 'red';
-      const rec = v.record || { n: 0 };
-      const ov = v.overrides || { n: 0 };
-      const dose = (v.stats && v.stats.dose) || null;
-      const pos = Math.max(0, Math.min(1, (v.rel - 1) / 1.5)) * 100;      // gauge scale 1.0x .. 2.5x
-      const band = v.rel > 2 ? 2 : v.rel > 1.5 ? 1 : 0;
-      const gauge = `
-    <div class="gauge" role="img" aria-label="Price is ${v.rel.toFixed(2)} times your first buy">
-      <div class="track"><span></span><span></span><span></span><span></span><i style="left:${pos.toFixed(1)}%"></i></div>
-      <div class="ticks"><span style="left:6.67%">1.1×</span><span style="left:33.33%">1.5×</span><span style="left:66.67%">2×</span></div>
-    </div>`;
-      const med = dose ? dose[band] : v.population;
-      const SANS = '"TiltChivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      const DISP = '"TiltUnbounded", "TiltChivo", -apple-system, sans-serif';
-      const LV = red ? '#f2625a' : '#f0a93e';
-      const LVS = red ? 'rgba(242,98,90,.14)' : 'rgba(240,169,62,.14)';
-      root.innerHTML = `
-<style>
+  /** Decide what to show for a check result. Returns whether the buy may go ahead. */
+  async function present(r) {
+    if (!r || r.error || r.skip) return true;
+    const sigs = r.signals || [];
+    const blocks = sigs.filter((x) => x.mode === 'block'), notes = sigs.filter((x) => x.mode === 'notify');
+    let allow = true;
+    if (r.flagged && r.verdict && r.verdict.mode !== 'notify') allow = await showCard(r.verdict, blocks);
+    else {
+      if (r.flagged && r.verdict) notes.unshift({ id: 'chase', label: 'Adding to a winner', text: `${esc(r.verdict.symbol)} is ${pct(r.verdict.rel - 1)} vs your first buy.` });
+      if (blocks.length) allow = await showSignalCard(blocks);
+    }
+    if (allow && notes.length) showToast(notes);
+    return allow;
+  }
+
+  /** One line of context for a signal, from the numbers the background worker sent. */
+  function context(x) {
+    const c = x.ctx || {};
+    if (x.id === 'revengeFast' || x.id === 'getEven') return c.sinceLossMin !== null && c.sinceLossMin !== undefined ? `Your last real loss was ${c.sinceLossMin < 1 ? 'under a minute' : c.sinceLossMin + ' min'} ago.` : '';
+    if (x.id === 'longSession') return `You have been trading for ${c.sessHours.toFixed(1)} h without a 30 min break.`;
+    if (x.id === 'overtradeDay') return `${c.last24} buys in the last 24 h. Your usual day has ${Math.round(c.medDay)}.`;
+    if (x.id === 'tiltSessionDeep') return `This session is down ${Math.abs(c.sessPnlX).toFixed(1)}× your usual buy.`;
+    return '';
+  }
+
+  const SANS = '"TiltChivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const DISP = '"TiltUnbounded", "TiltChivo", -apple-system, sans-serif';
+  const LOGO = '<svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>';
+
+  const cardCss = (LV, LVS, TAG) => `
   :host { all: initial; }
   * { box-sizing: border-box; }
   .back { position: fixed; inset: 0; background: rgba(2,5,4,.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; font: 400 14px/1.5 ${SANS}; color: #eef3ef; -webkit-font-smoothing: antialiased; animation: fade .2s ease-out; }
@@ -95,7 +98,7 @@
     box-shadow: 0 30px 80px -24px rgba(0,0,0,.85); animation: pop .34s cubic-bezier(.22,1,.36,1); }
   .top { display: flex; align-items: center; gap: 10px; padding: 18px 20px 0; font: 600 14px/1 ${DISP}; }
   .logo { width: 20px; color: #3ee08f; overflow: visible; }
-  .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 ${SANS}; color: ${red ? '#ff8a82' : LV}; background: ${LVS}; padding: 6px 10px; border-radius: 999px; }
+  .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 ${SANS}; color: ${TAG}; background: ${LVS}; padding: 6px 10px; border-radius: 999px; }
   .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .body { padding: 20px 20px 18px; }
   .num { font-variant-numeric: tabular-nums; }
@@ -132,7 +135,118 @@
   ::selection { background: #3ee08f; color: #03140b; }
   @keyframes fade { from { opacity: 0 } } @keyframes pop { from { transform: translateY(10px) scale(.985); opacity: 0; filter: blur(4px) } }
   @media (prefers-reduced-motion: reduce) { .back, .card, .why.on { animation: none; } }
+  .h1big { font: 600 22px/1.2 ${DISP}; letter-spacing: -.02em; margin: 0 0 6px; }
+`;
+
+  /** Non-blocking notice, top right. The buy goes through. */
+  function showToast(items) {
+    addFonts();
+    const host = document.createElement('div');
+    host.style.cssText = 'all:initial;position:fixed;top:16px;right:16px;z-index:2147483647;';
+    const root = host.attachShadow({ mode: 'closed' });
+    root.innerHTML = `
+<style>
+  :host { all: initial; } * { box-sizing: border-box; }
+  .t { width: min(340px, calc(100vw - 32px)); border-radius: 18px; border: 1px solid rgba(255,255,255,.1); padding: 14px 16px 12px;
+    background: linear-gradient(180deg, rgba(18,30,25,.95), rgba(7,12,10,.96)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 24px 60px -24px rgba(0,0,0,.85); font: 400 13px/1.45 ${SANS}; color: #eef3ef; -webkit-font-smoothing: antialiased; animation: in .3s cubic-bezier(.22,1,.36,1); }
+  .top { display: flex; align-items: center; gap: 8px; font: 600 13px/1 ${DISP}; }
+  .logo { width: 16px; color: #3ee08f; overflow: visible; }
+  .top span { margin-left: auto; font: 500 11px/1 ${SANS}; color: #82948b; }
+  button { all: unset; cursor: pointer; color: #82948b; font-size: 16px; line-height: 1; padding: 2px 4px; border-radius: 6px; }
+  button:hover { color: #eef3ef; } button:focus-visible { outline: 2px solid #3ee08f; }
+  ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  li { padding-left: 14px; position: relative; color: #a1b2a9; }
+  li::before { content: ""; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #f0a93e; }
+  li b { color: #eef3ef; font-weight: 600; display: block; }
+  .foot { margin-top: 10px; font-size: 11px; color: #82948b; }
+  @keyframes in { from { opacity: 0; transform: translateY(-8px); filter: blur(4px); } }
+  @media (prefers-reduced-motion: reduce) { .t { animation: none; } }
 </style>
+<div class="t" role="status" aria-live="polite">
+  <div class="top">${LOGO}Tilt<span>Notice</span><button id="x" aria-label="Dismiss">×</button></div>
+  <ul>${items.slice(0, 3).map((x) => `<li><b>${esc(x.label)}</b>${x.text || esc(context(x) || x.note || '')}</li>`).join('')}</ul>
+  <div class="foot">Your buy goes through. Turn notices off in Tilt settings.</div>
+</div>`;
+    document.documentElement.appendChild(host);
+    const close = () => host.remove();
+    root.getElementById('x').onclick = close;
+    setTimeout(close, 9000);
+  }
+
+  /** A signal the user chose to block. Same shape as the chase card: cancel is the default. */
+  function showSignalCard(sigs) {
+    addFonts();
+    const x = sigs[0], rs = x.research;
+    return new Promise((resolve) => {
+      const host = document.createElement('div');
+      host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
+      const root = host.attachShadow({ mode: 'closed' });
+      root.innerHTML = `<style>${cardCss('#f0a93e', 'rgba(240,169,62,.14)', '#f0a93e')}</style>
+<div class="back" role="dialog" aria-modal="true" aria-labelledby="t" aria-describedby="d">
+  <div class="card">
+    <div class="top">${LOGO}Tilt<span class="tag">Your rule</span></div>
+    <div class="body">
+      <h1 id="t" class="h1big">${esc(x.label)}</h1>
+      <p id="d">${esc(context(x) || x.note)}</p>
+      <div class="facts">
+        <div class="row"><span>What it is</span><b>${esc(x.note)}</b></div>
+        ${sigs.slice(1).map((y) => `<div class="row"><span>Also</span><b>${esc(y.label)}</b></div>`).join('')}
+        ${rs && Number.isFinite(rs.beat) ? `<div class="row"><span>Blocking this on ${rs.wallets} wallets</span><b class="num">helped ${Math.round(rs.beat * 100)}%</b></div>` : ''}
+      </div>
+      <div class="btns"><button class="primary" id="cancel">Cancel buy</button><button id="anyway">Buy anyway</button></div>
+      <div class="why" id="why">
+        <textarea id="reason" placeholder="Why is this one different?" maxlength="280" aria-label="Reason for buying anyway"></textarea>
+        <div class="btns"><button id="confirm" disabled>Confirm buy</button></div>
+      </div>
+    </div>
+    <p class="foot">You set Tilt to stop this. Change it in Tilt settings.</p>
+  </div>
+</div>`;
+      document.documentElement.appendChild(host);
+      wire(root, host, resolve, (decision) => ({ type: 'DECISION', decision, signal: x.id, label: x.label, site: location.hostname }));
+    });
+  }
+
+  /** Shared buttons: cancel (default, Esc), buy anyway with a typed reason. */
+  function wire(root, host, resolve, msgFor) {
+    const $ = (id) => root.getElementById(id);
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false, 'cancel'); } };
+    const done = (allow, decision) => {
+      host.remove(); document.removeEventListener('keydown', onKey, true);
+      send({ ...msgFor(decision), reason: $('reason') ? $('reason').value : '' });
+      resolve(allow);
+    };
+    document.addEventListener('keydown', onKey, true);
+    $('cancel').onclick = () => done(false, 'cancel');
+    $('anyway').onclick = () => { $('why').classList.add('on'); $('anyway').disabled = true; $('reason').focus(); };
+    $('reason').oninput = () => { $('confirm').disabled = $('reason').value.trim().length < 3; };
+    $('confirm').onclick = () => done(true, 'proceed');
+    $('cancel').focus();
+  }
+
+  function showCard(v, extra = []) {
+    addFonts();
+    return new Promise((resolve) => {
+      const host = document.createElement('div');
+      host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
+      const root = host.attachShadow({ mode: 'closed' });
+      const red = v.level === 'red';
+      const rec = v.record || { n: 0 };
+      const ov = v.overrides || { n: 0 };
+      const dose = (v.stats && v.stats.dose) || null;
+      const pos = Math.max(0, Math.min(1, (v.rel - 1) / 1.5)) * 100;      // gauge scale 1.0x .. 2.5x
+      const band = v.rel > 2 ? 2 : v.rel > 1.5 ? 1 : 0;
+      const gauge = `
+    <div class="gauge" role="img" aria-label="Price is ${v.rel.toFixed(2)} times your first buy">
+      <div class="track"><span></span><span></span><span></span><span></span><i style="left:${pos.toFixed(1)}%"></i></div>
+      <div class="ticks"><span style="left:6.67%">1.1×</span><span style="left:33.33%">1.5×</span><span style="left:66.67%">2×</span></div>
+    </div>`;
+      const med = dose ? dose[band] : v.population;
+      const LV = red ? '#f2625a' : '#f0a93e';
+      const LVS = red ? 'rgba(242,98,90,.14)' : 'rgba(240,169,62,.14)';
+      root.innerHTML = `
+<style>${cardCss(LV, LVS, red ? '#ff8a82' : LV)}</style>
 <div class="back" role="dialog" aria-modal="true" aria-labelledby="u t" aria-describedby="d">
   <div class="card">
     <div class="top"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Tilt<span class="tag">${red ? 'Far above entry' : 'Chasing a winner'}</span></div>
@@ -144,6 +258,7 @@
       <div class="facts">
         <div class="row"><span>Typical add-on at this level</span><b class="num neg">${pct(med.r)}</b></div>
         <div class="row"><span>Your past add-ons</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost` : 'none yet'}</b></div>
+        ${extra.map((y) => `<div class="row"><span>Also</span><b>${esc(y.label)}</b></div>`).join('')}
         ${ov.n ? `<div class="row"><span>Your overrides</span><b class="num">${ov.closed ? `${ov.lost}/${ov.closed} lost` : ov.n}</b></div>` : ''}
       </div>
       <div class="btns"><button class="primary" id="cancel">Cancel buy</button><button id="anyway">Buy anyway</button></div>
@@ -156,19 +271,7 @@
   </div>
 </div>`;
       document.documentElement.appendChild(host);
-      const $ = (id) => root.getElementById(id);
-      const done = (allow, decision) => {
-        host.remove(); document.removeEventListener('keydown', onKey, true);
-        send({ type: 'DECISION', decision, reason: $('reason') ? $('reason').value : '', mint: v.mint, symbol: v.symbol, rel: v.rel, level: v.level, site: location.hostname });
-        resolve(allow);
-      };
-      const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false, 'cancel'); } };
-      document.addEventListener('keydown', onKey, true);
-      $('cancel').onclick = () => done(false, 'cancel');
-      $('anyway').onclick = () => { $('why').classList.add('on'); $('anyway').disabled = true; $('reason').focus(); };
-      $('reason').oninput = () => { $('confirm').disabled = $('reason').value.trim().length < 3; };
-      $('confirm').onclick = () => done(true, 'proceed');
-      $('cancel').focus();
+      wire(root, host, resolve, (decision) => ({ type: 'DECISION', decision, mint: v.mint, symbol: v.symbol, rel: v.rel, level: v.level, site: location.hostname }));
     });
   }
 
@@ -183,7 +286,7 @@
       if (!axiomGuard) return;
       e.preventDefault(); e.stopImmediatePropagation();
       let allow = true;
-      try { const r = await runCheck({}); if (r && r.flagged) allow = await showCard(r.verdict); } catch (err) { allow = true; }
+      try { allow = await present(await runCheck({})); } catch (err) { allow = true; }
       if (allow) { bypass = true; btn.click(); setTimeout(() => { bypass = false; }, 0); }
     }, true);
   }

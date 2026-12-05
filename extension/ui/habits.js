@@ -7,9 +7,9 @@ globalThis.TILT_HABITS = {
    "afterLossWallets": 414
   },
   "fresh": {
-   "wallets": 277,
-   "afterLossFaster": 0.7696,
-   "afterLossWallets": 191
+   "wallets": 917,
+   "afterLossFaster": 0.805,
+   "afterLossWallets": 636
   }
  },
  "signals": {
@@ -21,10 +21,10 @@ globalThis.TILT_HABITS = {
     "touched": 549
    },
    "fresh": {
-    "beat": 0.6496,
-    "lo": 0.5865,
-    "hi": 0.7078,
-    "touched": 234
+    "beat": 0.6735,
+    "lo": 0.6398,
+    "hi": 0.7056,
+    "touched": 778
    }
   },
   "revengeSize": {
@@ -35,10 +35,10 @@ globalThis.TILT_HABITS = {
     "touched": 363
    },
    "fresh": {
-    "beat": 0.408,
-    "lo": 0.3378,
-    "hi": 0.4823,
-    "touched": 174
+    "beat": 0.4158,
+    "lo": 0.3756,
+    "hi": 0.4571,
+    "touched": 558
    }
   },
   "revengeFast": {
@@ -49,10 +49,10 @@ globalThis.TILT_HABITS = {
     "touched": 273
    },
    "fresh": {
-    "beat": 0.4275,
-    "lo": 0.3481,
-    "hi": 0.5109,
-    "touched": 138
+    "beat": 0.4524,
+    "lo": 0.4061,
+    "hi": 0.4996,
+    "touched": 431
    }
   },
   "getEven": {
@@ -63,10 +63,10 @@ globalThis.TILT_HABITS = {
     "touched": 486
    },
    "fresh": {
-    "beat": 0.3498,
-    "lo": 0.2902,
-    "hi": 0.4144,
-    "touched": 223
+    "beat": 0.2948,
+    "lo": 0.263,
+    "hi": 0.3288,
+    "touched": 736
    }
   },
   "martingale": {
@@ -77,10 +77,10 @@ globalThis.TILT_HABITS = {
     "touched": 377
    },
    "fresh": {
-    "beat": 0.4167,
-    "lo": 0.3471,
-    "hi": 0.4897,
-    "touched": 180
+    "beat": 0.3946,
+    "lo": 0.3561,
+    "hi": 0.4345,
+    "touched": 593
    }
   },
   "tiltSessionDeep": {
@@ -91,10 +91,10 @@ globalThis.TILT_HABITS = {
     "touched": 348
    },
    "fresh": {
-    "beat": 0.4913,
-    "lo": 0.4178,
-    "hi": 0.5652,
-    "touched": 173
+    "beat": 0.4556,
+    "lo": 0.414,
+    "hi": 0.4977,
+    "touched": 540
    }
   },
   "longSession": {
@@ -105,10 +105,10 @@ globalThis.TILT_HABITS = {
     "touched": 226
    },
    "fresh": {
-    "beat": 0.5281,
-    "lo": 0.4254,
-    "hi": 0.6285,
-    "touched": 89
+    "beat": 0.5153,
+    "lo": 0.4612,
+    "hi": 0.5691,
+    "touched": 326
    }
   },
   "overtradeDay": {
@@ -119,10 +119,10 @@ globalThis.TILT_HABITS = {
     "touched": 418
    },
    "fresh": {
-    "beat": 0.4074,
-    "lo": 0.3399,
-    "hi": 0.4786,
-    "touched": 189
+    "beat": 0.4272,
+    "lo": 0.3888,
+    "hi": 0.4665,
+    "touched": 618
    }
   },
   "hotHand": {
@@ -133,11 +133,140 @@ globalThis.TILT_HABITS = {
     "touched": 362
    },
    "fresh": {
-    "beat": 0.3846,
-    "lo": 0.317,
-    "hi": 0.457,
-    "touched": 182
+    "beat": 0.4313,
+    "lo": 0.3916,
+    "hi": 0.4718,
+    "touched": 582
    }
   }
- }
+ },
+ "personal": {
+  "chase": {
+   "holdout": {
+    "beat": 0.7799,
+    "lo": 0.719,
+    "hi": 0.8307,
+    "n": 209
+   },
+   "fresh": {
+    "beat": 0.7638,
+    "lo": 0.7098,
+    "hi": 0.8105,
+    "n": 271
+   }
+  },
+  "revengeSize": {
+   "holdout": {
+    "beat": 0.5,
+    "lo": 0.3263,
+    "hi": 0.6737,
+    "n": 28
+   },
+   "fresh": {
+    "beat": 0.3659,
+    "lo": 0.2359,
+    "hi": 0.5188,
+    "n": 41
+   }
+  },
+  "revengeFast": {
+   "holdout": {
+    "beat": 0.5,
+    "lo": 0.3315,
+    "hi": 0.6685,
+    "n": 30
+   },
+   "fresh": {
+    "beat": 0.4906,
+    "lo": 0.3612,
+    "hi": 0.6212,
+    "n": 53
+   }
+  },
+  "getEven": {
+   "holdout": {
+    "beat": 0.1563,
+    "lo": 0.0686,
+    "hi": 0.3175,
+    "n": 32
+   },
+   "fresh": {
+    "beat": 0.3404,
+    "lo": 0.2217,
+    "hi": 0.4833,
+    "n": 47
+   }
+  },
+  "martingale": {
+   "holdout": {
+    "beat": 0.25,
+    "lo": 0.1119,
+    "hi": 0.4687,
+    "n": 20
+   },
+   "fresh": {
+    "beat": 0.4412,
+    "lo": 0.2888,
+    "hi": 0.6055,
+    "n": 34
+   }
+  },
+  "tiltSessionDeep": {
+   "holdout": {
+    "beat": 0.5135,
+    "lo": 0.3589,
+    "hi": 0.6655,
+    "n": 37
+   },
+   "fresh": {
+    "beat": 0.4286,
+    "lo": 0.3002,
+    "hi": 0.5673,
+    "n": 49
+   }
+  },
+  "longSession": {
+   "holdout": {
+    "beat": 0.5652,
+    "lo": 0.3681,
+    "hi": 0.7437,
+    "n": 23
+   },
+   "fresh": {
+    "beat": 0.5806,
+    "lo": 0.4077,
+    "hi": 0.7358,
+    "n": 31
+   }
+  },
+  "overtradeDay": {
+   "holdout": {
+    "beat": 0.3548,
+    "lo": 0.2474,
+    "hi": 0.4792,
+    "n": 62
+   },
+   "fresh": {
+    "beat": 0.3373,
+    "lo": 0.2448,
+    "hi": 0.4442,
+    "n": 83
+   }
+  },
+  "hotHand": {
+   "holdout": {
+    "beat": 0.4615,
+    "lo": 0.2876,
+    "hi": 0.6454,
+    "n": 26
+   },
+   "fresh": {
+    "beat": 0.3636,
+    "lo": 0.2219,
+    "hi": 0.5338,
+    "n": 33
+   }
+  }
+ },
+ "personalRule": "history = first 60% of a wallet's scored buys; flagged when >= 5 hits, their median return >= 10 points below the rest, and a net loss; then blocked in the last 40%"
 };

@@ -1,24 +1,28 @@
 /* Coingecko Pro client used by the background worker and the replay page.
- * The API key is entered by the user on the options page and kept in chrome.storage.local; it is
- * never bundled with the extension. Every request goes straight to pro-api.coingecko.com.
+ * By default requests go through the Tilt proxy (site/api/cg.js on Vercel), which holds the key server-side
+ * and only forwards the few read-only endpoints Tilt needs. A user who adds their own key in settings
+ * talks to pro-api.coingecko.com directly. No key is ever bundled with the extension.
  */
 (function (root) {
   'use strict';
   const BASE = 'https://pro-api.coingecko.com/api/v3';
+  const PROXY = 'https://tilt-teal.vercel.app/api/cg';
   const DAY = 86400000;
 
-  async function apiKey() {
+  async function ownKey() {
     const { cgKey } = await chrome.storage.local.get('cgKey');
-    if (!cgKey) throw new Error('No Coingecko API key set. Open Tilt settings and add one.');
-    return cgKey;
+    return cgKey || null;
   }
 
-  async function get(path, params = {}) {
-    const key = await apiKey();
+  async function get(path, params = {}, { direct = false } = {}) {
+    const key = await ownKey();
+    if (direct && !key) throw new Error('No own Coingecko key set.');
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
+    const url = `${key ? BASE : PROXY}${path}${qs.toString() ? '?' + qs : ''}`;
+    const headers = key ? { 'x-cg-pro-api-key': key, accept: 'application/json' } : { accept: 'application/json' };
     for (let attempt = 0; attempt < 5; attempt++) {
       let r;
-      try { r = await fetch(`${BASE}${path}${qs.toString() ? '?' + qs : ''}`, { headers: { 'x-cg-pro-api-key': key, accept: 'application/json' } }); }
+      try { r = await fetch(url, { headers }); }
       catch (e) { await sleep(1500 * (attempt + 1)); continue; }
       if (r.status === 429) { await sleep(5000); continue; }
       if (!r.ok) {

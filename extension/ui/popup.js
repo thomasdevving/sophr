@@ -1,11 +1,11 @@
 (async () => {
   const $ = (id) => document.getElementById(id);
   const s = await chrome.runtime.sendMessage({ type: 'STATE' });
-  const ready = s.wallet && s.hasKey;
+  const ready = !!s.wallet;
   $('statusTxt').textContent = ready ? 'Guarding' : 'Setup needed';
   $('status').className = 'tag ' + (ready ? 'ok' : 'off');
   if (s.wallet) { $('wallet').textContent = s.wallet.slice(0, 6) + '…' + s.wallet.slice(-6); $('wallet').className = 'addr'; }
-  else { $('wallet').textContent = s.hasKey ? 'Connect a wallet on any Solana dApp, or add it in Settings.' : 'Add your Coingecko API key in Settings.'; $('wallet').className = 'hint'; }
+  else { $('wallet').textContent = 'Connect a wallet on any Solana dApp, or add it in Settings.'; $('wallet').className = 'hint'; }
 
   if (s.alerts.length) {
     $('alerts').innerHTML = '';
@@ -15,9 +15,10 @@
       const what = a.decision === 'cancel' ? 'Cancelled' : a.decision === 'proceed' ? 'Overrode' : 'Bought';
       const red = a.level === 'red';
       li.innerHTML = `<span class="dot ${red ? 'red' : ''}"></span><span class="what"><span class="sym"></span><span class="meta"></span></span><span class="r num ${red ? 'red' : ''}"></span>`;
-      li.querySelector('.sym').textContent = a.symbol || '?';
+      const sig = a.signal && a.signal !== 'chase';
+      li.querySelector('.sym').textContent = sig ? (a.label || 'Your rule') : (a.symbol || '?');
       li.querySelector('.meta').textContent = `${what} · ${when}`;
-      li.querySelector('.r').textContent = '+' + Math.round((a.rel - 1) * 100) + '%';
+      li.querySelector('.r').textContent = sig ? '' : '+' + Math.round((a.rel - 1) * 100) + '%';
       $('alerts').appendChild(li);
     }
   }

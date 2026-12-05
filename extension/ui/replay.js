@@ -283,8 +283,18 @@
 
   // ---------- your game: the mental-game mirror (src/mind.js), shown, not blocked
   const HAB = window.TILT_HABITS || { signals: {}, sets: {} };
-  function renderMind() {
+  /** Your own history says this habit cost you: >= 5 closed buys, median return >= 10 points below your
+   * other buys, and a net loss (the rule tested out of sample in research/src/personal_oos.js). */
+  const costYou = (r) => r.outcomes >= 5 && r.medR <= r.restMedR - 0.10 && r.usd < 0;
+  let guardModes = null;
+
+  async function renderMind() {
     if (!st.data || !window.TiltMind) return;
+    const ctl = inExtension && window.TiltGuards;
+    if (ctl && !guardModes) guardModes = await window.TiltGuards.load();
+    $('v-mind').classList.toggle('withCtl', !!ctl);
+    $('mindYours').hidden = !ctl;
+    const mine = st.source === 'own';
     const mir = window.TiltMind.mirror(st.data.trades, st.res);
     $('mindWho').textContent = st.data.label.split(' · ')[0] === 'Anonymized holdout wallet' ? `Holdout wallet · ${st.source === 'win' ? 'median win' : 'median miss'}` : st.data.label;
     const a = mir.after;
@@ -300,13 +310,29 @@
     for (const r of mir.rows) {
       const h = (HAB.signals[r.id] || {}).holdout;
       const li = document.createElement('li');
-      li.className = 'mRow ' + r.group + (r.blocked ? ' blocked' : '') + (r.n ? '' : ' none');
+      const mode = ctl ? guardModes[r.id] : (r.blocked ? 'block' : 'notify');
+      li.className = 'mRow ' + r.group + (mode === 'block' ? ' blocked' : '') + (r.n ? '' : ' none');
       const ret = Number.isFinite(r.medR) ? `<b class="num ${r.medR < r.restMedR ? 'neg' : ''}">${fmtPct(r.medR)}</b><span class="faint num"> vs ${fmtPct(r.restMedR)}</span>` : `<span class="faint">${r.n ? 'too few' : '—'}</span>`;
       li.innerHTML = `<span class="sig"><i class="gdot"></i><span><b></b><span class="faint note"></span></span></span>
         <span class="cnt num">${r.n ? `${r.n} <span class="faint">· ${Math.round(r.share * 100)}%</span>` : '<span class="faint">none</span>'}</span>
         <span class="ret">${ret}</span>
-        <span class="hold">${h ? `<span class="hbar"><i style="--w:${h.beat}"></i></span><span class="num">${pct0(h.beat)}</span>` : ''}${r.blocked ? '<span class="tag red">Stops</span>' : '<span class="tag uni">Shows</span>'}</span>`;
+        <span class="hold">${h ? `<span class="hbar"><i style="--w:${h.beat}"></i></span><span class="num">${pct0(h.beat)}</span>` : ''}${ctl ? '' : r.blocked ? '<span class="tag red">Stops</span>' : '<span class="tag uni">Shows</span>'}</span>`;
       li.querySelector('b').textContent = r.label; li.querySelector('.note').textContent = r.note;
+      if (mine && costYou(r)) {
+        const p = HAB.personal && HAB.personal[r.id], ph = p && (p.holdout || p.fresh);
+        const tag = document.createElement('span'); tag.className = 'tag red costYou'; tag.textContent = 'Cost you';
+        li.querySelector('.sig b').appendChild(tag);
+        if (ph) {
+          const n = document.createElement('span'); n.className = 'faint note personal';
+          n.textContent = `Your buys like this lost ${fmtUsd(r.usd)}. For wallets with a history like yours, blocking it afterwards helped ${pct0(ph.beat)}.`;
+          li.querySelector('.sig > span').appendChild(n);
+        }
+      }
+      if (ctl) {
+        const sig = window.TiltMind.SIGNALS.find((x) => x.id === r.id);
+        const c = window.TiltGuards.control(sig, mode, (m) => { guardModes[r.id] = m; li.classList.toggle('blocked', m === 'block'); });
+        c.classList.add('mCtl'); li.appendChild(c);
+      }
       $('mRows').appendChild(li);
     }
   }
