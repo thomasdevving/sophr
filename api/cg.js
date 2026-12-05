@@ -26,8 +26,6 @@ function limited(ip, now = Date.now()) {
 module.exports = async (req, res) => {
   const send = (code, body, extra = {}) => { res.statusCode = code; for (const [k, v] of Object.entries({ 'content-type': 'application/json', ...extra })) res.setHeader(k, v); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
   if (req.method !== 'GET') return send(405, { error: 'GET only' });
-  const key = process.env.COINGECKO_API_KEY;
-  if (!key) return send(503, { error: 'Proxy not configured' });
   const url = new URL(req.url, 'http://x');
   const path = String(url.searchParams.get('path') || '').replace(/^\/+/, '');
   const route = ROUTES.find((r) => r.re.test(path));
@@ -38,6 +36,8 @@ module.exports = async (req, res) => {
     if (!PARAMS.has(k) || v.length > 200) return send(400, { error: 'Parameter not allowed' });
     qs.append(k, v);
   }
+  const key = process.env.COINGECKO_API_KEY;
+  if (!key) return send(503, { error: 'Proxy not configured' });
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   if (limited(ip)) return send(429, { error: 'Too many requests' }, { 'retry-after': '20' });
   try {
