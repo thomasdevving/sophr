@@ -1,12 +1,12 @@
 /* Coingecko Pro client used by the background worker and the replay page.
- * By default requests go through the Tilt proxy (site/api/cg.js on Vercel), which holds the key server-side
- * and only forwards the few read-only endpoints Tilt needs. A user who adds their own key in settings
+ * By default requests go through the Sophr proxy (site/api/cg.js on Vercel), which holds the key server-side
+ * and only forwards the few read-only endpoints Sophr needs. A user who adds their own key in settings
  * talks to pro-api.coingecko.com directly. No key is ever bundled with the extension.
  */
 (function (root) {
   'use strict';
   const BASE = 'https://pro-api.coingecko.com/api/v3';
-  const PROXY = 'https://tilt-teal.vercel.app/api/cg';
+  const PROXY = 'https://sophr.vercel.app/api/cg';
   const DAY = 86400000;
 
   async function ownKey() {
@@ -99,5 +99,5 @@
   }
 
   const api = { get, walletTrades, walletPnl, tokenPrice, tokenPrices, ohlcvHour, poolBaseToken, DAY };
-  root.TiltCG = api;
+  root.SophrCG = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

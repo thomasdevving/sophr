@@ -1,5 +1,5 @@
 // How long the pre-sign check takes, cold vs after a warm-up. Runs background.js in Node with a mocked chrome.*
-// API against the live Tilt proxy (no key needed). Each run starts with empty storage and memory, like a fresh
+// API against the live Sophr proxy (no key needed). Each run starts with empty storage and memory, like a fresh
 // browser session. The add-on candidate is a token the wallet holds, so the check does the full work.
 // usage: node extension/test/bg-speed.js <wallet-file.json> [runs]   (prints timings only, no address)
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -31,7 +31,7 @@ const timed = async (f) => { const t = Date.now(); const r = await f(); return [
   const b0 = boot();
   await b0.call({ type: 'CHECK', candidates: [], keys: [] });
   const h = await b0.ctx.history(wallet);
-  const held = [...b0.ctx.TiltCore.heldMints(b0.ctx.TiltCore.normalizeTrades(h.trades, []))];
+  const held = [...b0.ctx.SophrCore.heldMints(b0.ctx.SophrCore.normalizeTrades(h.trades, []))];
   if (!held.length) { console.log('wallet holds nothing in its 90-day history; pick another'); return; }
   const mint = held[held.length - 1];
   console.log(`history trades ${h.trades.length}, held tokens ${held.length}`);

@@ -10,7 +10,7 @@
   }
   const all = () => document.querySelectorAll('.tabs, .seg').forEach(place);
   const mo = new MutationObserver((ms) => { for (const m of ms) if (m.attributeName === 'aria-pressed') place(m.target.parentElement); });
-  window.TiltTabs = { refresh: all };
+  window.SophrTabs = { refresh: all };
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.tabs, .seg').forEach((g) => { place(g); mo.observe(g, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] }); });
     document.fonts && document.fonts.ready.then(all);

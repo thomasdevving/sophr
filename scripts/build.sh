@@ -7,5 +7,5 @@ rm -rf site/app
 mkdir -p site/app
 cp -R extension/ui extension/src site/app/
 cp extension/icons/128.png site/assets/icon-128.png
-test -f site/download/tilt-extension.zip || { echo "site/download/tilt-extension.zip is missing: run scripts/pack.sh" >&2; exit 1; }
+test -f site/download/sophr-extension.zip || { echo "site/download/sophr-extension.zip is missing: run scripts/pack.sh" >&2; exit 1; }
 echo "site/app ready"

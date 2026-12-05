@@ -1,17 +1,17 @@
 (async () => {
   const $ = (id) => document.getElementById(id);
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-  const M = window.TiltMind, HB = window.TILT_HABITS, G = window.TiltGuards;
+  const M = window.SophrMind, HB = window.SOPHR_HABITS, G = window.SophrGuards;
   const s = await chrome.storage.local.get(['cgKey', 'wallet', 'autoWallet', 'watch', 'axiomGuard']);
   const msg = (id, text, cls = '') => { $(id).textContent = text; $(id).className = 'msg ' + cls; };
 
-  // ---------- what Tilt does, per signal
+  // ---------- what Sophr does, per signal
   const pct = (x) => Math.round(x * 100) + '%';
   function hint(sig) {
     const r = HB && HB.signals[sig.id], b = r && r.holdout;
     const res = b ? `Blocking it helped ${pct(b.beat)} of ${b.touched} tested wallets` : '';
     if (sig.blocked) return `${res}. Blocked by default.`;
-    const when = sig.presign ? '' : ' Seen after the buy lands, since Tilt needs its size.';
+    const when = sig.presign ? '' : ' Seen after the buy lands, since Sophr needs its size.';
     return `${res}, below the 60% bar, so a notice by default.${when}`;
   }
   async function renderGuards() {
@@ -82,13 +82,13 @@
     const k = $('key').value.trim();
     if (!k) return msg('keyMsg', 'Paste a key first.', 'err');
     await chrome.storage.local.set({ cgKey: k }); $('key').value = ''; keySet(true);
-    msg('keyMsg', 'Saved. Tilt now uses your key.', 'ok');
+    msg('keyMsg', 'Saved. Sophr now uses your key.', 'ok');
   };
-  $('clearKey').onclick = async () => { await chrome.storage.local.remove('cgKey'); keySet(false); msg('keyMsg', 'Removed. Tilt uses its own server again.', 'ok'); };
+  $('clearKey').onclick = async () => { await chrome.storage.local.remove('cgKey'); keySet(false); msg('keyMsg', 'Removed. Sophr uses its own server again.', 'ok'); };
   $('testKey').onclick = async () => {
     msg('keyMsg', 'Testing…');
     const own = !!(await chrome.storage.local.get('cgKey')).cgKey;
     const r = await chrome.runtime.sendMessage({ type: own ? 'TEST_KEY' : 'TEST_PROXY' });
-    r && r.ok ? msg('keyMsg', own ? 'Your key works.' : 'The Tilt server works.', 'ok') : msg('keyMsg', (r && r.error) || 'Failed.', 'err');
+    r && r.ok ? msg('keyMsg', own ? 'Your key works.' : 'The Sophr server works.', 'ok') : msg('keyMsg', (r && r.error) || 'Failed.', 'err');
   };
 })();

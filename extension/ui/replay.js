@@ -1,9 +1,9 @@
-/* Tilt replay: plays back 90 days of a wallet and shows where Tilt would have stepped in.
- * All numbers come from TiltCore.replay (the same logic as the research, verified 625/625 wallets).
+/* Sophr replay: plays back 90 days of a wallet and shows where Sophr would have stepped in.
+ * All numbers come from SophrCore.replay (the same logic as the research, verified 625/625 wallets).
  */
 (() => {
   'use strict';
-  const C = window.TiltCore, S = window.TILT_STATS, DEMO = window.TILT_DEMO || {};
+  const C = window.SophrCore, S = window.SOPHR_STATS, DEMO = window.TILT_DEMO || {};
   const $ = (id) => document.getElementById(id);
   const W = 800, H = 340, PAD = { l: 0, r: 0, t: 14, b: 22 };
   const DURATION = 24000; // ms for the full window at 1x
@@ -34,7 +34,7 @@
 
   async function loadOwn(addr) {
     const resp = await chrome.runtime.sendMessage({ type: 'REPLAY_FETCH', wallet: addr });
-    if (!resp || resp.error) throw new Error(resp ? resp.error : 'No response from Tilt');
+    if (!resp || resp.error) throw new Error(resp ? resp.error : 'No response from Sophr');
     const trades = C.normalizeTrades(resp.trades, resp.pnl);
     const exits = C.tokenExits(trades, resp.pnl);
     // show token symbols where the PnL endpoint has them
@@ -115,7 +115,7 @@
     st.shown = 0;
     $('feed').innerHTML = '<li class="none">None yet.</li>';
     $('alert').className = 'cell alertCell';
-    $('alert').innerHTML = `<div class="empty"><b>Press play</b><span>Tilt flags buys that add to a token already held, above 1.1× the first buy.</span></div>`;
+    $('alert').innerHTML = `<div class="empty"><b>Press play</b><span>Sophr flags buys that add to a token already held, above 1.1× the first buy.</span></div>`;
   }
 
   function gauge(rel) {
@@ -222,15 +222,15 @@
     for (const id of ['replay', 'mind', 'evidence']) $('v-' + id).hidden = id !== v;
     $('modeBox').classList.toggle('off', v !== 'replay');
     if (v === 'evidence') { setPlaying(false); requestAnimationFrame(() => requestAnimationFrame(growEvidence)); }
-    else if (v === 'mind') { setPlaying(false); renderMind(); if (window.TiltTabs) window.TiltTabs.refresh(); }
-    else if (window.TiltTabs) window.TiltTabs.refresh();
+    else if (v === 'mind') { setPlaying(false); renderMind(); if (window.SophrTabs) window.SophrTabs.refresh(); }
+    else if (window.SophrTabs) window.SophrTabs.refresh();
   }
 
   async function selectSource(src) {
     st.source = src; press('source', 'src', src); press('mindSrc', 'src', src); setPlaying(false);
     $('ownBox').hidden = src !== 'own';
     if (src === 'own') {
-      if (!inExtension) $('ownMsg').textContent = 'Available when Tilt runs as an extension with your Coingecko key.';
+      if (!inExtension) $('ownMsg').textContent = 'Available when Sophr runs as an extension with your Coingecko key.';
       return;
     }
     st.data = loadDemo(src); st.t = 0; compute();
@@ -278,24 +278,24 @@
   function growEvidence() {
     for (const i of document.querySelectorAll('#checks i')) i.style.transform = `scaleX(${i.dataset.s})`;
     for (const i of document.querySelectorAll('#dose i')) i.style.transform = `scaleY(${i.dataset.s})`;
-    if (window.TiltTabs) window.TiltTabs.refresh();
+    if (window.SophrTabs) window.SophrTabs.refresh();
   }
 
   // ---------- your game: the mental-game mirror (src/mind.js), shown, not blocked
-  const HAB = window.TILT_HABITS || { signals: {}, sets: {} };
+  const HAB = window.SOPHR_HABITS || { signals: {}, sets: {} };
   /** Your own history says this habit cost you: >= 5 closed buys, median return >= 10 points below your
    * other buys, and a net loss (the rule tested out of sample in research/src/personal_oos.js). */
   const costYou = (r) => r.outcomes >= 5 && r.medR <= r.restMedR - 0.10 && r.usd < 0;
   let guardModes = null;
 
   async function renderMind() {
-    if (!st.data || !window.TiltMind) return;
-    const ctl = inExtension && window.TiltGuards;
-    if (ctl && !guardModes) guardModes = await window.TiltGuards.load();
+    if (!st.data || !window.SophrMind) return;
+    const ctl = inExtension && window.SophrGuards;
+    if (ctl && !guardModes) guardModes = await window.SophrGuards.load();
     $('v-mind').classList.toggle('withCtl', !!ctl);
     $('mindYours').hidden = !ctl;
     const mine = st.source === 'own';
-    const mir = window.TiltMind.mirror(st.data.trades, st.res);
+    const mir = window.SophrMind.mirror(st.data.trades, st.res);
     $('mindWho').textContent = st.data.label.split(' · ')[0] === 'Anonymized holdout wallet' ? `Holdout wallet · ${st.source === 'win' ? 'median win' : 'median miss'}` : st.data.label;
     const a = mir.after;
     if (Number.isFinite(a.pace)) {
@@ -329,8 +329,8 @@
         }
       }
       if (ctl) {
-        const sig = window.TiltMind.SIGNALS.find((x) => x.id === r.id);
-        const c = window.TiltGuards.control(sig, mode, (m) => { guardModes[r.id] = m; li.classList.toggle('blocked', m === 'block'); });
+        const sig = window.SophrMind.SIGNALS.find((x) => x.id === r.id);
+        const c = window.SophrGuards.control(sig, mode, (m) => { guardModes[r.id] = m; li.classList.toggle('blocked', m === 'block'); });
         c.classList.add('mCtl'); li.appendChild(c);
       }
       $('mRows').appendChild(li);

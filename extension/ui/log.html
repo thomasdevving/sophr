@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tilt · Log</title>
-<link rel="stylesheet" href="tilt.css">
+<title>Sophr · Log</title>
+<link rel="stylesheet" href="sophr.css">
 <link rel="stylesheet" href="log.css">
 </head>
 <body>
 <header class="head">
-  <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Tilt</div>
-  <nav class="links"><a href="replay.html">Replay</a><a href="options.html">Settings</a><a href="https://github.com/thomasdevving/tilt/issues/new?template=feedback.md" target="_blank" rel="noopener">Feedback</a></nav>
+  <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr</div>
+  <nav class="links"><a href="replay.html">Replay</a><a href="options.html">Settings</a><a href="https://github.com/thomasdevving/sophr/issues/new?template=feedback.md" target="_blank" rel="noopener">Feedback</a></nav>
 </header>
 
 <main>
   <section class="intro">
-    <h1>Tilt log</h1>
-    <p class="muted" id="introTxt">Every time Tilt stepped in, what you chose, and what happened after.</p>
+    <h1>Sophr log</h1>
+    <p class="muted" id="introTxt">Every time Sophr stepped in, what you chose, and what happened after.</p>
   </section>
 
   <div class="filters" role="group" aria-label="Period">
@@ -33,7 +33,7 @@
   </div>
 
   <section class="tiles glass" aria-label="Totals" id="tiles">
-    <div class="tile"><span class="label">Tilt stepped in</span><b class="big num" id="tN">—</b><span class="sub faint" id="tNsub"></span></div>
+    <div class="tile"><span class="label">Sophr stepped in</span><b class="big num" id="tN">—</b><span class="sub faint" id="tNsub"></span></div>
     <div class="tile"><span class="label">You cancelled</span><b class="big num" id="tC">—</b><span class="sub" id="tCsub"></span></div>
     <div class="tile"><span class="label">You bought anyway</span><b class="big num" id="tP">—</b><span class="sub" id="tPsub"></span></div>
     <div class="tile"><span class="label">After a notice</span><b class="big num" id="tO">—</b><span class="sub" id="tOsub"></span></div>
@@ -41,14 +41,14 @@
   <p class="wrong faint" id="wrong" hidden></p>
 
   <section class="sec">
-    <div class="secHead"><h2 id="listTitle">Since you installed Tilt</h2><span class="faint small" id="since"></span></div>
+    <div class="secHead"><h2 id="listTitle">Since you installed Sophr</h2><span class="faint small" id="since"></span></div>
     <ol class="entries" id="entries"></ol>
     <nav class="pager" id="pager" aria-label="Log pages" hidden></nav>
     <p class="empty muted" id="empty" hidden>Nothing yet. Each card and notice lands here, and once a day has passed you see what the token did after you cancelled.</p>
   </section>
 
   <section class="sec">
-    <div class="secHead"><h2>Before Tilt</h2><span class="faint small">your closed buys from the 90 days before</span></div>
+    <div class="secHead"><h2>Before Sophr</h2><span class="faint small">your closed buys from the 90 days before</span></div>
     <div class="before" id="before"></div>
   </section>
 

@@ -1,4 +1,4 @@
-/* Tilt content script: bridges the page hook and the background worker, shows the Tilt card, and runs
+/* Sophr content script: bridges the page hook and the background worker, shows the Sophr card, and runs
  * the experimental click guard on axiom.trade (Axiom signs with an embedded wallet, so there is no
  * wallet popup to hook; the background watcher covers it after the fact).
  */
@@ -79,7 +79,7 @@
     window.postMessage({ [TAG]: 'result', id: d.id, allow }, '*');
   });
 
-  // ---------- the Tilt card
+  // ---------- the Sophr card
   const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100)) + '%';
   const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,7 +89,7 @@
     if (fontsAdded || !document.fonts || typeof FontFace === 'undefined') return;
     fontsAdded = true;
     try {
-      for (const [fam, file] of [['TiltChivo', 'chivo'], ['TiltUnbounded', 'unbounded']]) {
+      for (const [fam, file] of [['SophrChivo', 'chivo'], ['SophrUnbounded', 'unbounded']]) {
         const f = new FontFace(fam, `url(${chrome.runtime.getURL(`ui/fonts/${file}.woff2`)}) format("woff2")`, { weight: '100 900' });
         document.fonts.add(f); f.load().catch(() => {});
       }
@@ -123,8 +123,8 @@
     return '';
   }
 
-  const SANS = '"TiltChivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  const DISP = '"TiltUnbounded", "TiltChivo", -apple-system, sans-serif';
+  const SANS = '"SophrChivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const DISP = '"SophrUnbounded", "SophrChivo", -apple-system, sans-serif';
   const LOGO = '<svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>';
 
   const cardCss = (LV, LVS, TAG) => `
@@ -206,9 +206,9 @@
   @media (prefers-reduced-motion: reduce) { .t { animation: none; } }
 </style>
 <div class="t" role="status" aria-live="polite">
-  <div class="top">${LOGO}Tilt<span>Notice</span><button id="x" aria-label="Dismiss">×</button></div>
+  <div class="top">${LOGO}Sophr<span>Notice</span><button id="x" aria-label="Dismiss">×</button></div>
   <ul>${items.slice(0, 3).map((x) => `<li><b>${esc(x.label)}</b>${x.text || esc(context(x) || x.note || '')}${x.mine && x.mine.closed ? `<span class="mine">Your past buys like this: ${x.mine.lost}/${x.mine.closed} lost${x.mine.costYou ? ', it cost you ' + usd(x.mine.usd).replace('−', '') : ''}.</span>` : ''}</li>`).join('')}</ul>
-  <div class="foot">Your buy goes through. Turn notices off in Tilt settings.</div>
+  <div class="foot">Your buy goes through. Turn notices off in Sophr settings.</div>
 </div>`;
     document.documentElement.appendChild(host);
     const close = () => host.remove();
@@ -227,7 +227,7 @@
       root.innerHTML = `<style>${cardCss('#f0a93e', 'rgba(240,169,62,.14)', '#f0a93e')}</style>
 <div class="back" role="dialog" aria-modal="true" aria-labelledby="t" aria-describedby="d">
   <div class="card">
-    <div class="top">${LOGO}Tilt<span class="tag">Your rule</span></div>
+    <div class="top">${LOGO}Sophr<span class="tag">Your rule</span></div>
     <div class="body">
       <h1 id="t" class="h1big">${esc(x.label)}</h1>
       <p id="d">${esc(context(x) || x.note)}</p>
@@ -244,7 +244,7 @@
         <div class="btns"><button id="confirm" disabled>Confirm buy</button></div>
       </div>
     </div>
-    <p class="foot">You set Tilt to stop this. Change it in Tilt settings.</p>
+    <p class="foot">You set Sophr to stop this. Change it in Sophr settings.</p>
   </div>
 </div>`;
       document.documentElement.appendChild(host);
@@ -311,7 +311,7 @@
 <style>${cardCss(LV, LVS, red ? '#ff8a82' : LV)}</style>
 <div class="back" role="dialog" aria-modal="true" aria-labelledby="u t" aria-describedby="d">
   <div class="card">
-    <div class="top"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Tilt<span class="tag">${red ? 'Far above entry' : 'Chasing a winner'}</span></div>
+    <div class="top"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr<span class="tag">${red ? 'Far above entry' : 'Chasing a winner'}</span></div>
     <div class="body">
       <div class="big"><span class="num" id="u">${pct(v.rel - 1)}</span><span>vs your first buy</span></div>
       <h1 id="t">You already hold ${esc(v.symbol)}</h1>

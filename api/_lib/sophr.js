@@ -1,4 +1,4 @@
-/* Server side of Tilt for the Telegram bot: the same core, signals and research numbers as the extension
+/* Server side of Sophr for the Telegram bot: the same core, signals and research numbers as the extension
  * (extension/src/core.js, mind.js, ui/stats.js, ui/habits.js), with a Coingecko client that holds the key.
  * Files under api/_lib are not served as functions.
  */
@@ -6,7 +6,7 @@ const C = require('../../extension/src/core.js');
 const Mind = require('../../extension/src/mind.js');
 require('../../extension/ui/stats.js');
 require('../../extension/ui/habits.js');
-const S = globalThis.TILT_STATS, HB = globalThis.TILT_HABITS;
+const S = globalThis.SOPHR_STATS, HB = globalThis.SOPHR_HABITS;
 
 const BASE = 'https://pro-api.coingecko.com/api/v3';
 const DAY = 86400000, HISTORY_DAYS = 90;
@@ -77,7 +77,7 @@ async function prices(mints) {
   return out;
 }
 
-/** Everything Tilt knows about a wallet from its trades. */
+/** Everything Sophr knows about a wallet from its trades. */
 async function load(wallet) {
   const trades = C.normalizeTrades(await walletTrades(wallet), []);
   const rp = C.replay(trades, null, { eligibleOnly: false });

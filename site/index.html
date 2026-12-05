@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tilt · Stop chasing your own winners</title>
-<meta name="description" content="Tilt is a Chrome extension that checks every Solana buy before you sign, and stops you from adding to a token far above your first entry.">
+<title>Sophr · Stop chasing your own winners</title>
+<meta name="description" content="Sophr is a Chrome extension that checks every Solana buy before you sign, and stops you from adding to a token far above your first entry.">
 <meta name="theme-color" content="#040706">
 <link rel="icon" href="assets/icon-128.png">
 <link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,10 +25,10 @@
     <a href="#game">Your game</a>
     <a href="#install">Install</a>
   </nav>
-  <a class="brand" href="#top" aria-label="Tilt home"><svg class="logo"><use href="#logo"/></svg>Tilt</a>
+  <a class="brand" href="#top" aria-label="Sophr home"><svg class="logo"><use href="#logo"/></svg>Sophr</a>
   <div class="navR">
     <a class="navLink navReplay" href="app/ui/replay.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Open replay</a>
-    <a class="btn white" href="download/tilt-extension.zip" download>Download</a>
+    <a class="btn white" href="download/sophr-extension.zip" download>Download</a>
   </div>
 </header>
 
@@ -42,9 +42,9 @@
 
     <div class="heroText" id="heroText">
       <h1>Stop chasing<br>your own winners</h1>
-      <p class="lede">Tilt checks every Solana buy before you sign. Adding to a token far above your first entry? It stops you first.</p>
+      <p class="lede">Sophr checks every Solana buy before you sign. Adding to a token far above your first entry? It stops you first.</p>
       <div class="ctaRow">
-        <a class="cta" href="download/tilt-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
+        <a class="cta" href="download/sophr-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
         <a class="ghost" href="app/ui/replay.html">Try the replay</a>
       </div>
     </div>
@@ -72,18 +72,18 @@
 
       <div class="float f3 glass" data-depth="0.16">
         <div class="f3Head"><span class="fLabel" id="miniLabel">Holdout wallet · median win</span></div>
-        <div class="f3Fig"><span class="num" id="miniTilt"></span><span class="f3Sub">with Tilt</span><span class="f3Was"><span class="num" id="miniWas"></span> without</span></div>
+        <div class="f3Fig"><span class="num" id="miniTilt"></span><span class="f3Sub">with Sophr</span><span class="f3Was"><span class="num" id="miniWas"></span> without</span></div>
         <div class="miniChart"><svg id="mini" viewBox="0 0 260 90" preserveAspectRatio="none" aria-hidden="true"></svg><span class="miniDot" id="miniDot"></span></div>
       </div>
 
       <div class="float f4 glass" data-depth="0.26">
         <span class="bigPct num" id="beatHero"></span>
-        <span class="f4Sub">of <b id="nHero"></b> unseen wallets did better with Tilt</span>
+        <span class="f4Sub">of <b id="nHero"></b> unseen wallets did better with Sophr</span>
       </div>
 
-      <figure class="device" id="device" aria-label="Example Tilt warning, shown before your wallet asks to sign">
+      <figure class="device" id="device" aria-label="Example Sophr warning, shown before your wallet asks to sign">
         <div class="tc" id="tc">
-          <div class="tcTop"><svg class="logo"><use href="#logo"/></svg>Tilt<span class="tag red">Far above entry</span></div>
+          <div class="tcTop"><svg class="logo"><use href="#logo"/></svg>Sophr<span class="tag red">Far above entry</span></div>
           <div class="tcBody">
             <div class="tcBig"><span class="num">+140%</span><span>vs your first buy</span></div>
             <h2>You already hold BONKE</h2>
@@ -123,7 +123,7 @@
       <article class="step glass" data-reveal style="--d:0">
         <span class="stepN">01</span>
         <h3>You hit buy</h3>
-        <p>Tilt reads which token the transaction buys. It changes nothing.</p>
+        <p>Sophr reads which token the transaction buys. It changes nothing.</p>
         <div class="stepViz vizSwap"><span>SOL</span><svg><use href="#arrow"/></svg><span>BONKE</span></div>
       </article>
       <article class="step glass" data-reveal style="--d:1">
@@ -135,7 +135,7 @@
       <article class="step glass" data-reveal style="--d:2">
         <span class="stepN">03</span>
         <h3>You decide</h3>
-        <p>Cancel is the default. Buying anyway takes a reason, and Tilt keeps score.</p>
+        <p>Cancel is the default. Buying anyway takes a reason, and Sophr keeps score.</p>
         <div class="stepViz vizBtns"><span class="pill g">Cancel buy</span><span class="pill">Buy anyway</span></div>
       </article>
     </div>
@@ -145,14 +145,14 @@
   <section class="sec" id="replay">
     <div class="secHead" data-reveal>
       <span class="kicker">Replay</span>
-      <h2>Watch a real wallet trade, with and without Tilt</h2>
-      <p class="secSub">The replay plays a wallet's real trades back in order. Every buy Tilt would have caught lights up, and you see what blocking it changes.</p>
+      <h2>Watch a real wallet trade, with and without Sophr</h2>
+      <p class="secSub">The replay plays a wallet's real trades back in order. Every buy Sophr would have caught lights up, and you see what blocking it changes.</p>
     </div>
 
     <figure class="rpShow glass" data-reveal>
-      <div class="rpBar"><span class="rpDots" aria-hidden="true"><i></i><i></i><i></i></span><span class="rpUrl" id="rpUrl">Tilt · Replay</span></div>
+      <div class="rpBar"><span class="rpDots" aria-hidden="true"><i></i><i></i><i></i></span><span class="rpUrl" id="rpUrl">Sophr · Replay</span></div>
       <div class="rpStage">
-        <img class="on" data-shot="replay" src="assets/replay/replay.webp" width="1800" height="1139" alt="Replay tab: the equity curve of an anonymized holdout wallet, actual vs trade smaller vs with Tilt, with the caught buys listed on the right">
+        <img class="on" data-shot="replay" src="assets/replay/replay.webp" width="1800" height="1139" alt="Replay tab: the equity curve of an anonymized holdout wallet, actual vs trade smaller vs with Sophr, with the caught buys listed on the right">
         <img data-shot="game" src="assets/replay/game.webp" width="1800" height="1139" loading="lazy" alt="Your game tab: after a loss the wallet buys 5.2 times faster, and each habit has an off, notice or block setting">
         <img data-shot="evidence" src="assets/replay/evidence.webp" width="1800" height="1139" loading="lazy" alt="Evidence tab: holdout results, placebo checks and dose bands">
       </div>
@@ -161,8 +161,8 @@
 
     <div class="rpSteps" role="tablist" aria-label="Replay tabs">
       <button class="rpStep on" role="tab" aria-selected="true" data-shot="replay"><span class="rpN num">01</span><b>Play it back</b><span>Real trades in order. Each caught buy shows how far above your entry it was and what it returned.</span><i class="rpProg"></i></button>
-      <button class="rpStep" role="tab" aria-selected="false" data-shot="game"><span class="rpN num">02</span><b>See your game</b><span>How you trade after a loss and every habit Tilt knows. Per habit you choose: off, notice or block.</span><i class="rpProg"></i></button>
-      <button class="rpStep" role="tab" aria-selected="false" data-shot="evidence"><span class="rpN num">03</span><b>Check the evidence</b><span>The holdout figures, placebo checks and dose bands behind every number Tilt shows.</span><i class="rpProg"></i></button>
+      <button class="rpStep" role="tab" aria-selected="false" data-shot="game"><span class="rpN num">02</span><b>See your game</b><span>How you trade after a loss and every habit Sophr knows. Per habit you choose: off, notice or block.</span><i class="rpProg"></i></button>
+      <button class="rpStep" role="tab" aria-selected="false" data-shot="evidence"><span class="rpN num">03</span><b>Check the evidence</b><span>The holdout figures, placebo checks and dose bands behind every number Sophr shows.</span><i class="rpProg"></i></button>
     </div>
 
     <div class="rpCta" data-reveal>
@@ -181,7 +181,7 @@
 
     <div class="kpis">
       <div class="kpi glass" data-reveal style="--d:0"><span class="num v g" id="kBeat"></span><span class="k">beat “just trade smaller” on PnL and drawdown</span></div>
-      <div class="kpi glass" data-reveal style="--d:1"><span class="num v" id="kDD"></span><span class="k">median max drawdown, before → with Tilt</span></div>
+      <div class="kpi glass" data-reveal style="--d:1"><span class="num v" id="kDD"></span><span class="k">median max drawdown, before → with Sophr</span></div>
       <div class="kpi glass" data-reveal style="--d:2"><span class="num v" id="kDelta"></span><span class="k">return on deployed capital, <span id="kCI"></span></span></div>
     </div>
 
@@ -191,9 +191,9 @@
           <div><h3>Replay of a real wallet</h3><span class="faint" id="evLabel"></span></div>
           <div class="seg" id="evSrc"><button data-src="win" aria-pressed="true">Typical win</button><button data-src="miss" aria-pressed="false">Typical miss</button></div>
         </div>
-        <div class="legend"><span class="lg act">Actual</span><span class="lg uni">Trade smaller</span><span class="lg til">With Tilt</span></div>
-        <div class="bigChart"><svg id="evChart" viewBox="0 0 800 300" preserveAspectRatio="none" aria-label="Equity curves: actual, trade smaller, with Tilt"></svg><div class="axis" id="evAxis"></div></div>
-        <div class="evFoot"><span><b class="num" id="evAct"></b> actual</span><span><b class="num" id="evUni"></b> trade smaller</span><span><b class="num g" id="evTil"></b> with Tilt</span></div>
+        <div class="legend"><span class="lg act">Actual</span><span class="lg uni">Trade smaller</span><span class="lg til">With Sophr</span></div>
+        <div class="bigChart"><svg id="evChart" viewBox="0 0 800 300" preserveAspectRatio="none" aria-label="Equity curves: actual, trade smaller, with Sophr"></svg><div class="axis" id="evAxis"></div></div>
+        <div class="evFoot"><span><b class="num" id="evAct"></b> actual</span><span><b class="num" id="evUni"></b> trade smaller</span><span><b class="num g" id="evTil"></b> with Sophr</span></div>
       </article>
 
       <article class="panel glass" data-reveal style="--d:1">
@@ -230,7 +230,7 @@
       </article>
 
       <article class="panel glass" data-reveal style="--d:1">
-        <div class="panelHead"><div><h3>Block it, or just show it?</h3><span class="faint">Share of wallets better off if Tilt blocks those buys. Bar to clear: 60%.</span></div></div>
+        <div class="panelHead"><div><h3>Block it, or just show it?</h3><span class="faint">Share of wallets better off if Sophr blocks those buys. Bar to clear: 60%.</span></div></div>
         <ul class="gSig" id="gSig"></ul>
         <p class="faint small">Thick bar: holdout wallets. Thin bar: fresh wallets. Only chasing a winner clears 60% on both.</p>
       </article>
@@ -245,18 +245,18 @@
         <h2>Running in two minutes</h2>
         <ol>
           <li><span><b>Download</b> the zip and unzip it.</span></li>
-          <li><span>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the <code>tilt</code> folder.</span></li>
+          <li><span>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the <code>sophr</code> folder.</span></li>
           <li><span><b>Connect your wallet</b> on any Solana dApp. No API key needed.</span></li>
         </ol>
         <div class="ctaRow left">
-          <a class="cta" href="download/tilt-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
-          <a class="ghost" href="https://github.com/thomasdevving/tilt">Source on GitHub</a>
+          <a class="cta" href="download/sophr-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
+          <a class="ghost" href="https://github.com/thomasdevving/sophr">Source on GitHub</a>
         </div>
         <p class="faint small">Not in the Chrome Web Store yet. Your settings and log stay in your browser.</p>
       </div>
       <div class="installR" aria-hidden="true">
         <div class="pop glass">
-          <div class="popTop"><svg class="logo"><use href="#logo"/></svg>Tilt<span class="tag ok">Guarding</span></div>
+          <div class="popTop"><svg class="logo"><use href="#logo"/></svg>Sophr<span class="tag ok">Guarding</span></div>
           <div class="popRow"><span>Adding to a winner</span><span class="popBar"><i class="bad"></i></span><b class="num neg" id="popA"></b></div>
           <div class="popRow"><span>Other buys</span><span class="popBar"><i></i></span><b class="num" id="popB"></b></div>
           <div class="popList">
@@ -270,9 +270,9 @@
 </main>
 
 <footer class="foot">
-  <a class="brand" href="#top"><svg class="logo"><use href="#logo"/></svg>Tilt</a>
+  <a class="brand" href="#top"><svg class="logo"><use href="#logo"/></svg>Sophr</a>
   <span class="faint">Data: Coingecko on-chain API. Research figures from a frozen holdout. Not financial advice.</span>
-  <span class="footLinks"><a class="navLink" href="https://github.com/thomasdevving/tilt/issues/new?template=feedback.md">Feedback</a><a class="navLink" href="https://github.com/thomasdevving/tilt">GitHub</a></span>
+  <span class="footLinks"><a class="navLink" href="https://github.com/thomasdevving/sophr/issues/new?template=feedback.md">Feedback</a><a class="navLink" href="https://github.com/thomasdevving/sophr">GitHub</a></span>
 </footer>
 
 <script src="app/src/core.js"></script>

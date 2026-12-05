@@ -1,10 +1,10 @@
-/* Tilt page hook (runs in the page's MAIN world at document_start).
- * Wraps the signing methods of Solana wallets so Tilt can look at a transaction *before* the wallet
+/* Sophr page hook (runs in the page's MAIN world at document_start).
+ * Wraps the signing methods of Solana wallets so Sophr can look at a transaction *before* the wallet
  * asks for a signature. It never changes or signs anything: it either lets the original call through
- * or rejects it when the user presses "Cancel buy" on the Tilt card.
+ * or rejects it when the user presses "Cancel buy" on the Sophr card.
  * Covered: Wallet Standard wallets (Phantom, Solflare, Backpack, ... as used by Jupiter, Raydium and
  * most dApps) and the legacy window.solana / window.phantom.solana providers.
- * Fails open: if Tilt cannot decide within 8 s, or anything goes wrong, the original call proceeds.
+ * Fails open: if Sophr cannot decide within 8 s, or anything goes wrong, the original call proceeds.
  */
 (() => {
   'use strict';
@@ -65,7 +65,7 @@
     const keys = [...new Set(txs.flatMap(keysFromTx))];
     let allow = true;
     try { allow = await ask({ keys, wallet, url: location.href }); } catch (e) { allow = true; }
-    if (!allow) { const err = new Error('Tilt: buy cancelled by you'); err.code = 4001; throw err; }
+    if (!allow) { const err = new Error('Sophr: buy cancelled by you'); err.code = 4001; throw err; }
     return run();
   }
 

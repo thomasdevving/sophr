@@ -1,4 +1,4 @@
-/* Tilt design tokens + shared components (replay, popup, settings). Shared with the landing page
+/* Sophr design tokens + shared components (replay, popup, settings). Shared with the landing page
  * (site/). The in-page card in src/content.js mirrors these values inside its Shadow DOM. */
 @font-face { font-family: "Unbounded"; src: url("fonts/unbounded.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
 @font-face { font-family: "Chivo"; src: url("fonts/chivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -18,10 +18,10 @@
   --muted: #a1b2a9;
   --faint: #82948b;
 
-  --tilt: #3ee08f;            /* green: "with Tilt", primary signal */
-  --tilt-deep: #0f6b45;
-  --tilt-ink: #03140b;
-  --tilt-soft: rgba(62, 224, 143, .13);
+  --sophr: #3ee08f;            /* green: "with Sophr", primary signal */
+  --sophr-deep: #0f6b45;
+  --sophr-ink: #03140b;
+  --sophr-soft: rgba(62, 224, 143, .13);
   --uniform: #a9b5ff;         /* "just trade smaller" baseline */
   --actual: #8b9790;
   --amber: #f0a93e;
@@ -47,7 +47,7 @@ body { margin: 0; color: var(--text); font: 400 14px/1.5 var(--sans); -webkit-fo
     radial-gradient(40% 35% at 10% 70%, rgba(40, 180, 110, .08), transparent 70%),
     var(--bg);
   background-attachment: fixed; }
-::selection { background: var(--tilt); color: var(--tilt-ink); }
+::selection { background: var(--sophr); color: var(--sophr-ink); }
 button { font: inherit; color: inherit; }
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; letter-spacing: -0.01em; }
 .addr { font-family: var(--mono); letter-spacing: 0; }
@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; }
 
 /* brand */
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 600 15px/1 var(--display); letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
-.logo { width: 22px; height: auto; color: var(--tilt); flex: none; overflow: visible; }
+.logo { width: 22px; height: auto; color: var(--sophr); flex: none; overflow: visible; }
 
 /* glass */
 .glass { background: linear-gradient(180deg, var(--glass-hi), var(--glass)); border: 1px solid var(--edge); border-radius: var(--r); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 24px 60px -28px rgba(0, 0, 0, .7); }
@@ -66,8 +66,8 @@ button { font: inherit; color: inherit; }
 .tabs { position: relative; display: inline-flex; gap: 2px; padding: 4px; border-radius: var(--pill); background: var(--glass); border: 1px solid var(--edge); }
 .tabs button { position: relative; z-index: 1; border: 0; background: none; padding: 7px 14px; border-radius: var(--pill); color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: color .2s var(--ease); }
 .tabs button:hover { color: var(--text); }
-.tabs button[aria-pressed="true"] { color: var(--tilt-ink); }
-.tabs .ind, .seg .ind { position: absolute; top: 4px; bottom: 4px; left: 0; width: 1px; border-radius: var(--pill); background: var(--tilt); transform-origin: left center; transform: scaleX(0); transition: transform .34s var(--ease); pointer-events: none; }
+.tabs button[aria-pressed="true"] { color: var(--sophr-ink); }
+.tabs .ind, .seg .ind { position: absolute; top: 4px; bottom: 4px; left: 0; width: 1px; border-radius: var(--pill); background: var(--sophr); transform-origin: left center; transform: scaleX(0); transition: transform .34s var(--ease); pointer-events: none; }
 .seg { position: relative; display: inline-flex; padding: 3px; border-radius: var(--pill); background: var(--glass); border: 1px solid var(--edge); }
 .seg button { position: relative; z-index: 1; border: 0; background: none; padding: 4px 11px; border-radius: var(--pill); color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; transition: color .2s var(--ease); }
 .seg button[aria-pressed="true"] { color: var(--text); }
@@ -79,7 +79,7 @@ button { font: inherit; color: inherit; }
 .btn:active { transform: scale(.98); }
 .btn.primary { background: #f4f7f4; border-color: #f4f7f4; color: #06100b; }
 .btn.primary:hover { background: #fff; }
-.btn.green { background: var(--tilt); border-color: var(--tilt); color: var(--tilt-ink); }
+.btn.green { background: var(--sophr); border-color: var(--sophr); color: var(--sophr-ink); }
 .btn.green:hover { background: #5fe8a3; border-color: #5fe8a3; }
 .btn:disabled { opacity: .45; cursor: default; transform: none; }
 
@@ -88,19 +88,19 @@ button { font: inherit; color: inherit; }
 .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .tag.amber, .tag.off { color: var(--amber); background: var(--amber-soft); }
 .tag.red { color: #ff8a82; background: var(--red-soft); }
-.tag.ok { color: var(--tilt); background: var(--tilt-soft); }
+.tag.ok { color: var(--sophr); background: var(--sophr-soft); }
 
 /* inputs */
-input[type=text], input[type=password] { width: 100%; background: rgba(0,0,0,.35); border: 1px solid var(--edge-hi); color: var(--text); border-radius: var(--pill); padding: 10px 16px; font: 13px var(--mono); outline: none; caret-color: var(--tilt); transition: border-color .15s; }
+input[type=text], input[type=password] { width: 100%; background: rgba(0,0,0,.35); border: 1px solid var(--edge-hi); color: var(--text); border-radius: var(--pill); padding: 10px 16px; font: 13px var(--mono); outline: none; caret-color: var(--sophr); transition: border-color .15s; }
 input::placeholder { color: var(--faint); font-family: var(--sans); }
-input:focus { border-color: var(--tilt); }
-:focus-visible { outline: 2px solid var(--tilt); outline-offset: 2px; }
+input:focus { border-color: var(--sophr); }
+:focus-visible { outline: 2px solid var(--sophr); outline-offset: 2px; }
 
 /* switch (checkbox styled as a switch; keeps native semantics) */
 .switch { appearance: none; -webkit-appearance: none; width: 38px; height: 22px; border-radius: var(--pill); background: var(--raise); border: 1px solid var(--edge-hi); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .2s var(--ease), border-color .2s; }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .24s var(--ease), background .2s; }
-.switch:checked { background: var(--tilt); border-color: var(--tilt); }
-.switch:checked::after { transform: translateX(16px); background: var(--tilt-ink); }
+.switch:checked { background: var(--sophr); border-color: var(--sophr); }
+.switch:checked::after { transform: translateX(16px); background: var(--sophr-ink); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--raise); border-radius: 10px; border: 3px solid var(--bg); }
@@ -112,7 +112,7 @@ input:focus { border-color: var(--tilt); }
 .mode { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--pill); background: var(--glass); border: 1px solid var(--edge); flex: none; }
 .mode button { border: 0; background: none; padding: 5px 11px; border-radius: var(--pill); color: var(--muted); font: 500 12px/1 var(--sans); cursor: pointer; transition: color .2s var(--ease), background .2s var(--ease); }
 .mode button:hover { color: var(--text); }
-.mode button:focus-visible { outline: 2px solid var(--tilt); outline-offset: 1px; }
+.mode button:focus-visible { outline: 2px solid var(--sophr); outline-offset: 1px; }
 .mode button[aria-checked="true"] { background: var(--raise); color: var(--text); }
 .mode button[data-mode="notify"][aria-checked="true"] { background: var(--amber-soft); color: var(--amber); }
 .mode button[data-mode="block"][aria-checked="true"] { background: var(--red-soft); color: #ff8a82; }

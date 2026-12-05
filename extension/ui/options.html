@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tilt · Settings</title><link rel="stylesheet" href="tilt.css"><link rel="stylesheet" href="options.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sophr · Settings</title><link rel="stylesheet" href="sophr.css"><link rel="stylesheet" href="options.css"></head>
 <body>
   <header class="head">
-    <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Tilt</div>
+    <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr</div>
     <span class="faint">Settings</span>
   </header>
 
@@ -16,7 +16,7 @@
     </section>
 
     <section class="sec">
-      <div class="secHead"><h2>What Tilt does</h2><button class="linkBtn" id="resetGuards">Reset to defaults</button></div>
+      <div class="secHead"><h2>What Sophr does</h2><button class="linkBtn" id="resetGuards">Reset to defaults</button></div>
       <p class="muted">Every warning is your call. <b>Block</b> shows a card before you sign, <b>Notice</b> shows a note and lets the buy through, <b>Off</b> does nothing.</p>
       <ol class="guards" id="guards"></ol>
       <p class="msg" id="guardMsg" role="status"></p>
@@ -31,12 +31,12 @@
 
     <section class="sec">
       <div class="secHead"><h2>Own Coingecko key</h2><span class="tag ok" id="keyState">Not needed</span></div>
-      <p class="muted">Optional. Tilt works out of the box through the Tilt server. With your own key (Analyst plan or higher) Tilt talks to Coingecko directly. It stays in this browser.</p>
+      <p class="muted">Optional. Sophr works out of the box through the Sophr server. With your own key (Analyst plan or higher) Sophr talks to Coingecko directly. It stays in this browser.</p>
       <div class="row"><input type="password" id="key" autocomplete="off" placeholder="CG-…" aria-label="Coingecko API key"><button class="btn primary" id="saveKey">Save</button><button class="btn" id="testKey">Test</button><button class="btn" id="clearKey" hidden>Remove</button></div>
       <p class="msg" id="keyMsg" role="status"></p>
     </section>
   </div>
-  <p class="faint note">Read-only: Tilt never signs and never holds keys.</p>
+  <p class="faint note">Read-only: Sophr never signs and never holds keys.</p>
   <script src="../src/mind.js"></script>
   <script src="habits.js"></script>
   <script src="guards.js"></script>

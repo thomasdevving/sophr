@@ -4,21 +4,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tilt · Replay</title>
-<link rel="stylesheet" href="../ui/tilt.css">
+<title>Sophr · Replay</title>
+<link rel="stylesheet" href="../ui/sophr.css">
 <link rel="stylesheet" href="../ui/replay.css">
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Tilt</div>
+  <div class="brand"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr</div>
   <nav class="tabs" role="group" aria-label="View" id="view">
     <button data-view="replay" aria-pressed="true">Replay</button>
     <button data-view="mind" aria-pressed="false">Your game</button>
     <button data-view="evidence" aria-pressed="false">Evidence</button>
   </nav>
   <div class="barEnd" id="modeBox">
-    <span class="label">Tilt</span>
-    <div class="seg" role="group" aria-label="What Tilt does" id="mode">
+    <span class="label">Sophr</span>
+    <div class="seg" role="group" aria-label="What Sophr does" id="mode">
       <button data-mode="block" aria-pressed="true">blocks</button>
       <button data-mode="half" aria-pressed="false">halves</button>
     </div>
@@ -39,7 +39,7 @@
         <ul class="legend" aria-label="Legend">
           <li><i class="sw actual"></i>Actual</li>
           <li><i class="sw uniform"></i>Trade smaller</li>
-          <li><i class="sw tilt"></i>With Tilt</li>
+          <li><i class="sw tilt"></i>With Sophr</li>
         </ul>
       </div>
 
@@ -49,14 +49,14 @@
       </div>
 
       <div class="figs">
-        <div class="fig lead"><span class="label">Tilt PnL</span><span class="num v" id="hTilt">—</span></div>
+        <div class="fig lead"><span class="label">Sophr PnL</span><span class="num v" id="hTilt">—</span></div>
         <div class="fig"><span class="label">vs trade smaller</span><span class="num v" id="hVsU">—</span></div>
         <div class="fig"><span class="label">Buys caught</span><span class="num v" id="cCaught">0</span></div>
         <p class="meta faint" id="subtitle"></p>
       </div>
 
       <div class="chartWrap">
-        <svg id="chart" viewBox="0 0 800 320" preserveAspectRatio="none" role="img" aria-label="Realized PnL over time: actual, trade smaller, and with Tilt"></svg>
+        <svg id="chart" viewBox="0 0 800 320" preserveAspectRatio="none" role="img" aria-label="Realized PnL over time: actual, trade smaller, and with Sophr"></svg>
         <div class="bubble num" id="bubble" aria-hidden="true"></div>
         <i class="dotHead" id="dotHead" aria-hidden="true"></i>
         <div class="axis" id="axis" aria-hidden="true"></div>
@@ -85,12 +85,12 @@
     <section class="cell outCell" aria-label="Result at the playhead">
       <div class="out"><span class="label"><i class="sw actual"></i>Actual</span><span class="num v" id="rActual">—</span><div class="dd"><i id="bActual"></i></div><span class="ddTxt faint num" id="rActualDD"></span></div>
       <div class="out"><span class="label"><i class="sw uniform"></i>Trade smaller</span><span class="num v" id="rUniform">—</span><div class="dd"><i class="u" id="bUniform"></i></div><span class="ddTxt faint num" id="rUniformDD"></span></div>
-      <div class="out"><span class="label"><i class="sw tilt"></i>With Tilt</span><span class="num v tiltNum" id="rTilt">—</span><div class="dd"><i class="t" id="bTilt"></i></div><span class="ddTxt faint num" id="rTiltDD"></span></div>
+      <div class="out"><span class="label"><i class="sw tilt"></i>With Sophr</span><span class="num v tiltNum" id="rTilt">—</span><div class="dd"><i class="t" id="bTilt"></i></div><span class="ddTxt faint num" id="rTiltDD"></span></div>
     </section>
 
     <section class="cell boardCell">
       <div class="cellHead"><span class="label" id="boardN">Holdout</span><button class="linkBtn" data-goto="evidence">Evidence →</button></div>
-      <div class="boardFig"><span class="num v" id="beatPct">—</span><span class="muted">better off with Tilt</span></div>
+      <div class="boardFig"><span class="num v" id="beatPct">—</span><span class="muted">better off with Sophr</span></div>
       <div class="split" aria-hidden="true"><i id="beatBar"></i><span class="half"></span></div>
     </section>
   </div>
@@ -120,9 +120,9 @@
     </section>
 
     <section class="cell mindList">
-      <div class="mHead"><span>Signal</span><span>Your buys</span><span>Your return</span><span>Blocking helped</span><span class="mCtlHead">Tilt does</span></div>
+      <div class="mHead"><span>Signal</span><span>Your buys</span><span>Your return</span><span>Blocking helped</span><span class="mCtlHead">Sophr does</span></div>
       <ol id="mRows"></ol>
-      <p class="faint small mFoot">Your return: median of these buys vs your other buys. Blocking helped: share of holdout wallets better off if Tilt had blocked them (bar: 60%).</p>
+      <p class="faint small mFoot">Your return: median of these buys vs your other buys. Blocking helped: share of holdout wallets better off if Sophr had blocked them (bar: 60%).</p>
     </section>
   </div>
 </main>

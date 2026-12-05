@@ -1,4 +1,4 @@
-/* Tilt core: pure logic shared by the replay page, the background worker and the Node tests.
+/* Sophr core: pure logic shared by the replay page, the background worker and the Node tests.
  * Mirrors src/build_buys.py from the research so the extension computes the same thing the
  * holdout validated: a "pyramid" buy is an add-on to a token you still hold, at a price more than
  * 1.1x the first buy of the current holding episode.
@@ -70,7 +70,7 @@
 
   /**
    * Replay a wallet. Returns every buy with its point-in-time flags, lot-level outcomes (pro-rata exits,
-   * leftovers marked at pNow), and realized equity paths for actual / Tilt / same-capital uniform.
+   * leftovers marked at pNow), and realized equity paths for actual / Sophr / same-capital uniform.
    * opts.mode: 'block' (scale 0) or 'half' (scale 0.5). opts.eligibleOnly: score only tokens whose
    * whole buy history is in the data (as in the research); default true when exits are given.
    */
@@ -83,7 +83,7 @@
     const hold = new Map(), peak = new Map(), firstPx = new Map(), known = new Set(), dirty = new Set();
     const lotsByTok = new Map();
     const buys = [];
-    const events = []; // {ts, a, b}: realized PnL deltas for actual (a) and Tilt (b)
+    const events = []; // {ts, a, b}: realized PnL deltas for actual (a) and Sophr (b)
     const g = (m, k) => m.get(k) || 0;
 
     for (const t of trades) {
@@ -216,5 +216,5 @@
 
   const api = { heldMints, SOL, PYRAMID, RED_REL, RED_VOL, RED_FALLBACK, levelOf, normalizeTrades, tokenExits, replay, personalRecord, checkBuy, median, maxDD };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.TiltCore = api;
+  root.SophrCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,8 +1,8 @@
-/* Tilt landing page. Every figure comes from the extension's own files:
+/* Sophr landing page. Every figure comes from the extension's own files:
  * app/ui/stats.js (holdout results) and app/ui/demo-data.js replayed through app/src/core.js. */
 (() => {
   'use strict';
-  const C = window.TiltCore, S = window.TILT_STATS, DEMO = window.TILT_DEMO;
+  const C = window.SophrCore, S = window.SOPHR_STATS, DEMO = window.TILT_DEMO;
   const $ = (id) => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,7 +52,7 @@
   (function replayShow() {
     const steps = [...document.querySelectorAll('.rpStep')], shots = [...document.querySelectorAll('.rpStage img')];
     if (!steps.length) return;
-    const names = { replay: 'Tilt · Replay', game: 'Tilt · Your game', evidence: 'Tilt · Evidence' };
+    const names = { replay: 'Sophr · Replay', game: 'Sophr · Your game', evidence: 'Sophr · Evidence' };
     let i = 0, timer = null, visible = false, held = false;
     const DUR = 6500;
     const show = (k) => {
@@ -77,7 +77,7 @@
 
   // ---------- your game
   (function game() {
-    const HB = window.TILT_HABITS, M = window.TiltMind;
+    const HB = window.SOPHR_HABITS, M = window.SophrMind;
     if (!HB || !M) return;
     const h = HB.sets.holdout, f = HB.sets.fresh;
     set('gHold', pct(h.afterLossFaster, false)); set('gHoldN', String(h.afterLossWallets));
@@ -167,7 +167,7 @@
   reason.oninput = () => { confirm.disabled = reason.value.trim().length < 3; };
   const finish = (title, sub) => { btns.hidden = true; why.classList.remove('on'); done.hidden = false; done.querySelector('b').textContent = title; done.querySelector('span').textContent = sub; };
   $('tcCancel').onclick = () => finish('Buy cancelled', 'Nothing was signed. Your wallet never opened.');
-  confirm.onclick = () => finish('Logged, wallet opens', 'Your reason is saved. Tilt scores it when the lot closes.');
+  confirm.onclick = () => finish('Logged, wallet opens', 'Your reason is saved. Sophr scores it when the lot closes.');
   $('tcReset').onclick = () => { done.hidden = true; btns.hidden = false; $('tcAnyway').disabled = false; reason.value = ''; confirm.disabled = true; };
 
   // ---------- blur-in on scroll

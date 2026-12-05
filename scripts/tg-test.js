@@ -1,6 +1,6 @@
 // Local end-to-end test of the Telegram bot: runs api/tg.js and api/tg-watch.js with Telegram and the store faked
 // in memory, and real Coingecko data (key from .env in the working folder). Prints the bot's replies with
-// addresses removed. usage (cwd = the research folder with .env): node <tilt>/scripts/tg-test.js <wallet-file.json>
+// addresses removed. usage (cwd = the research folder with .env): node <sophr>/scripts/tg-test.js <wallet-file.json>
 const fs = require('fs'), path = require('path');
 const key = (fs.readFileSync('.env', 'utf8').match(/COINGECKO_API_KEY=(.*)/) || [])[1].trim();
 Object.assign(process.env, { COINGECKO_API_KEY: key, TELEGRAM_BOT_TOKEN: 'test', TELEGRAM_WEBHOOK_SECRET: 's3cret', CRON_SECRET: 'cron', KV_REST_API_URL: 'https://kv.test', KV_REST_API_TOKEN: 't' });
@@ -42,10 +42,10 @@ const say = async (text) => {
   await say('/check');
   // a token the wallet holds (chase check), and the same token as a Dexscreener link to its pool
   const j = JSON.parse(fs.readFileSync(process.argv[2]));
-  const trades = C.normalizeTrades((await require(path.join(root, 'api/_lib/tilt.js')).walletTrades(wallet)), []);
+  const trades = C.normalizeTrades((await require(path.join(root, 'api/_lib/sophr.js')).walletTrades(wallet)), []);
   const held = [...C.heldMints(trades)];
   await say(held[held.length - 1]);
-  const pools = await require(path.join(root, 'api/_lib/tilt.js')).cg(`/onchain/networks/solana/tokens/${held[0]}/pools`, { page: 1 });
+  const pools = await require(path.join(root, 'api/_lib/sophr.js')).cg(`/onchain/networks/solana/tokens/${held[0]}/pools`, { page: 1 });
   const pool = pools && pools.data[0] && pools.data[0].attributes.address;
   if (pool) await say(`https://dexscreener.com/solana/${pool}`);
   await say('So11111111111111111111111111111111111111112');
@@ -53,5 +53,5 @@ const say = async (text) => {
   const r = await run(watch, { method: 'GET', headers: { authorization: 'Bearer cron' } });
   console.log('\nwatch run:', r.body);
   await say('/forget');
-  console.log('store after forget:', redis.size, 'watchers:', (sets.get('tilt:tg:watchers') || new Set()).size, '| trades in file', j.trades.length > 0);
+  console.log('store after forget:', redis.size, 'watchers:', (sets.get('sophr:tg:watchers') || new Set()).size, '| trades in file', j.trades.length > 0);
 })();

@@ -10,13 +10,13 @@ async function cmd(...args) {
   if (!r.ok) throw new Error(`store ${r.status}`);
   return (await r.json()).result;
 }
-const key = (chat) => `tilt:tg:${chat}`;
+const key = (chat) => `sophr:tg:${chat}`;
 async function getChat(chat) { const v = await cmd('GET', key(chat)); return v ? JSON.parse(v) : null; }
 async function setChat(chat, data) {
   await cmd('SET', key(chat), JSON.stringify(data));
-  await cmd(data.watch ? 'SADD' : 'SREM', 'tilt:tg:watchers', String(chat));
+  await cmd(data.watch ? 'SADD' : 'SREM', 'sophr:tg:watchers', String(chat));
 }
-async function forget(chat) { await cmd('DEL', key(chat)); await cmd('SREM', 'tilt:tg:watchers', String(chat)); }
-async function watchers() { return (await cmd('SMEMBERS', 'tilt:tg:watchers')) || []; }
+async function forget(chat) { await cmd('DEL', key(chat)); await cmd('SREM', 'sophr:tg:watchers', String(chat)); }
+async function watchers() { return (await cmd('SMEMBERS', 'sophr:tg:watchers')) || []; }
 
 module.exports = { enabled, getChat, setChat, forget, watchers };

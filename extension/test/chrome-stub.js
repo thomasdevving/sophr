@@ -1,6 +1,6 @@
 // Minimal stand-in for chrome.runtime / chrome.storage so the content script can run in a plain page.
 (() => {
-  const C = window.TiltCore, S = window.TILT_STATS, M = window.TiltMind, HB = window.TILT_HABITS;
+  const C = window.SophrCore, S = window.SOPHR_STATS, M = window.SophrMind, HB = window.SOPHR_HABITS;
   const demo = window.TILT_DEMO[new URLSearchParams(location.search).get('w') || 'win'];   // ?w=win|miss
   const trades = demo.trades;
   const held = [...C.heldMints(trades)];

@@ -1,10 +1,10 @@
-/* Tilt background worker: wallet history cache, pre-sign checks, the trade watcher (for platforms
- * with embedded wallets such as Axiom), override log and replay fetches. Read-only: Tilt never signs and
- * never holds keys. Market data comes from Coingecko, through the Tilt proxy or the user's own key.
+/* Sophr background worker: wallet history cache, pre-sign checks, the trade watcher (for platforms
+ * with embedded wallets such as Axiom), override log and replay fetches. Read-only: Sophr never signs and
+ * never holds keys. Market data comes from Coingecko, through the Sophr proxy or the user's own key.
  * Every warning is the user's choice: per signal off, notice or block (`guards`, see src/mind.js).
  */
 importScripts('src/core.js', 'src/mind.js', 'src/cg.js', 'src/log.js', 'ui/stats.js', 'ui/habits.js');
-const C = self.TiltCore, CG = self.TiltCG, S = self.TILT_STATS, Mind = self.TiltMind, HB = self.TILT_HABITS, L = self.TiltLog;
+const C = self.SophrCore, CG = self.SophrCG, S = self.SOPHR_STATS, Mind = self.SophrMind, HB = self.SOPHR_HABITS, L = self.SophrLog;
 const NOTICE_GAP = 30 * 60000;   // the same notice at most once per 30 minutes
 const DAY = 86400000, HISTORY_DAYS = 90, FRESH_MS = 20000;
 const mem = { hist: new Map(), histP: new Map(), symbols: new Map(), market: new Map(), pools: new Map(), warm: new Map() };
@@ -130,7 +130,7 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
   return { flagged: true, verdict: best, signals, logId: await logShown(best, signals, buying, trades) };
 }
 
-// ---------- the Tilt log (chrome.storage `log`, newest first, at most 300 entries; see src/log.js)
+// ---------- the Sophr log (chrome.storage `log`, newest first, at most 300 entries; see src/log.js)
 const LOG_MAX = 300;
 async function addLog(e) {
   const log = await store.get('log', []);
@@ -150,7 +150,7 @@ async function logShown(best, signals, buying, trades) {
     usual: L.usualSize(trades), decision: card ? null : 'notice' });
 }
 
-/** The log page: every entry with its outcome, totals, and your chasing before Tilt. Candles are fetched at most
+/** The log page: every entry with its outcome, totals, and your chasing before Sophr. Candles are fetched at most
  * 12 per visit and cached once 25 h have passed, so opening the page stays cheap. */
 async function buildLog() {
   const wallet = await store.get('wallet', null);
@@ -256,7 +256,7 @@ async function watch() {
     const pop = S.dose[l.rel > 2 ? 2 : l.rel > 1.5 ? 1 : 0];
     chrome.notifications.create('tilt-' + l.ts + '-' + l.token, {
       type: 'basic', iconUrl: 'icons/128.png', priority: 2,
-      title: l.level === 'red' ? 'Tilt: red flag, you are chasing a winner' : 'Tilt: you just added to a winner',
+      title: l.level === 'red' ? 'Sophr: red flag, you are chasing a winner' : 'Sophr: you just added to a winner',
       message: `$${l.usd.toFixed(2)} into ${sym} at ${Math.round((l.rel - 1) * 100)}% above your first buy. Add-ons ${pop.label} above entry lost a median ${Math.round(-pop.r * 100)}% in our holdout.`,
     });
     await addLog({ id: 'w' + l.ts.toString(36) + l.token.slice(0, 4), ts: l.ts, kind: 'after', mint: l.token, symbol: sym, rel: l.rel, buyTs: l.ts,
@@ -277,8 +277,8 @@ async function watch() {
     await addLog({ id: 'w' + f.ts.toString(36) + f.id, ts: f.ts, kind: 'after', mint: f.token, symbol: sym, buyTs: f.ts, items: [{ id: f.id, mode: 'notify' }], decision: 'landed' });
     chrome.notifications.create('tilt-' + f.id + '-' + f.ts, {
       type: 'basic', iconUrl: 'icons/128.png', priority: 1,
-      title: 'Tilt: ' + f.label.toLowerCase(),
-      message: `$${f.usd.toFixed(2)} into ${sym}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${f.note}.${mineLine(prof[f.id])} Change this in Tilt settings.`,
+      title: 'Sophr: ' + f.label.toLowerCase(),
+      message: `$${f.usd.toFixed(2)} into ${sym}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${f.note}.${mineLine(prof[f.id])} Change this in Sophr settings.`,
     });
   }
   if (rp.buys.length) await store.set('watchSince', Math.max(since, rp.buys[rp.buys.length - 1].ts));

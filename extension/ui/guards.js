@@ -2,7 +2,7 @@
  * or block, stored in chrome.storage.local `guards` (defaults and allowed modes come from src/mind.js). */
 (function (root) {
   'use strict';
-  const M = root.TiltMind;
+  const M = root.SophrMind;
   const LABEL = { off: 'Off', notify: 'Notice', block: 'Block' };
   const hasStore = () => typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
@@ -23,7 +23,7 @@
     const el = document.createElement('div');
     el.className = 'mode';
     el.setAttribute('role', 'radiogroup');
-    el.setAttribute('aria-label', `${sig.label}: what Tilt does`);
+    el.setAttribute('aria-label', `${sig.label}: what Sophr does`);
     const set = (m) => { el.dataset.value = m; for (const b of el.children) { const on = b.dataset.mode === m; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } };
     for (const m of M.modesOf(sig)) {
       const b = document.createElement('button');
@@ -40,5 +40,5 @@
     return el;
   }
 
-  root.TiltGuards = { load, save, reset, control, LABEL, hasStore };
+  root.SophrGuards = { load, save, reset, control, LABEL, hasStore };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

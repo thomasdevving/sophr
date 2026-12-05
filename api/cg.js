@@ -1,6 +1,6 @@
-/* Tilt proxy for the Coingecko Pro on-chain API.
+/* Sophr proxy for the Coingecko Pro on-chain API.
  * The key lives only in the Vercel environment (COINGECKO_API_KEY); the extension never sees it.
- * Only the read-only endpoints Tilt uses are forwarded, with a fixed set of query parameters.
+ * Only the read-only endpoints Sophr uses are forwarded, with a fixed set of query parameters.
  * Requests are rate-limited per IP (best effort, per instance). Nothing about the request is logged.
  */
 const UPSTREAM = 'https://pro-api.coingecko.com/api/v3/';

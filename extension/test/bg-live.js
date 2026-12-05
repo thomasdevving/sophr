@@ -23,7 +23,7 @@ const call = (msg) => new Promise((res) => listener(msg, {}, res));
   let t = Date.now();
   const h = await (async () => { const r = await call({ type: 'STATE' }); return r; })();
   console.log('STATE ok:', h.hasKey, 'wallet set:', !!h.wallet, `${Date.now() - t}ms`);
-  const C = ctx.TiltCore;
+  const C = ctx.SophrCore;
   await call({ type: 'CHECK', wallet, candidates: [], keys: [] });          // fills the history cache
   const hist = JSON.parse(JSON.stringify(storage['hist:' + wallet] || { trades: [] }));
   t = Date.now();

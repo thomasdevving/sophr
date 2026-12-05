@@ -1,8 +1,8 @@
-/* Tilt log: every time Tilt stepped in, what you chose, and what happened after.
+/* Sophr log: every time Sophr stepped in, what you chose, and what happened after.
  * Pure functions, shared by the background worker and the tests.
  * - You cancelled: what the token did after (1 h, 24 h, now), priced at your usual buy size, since the size of a
  *   buy you never signed is unknown.
- * - You bought anyway, or Tilt only showed a notice: the result of the buy you made (closed part + open part
+ * - You bought anyway, or Sophr only showed a notice: the result of the buy you made (closed part + open part
  *   at the current price).
  */
 (function (root) {
@@ -79,7 +79,7 @@
     return s;
   }
 
-  /** Before Tilt: your closed add-ons above 1.1x from before `since`, worst first. */
+  /** Before Sophr: your closed add-ons above 1.1x from before `since`, worst first. */
   function before(rp, since, k = 5) {
     if (!rp) return [];
     return rp.buys.filter((l) => l.flagged && l.exitTs !== null && l.exitTs < since && Number.isFinite(l.pnl))
@@ -89,5 +89,5 @@
 
   const api = { usualSize, matchBuy, buyResult, closeAt, counterfactual, summarize, before, HOUR, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.TiltLog = api;
+  root.SophrLog = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

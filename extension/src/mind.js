@@ -1,7 +1,7 @@
-/* Tilt mind: the mental game you can see in a wallet's own trades, measured against that wallet's
+/* Sophr mind: the mental game you can see in a wallet's own trades, measured against that wallet's
  * own normal (its usual buy size, its usual pace), using only what happened before each buy.
  *
- * By default Tilt stops only `chase` (adding to a winner) and gives a light notice for the rest: on the
+ * By default Sophr stops only `chase` (adding to a winner) and gives a light notice for the rest: on the
  * research wallets, blocking any other signal did not beat simply trading smaller (see ui/habits.js).
  * Every signal is the user's choice though: off, notice or block (GUARD_DEFAULTS, chrome.storage `guards`).
  * Definitions match the research script src/mental.js (frozen before the holdout run).
@@ -74,7 +74,7 @@
   }
 
   const M = (f) => (l) => !!l.m && f(l.m, l);
-  /** What Tilt recognises. `blocked` marks the one habit Tilt stops; the rest are shown, not blocked. */
+  /** What Sophr recognises. `blocked` marks the one habit Sophr stops; the rest are shown, not blocked. */
   const SIGNALS = [
     { id: 'chase', group: 'greed', blocked: true, label: 'Adding to a winner', note: 'More of a token you hold, above 1.1× your first buy', test: (l) => !!l.flagged },
     { id: 'revengeSize', group: 'loss', label: 'Sizing up after a loss', note: '1.5× your usual buy, within 30 min of a real loss', test: M((m) => m.sinceLoss <= 30 * MIN && m.lossRel >= 0.5 && m.sizeX >= 1.5) },
@@ -180,5 +180,5 @@
 
   const api = { wilson, median, annotate, SIGNALS, MIN_N, mirror, GUARD_DEFAULTS, modesOf, guards, pending, landed, profile };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.TiltMind = api;
+  root.SophrMind = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

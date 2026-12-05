@@ -1,4 +1,4 @@
-/* Tilt Telegram bot webhook. Telegram posts each message here with the secret set at setWebhook
+/* Sophr Telegram bot webhook. Telegram posts each message here with the secret set at setWebhook
  * (TELEGRAM_WEBHOOK_SECRET); anything else is refused. Read-only: the bot never trades or sees keys.
  * Setup (once, by the owner): GET /api/tg?setup=<TELEGRAM_WEBHOOK_SECRET> registers this URL with Telegram. */
 const bot = require('./_lib/bot.js');
@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
     await tg.call('setMyCommands', { commands: [
       { command: 'wallet', description: 'Set your wallet' }, { command: 'check', description: 'Your habits from the last 90 days' },
       { command: 'watch', description: 'Alerts after buys that look like tilt' }, { command: 'stop', description: 'Stop the alerts' },
-      { command: 'forget', description: 'Delete your wallet from the bot' }, { command: 'help', description: 'How Tilt works' } ] });
+      { command: 'forget', description: 'Delete your wallet from the bot' }, { command: 'help', description: 'How Sophr works' } ] });
     return done(res, 200, { ok: !!r.ok, description: r.description });
   }
   if (req.method !== 'POST') return done(res, 405, { error: 'POST only' });
@@ -37,7 +37,7 @@ module.exports = async (req, res) => {
     tg.typing(chat);
     for (const t of await bot.handle(chat, msg.text.slice(0, 1000))) await tg.send(chat, t);
   } catch (e) {
-    await tg.send(chat, 'Tilt could not finish that check (Coingecko did not answer). Try again in a minute.').catch(() => {});
+    await tg.send(chat, 'Sophr could not finish that check (Coingecko did not answer). Try again in a minute.').catch(() => {});
   }
   return done(res);   // always 200, so Telegram does not resend
 };

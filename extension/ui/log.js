@@ -1,4 +1,4 @@
-/* Tilt log page: renders the background worker's LOG answer (see buildLog in background.js, src/log.js). */
+/* Sophr log page: renders the background worker's LOG answer (see buildLog in background.js, src/log.js). */
 (async () => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,7 @@
 
   // ---------- totals
   function totals(rows) {
-    const s = globalThis.TiltLog.summarize(rows, d.usual), c = s.cancel, p = s.proceed, o = s.notice;
+    const s = globalThis.SophrLog.summarize(rows, d.usual), c = s.cancel, p = s.proceed, o = s.notice;
     $('tN').textContent = s.n;
     $('tNsub').textContent = `${s.cards} card${s.cards === 1 ? '' : 's'} · ${s.notices} notice${s.notices === 1 ? '' : 's'}`;
     $('tC').textContent = c.n;
@@ -36,7 +36,7 @@
     $('tO').textContent = o.n;
     $('tOsub').innerHTML = o.found ? `<b>${o.lost} of ${o.found}</b> buys lost, <b class="${cls(o.pnl)}">${usd(o.pnl)}</b>` : o.n ? 'Those buys were not found yet.' : 'No notices yet.';
     $('wrong').hidden = !c.up;
-    if (c.up) $('wrong').textContent = `Tilt was wrong ${c.up} time${c.up === 1 ? '' : 's'}: you cancelled and the token was higher 24 h later. Those count against Tilt above.`;
+    if (c.up) $('wrong').textContent = `Sophr was wrong ${c.up} time${c.up === 1 ? '' : 's'}: you cancelled and the token was higher 24 h later. Those count against Sophr above.`;
   }
 
   // ---------- entries
@@ -112,7 +112,7 @@
     list.replaceChildren(...rows.slice((st.page - 1) * PER, st.page * PER).map(entry));
     $('empty').hidden = rows.length > 0;
     $('empty').textContent = all.length ? 'Nothing in this period. Pick another range or All.' : 'Nothing yet. Each card and notice lands here, and once a day has passed you see what the token did after you cancelled.';
-    $('listTitle').textContent = filtered ? 'In this period' : 'Since you installed Tilt';
+    $('listTitle').textContent = filtered ? 'In this period' : 'Since you installed Sophr';
     $('since').textContent = filtered
       ? `${lo !== null ? day(lo) : day(all.length ? all[all.length - 1].ts : Date.now())} – ${hi !== null ? day(hi) : 'today'}`
       : d.installedAt ? `since ${day(d.installedAt)}` : '';
@@ -138,14 +138,14 @@
   });
   render();
 
-  // ---------- before Tilt
+  // ---------- before Sophr
   const bef = $('before'), prof = d.profile;
   const recs = prof ? Object.entries(prof).filter(([, r]) => r.closed > 0).sort((a, b) => a[1].usd - b[1].usd) : [];
   const left = recs.length
     ? `<h3>Your habits, closed buys</h3><ul class="recs">${recs.map(([id, r]) => `<li class="${r.costYou ? 'cost' : ''}"><span><b>${esc(label(id))}</b><br><span class="faint">${r.lost} of ${r.closed} lost</span></span><b class="num ${cls(r.usd)}">${usd(r.usd)}</b></li>`).join('')}</ul>`
-    : `<h3>Your habits, closed buys</h3><p class="faint small">${d.wallet ? 'No closed buys before Tilt yet.' : 'Add your wallet to see this.'}</p>`;
+    : `<h3>Your habits, closed buys</h3><p class="faint small">${d.wallet ? 'No closed buys before Sophr yet.' : 'Add your wallet to see this.'}</p>`;
   const right = d.before.length
     ? `<h3>Your costliest add-ons above 1.1×</h3><ul class="recs">${d.before.map((b) => `<li><span><b>${esc(b.symbol)}</b> <span class="faint">${pct(b.rel - 1)} vs first buy · ${esc(new Date(b.ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}</span><br><span class="faint">$${b.usd.toFixed(0)} in, ${pct(b.r)}</span></span><b class="num ${cls(b.pnl)}">${usd(b.pnl)}</b></li>`).join('')}</ul>`
-    : `<h3>Your costliest add-ons above 1.1×</h3><p class="faint small">None closed before Tilt.</p>`;
+    : `<h3>Your costliest add-ons above 1.1×</h3><p class="faint small">None closed before Sophr.</p>`;
   bef.innerHTML = `<div>${left}</div><div>${right}</div>`;
 })();

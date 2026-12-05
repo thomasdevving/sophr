@@ -1,6 +1,6 @@
-/* What the Tilt bot says. handle(chat, text) returns the replies (Telegram HTML); watchOne(chat) returns the
+/* What the Sophr bot says. handle(chat, text) returns the replies (Telegram HTML); watchOne(chat) returns the
  * alerts for buys that landed since the last look. No network calls to Telegram here, so it can be tested. */
-const T = require('./tilt.js');
+const T = require('./sophr.js');
 const KV = require('./kv.js');
 const { S, HB, Mind } = T;
 
@@ -8,21 +8,21 @@ const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<'
 const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100)) + '%';
 const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
 const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
-const SITE = 'https://tilt-teal.vercel.app';
+const SITE = 'https://sophr.vercel.app';
 const NOTICE_GAP = 30 * 60000;
 
 const HELP = [
-  '<b>Tilt</b> checks a buy against your own trading history before you make it.',
+  '<b>Sophr</b> checks a buy against your own trading history before you make it.',
   '',
   '1. Send <code>/wallet &lt;your address&gt;</code> once.',
   '2. Before you buy, paste the token address or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link.',
-  'Tilt tells you if it would be chasing a winner you already hold, and what your own record says.',
+  'Sophr tells you if it would be chasing a winner you already hold, and what your own record says.',
   '',
   '/check: your habits from the last 90 days',
   '/watch: alerts here after buys that look like tilt (/stop to end)',
   '/forget: delete your wallet from the bot',
   '',
-  `Read-only: Tilt never sees keys and never trades. Research and code: ${SITE}`,
+  `Read-only: Sophr never sees keys and never trades. Research and code: ${SITE}`,
 ].join('\n');
 
 /** Addresses in a message, from plain text or from links (last path segments first, as trading sites put the token or pool there). */
@@ -43,10 +43,10 @@ function record(label, r, costTxt = true) {
 
 async function report(wallet) {
   const w = await T.load(wallet);
-  const lines = [`<b>Tilt check</b> · <code>${short(wallet)}</code>`, `${w.rp.buys.length} buys in the last 90 days.`, ''];
+  const lines = [`<b>Sophr check</b> · <code>${short(wallet)}</code>`, `${w.rp.buys.length} buys in the last 90 days.`, ''];
   const recs = Mind.SIGNALS.map((s) => ({ s, r: w.profile[s.id] })).filter((x) => x.r.closed > 0).sort((a, b) => a.r.usd - b.r.usd).slice(0, 4);
   if (recs.length) { lines.push('<b>Your habits</b> (closed buys)'); for (const x of recs) lines.push('• ' + record(x.s.label, x.r)); }
-  else lines.push('No closed buys that match a Tilt habit yet.');
+  else lines.push('No closed buys that match a Sophr habit yet.');
   const a = w.mirror.after;
   if (Number.isFinite(a.pace)) lines.push('', `After a real loss you buy <b>${a.pace.toFixed(1)}× faster</b>${a.size >= 1.05 ? ` and ${a.size.toFixed(1)}× bigger` : ''} (${a.n} buys).`);
   const ch = await T.chasing(w);
@@ -80,7 +80,7 @@ async function tokenReply(wallet, addr) {
     const mine = record('Your buys like this', w.profile[f.id], false);
     L.push('', `<b>${esc(f.label)}</b>: ${esc(f.note)}.` + (mine ? `\n${mine}` : '') + (f.holdout ? `\nBlocking it helped ${Math.round(f.holdout.beat * 100)}% of tested wallets, below the 60% bar.` : ''));
   }
-  if (!r.flagged && !r.signals.length) L.push('Nothing from Tilt for this buy.');
+  if (!r.flagged && !r.signals.length) L.push('Nothing from Sophr for this buy.');
   L.push('', '<i>Read-only. Your call.</i>');
   return L.join('\n');
 }
@@ -117,7 +117,7 @@ async function handle(chat, text) {
   return [await tokenReply(wallet, token)];
 }
 
-/** Alerts for one watched chat: buys since the last look that Tilt would have flagged. Updates the chat's state. */
+/** Alerts for one watched chat: buys since the last look that Sophr would have flagged. Updates the chat's state. */
 async function watchOne(chat) {
   const s = await KV.getChat(chat);
   if (!s || !s.watch || !s.wallet) return [];

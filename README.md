@@ -1,9 +1,11 @@
-# Tilt
+# Sophr
 
-**For Solana memecoin traders who buy in seconds and lose it back on the add-on.** Tilt checks every buy before your wallet asks you to sign. When you are about to add to a token you already hold, far above your first entry, it stops you first.
+*Sophr* comes from *sophrosyne*, the Greek word for self-restraint.
 
-- **Try it without installing:** [the replay](https://tilt-teal.vercel.app/app/ui/replay.html) plays back a real (anonymized) wallet's 90 days, with and without Tilt.
-- **Site and download:** [tilt-teal.vercel.app](https://tilt-teal.vercel.app)
+**For Solana memecoin traders who buy in seconds and lose it back on the add-on.** Sophr checks every buy before your wallet asks you to sign. When you are about to add to a token you already hold, far above your first entry, it stops you first.
+
+- **Try it without installing:** [the replay](https://sophr.vercel.app/app/ui/replay.html) plays back a real (anonymized) wallet's 90 days, with and without Sophr.
+- **Site and download:** [sophr.vercel.app](https://sophr.vercel.app)
 - **On your phone:** a Telegram bot. Paste a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, and it answers with the same check ([setup](#telegram-bot)).
 
 ## The problem
@@ -11,28 +13,28 @@ Adding to a winner feels like conviction. In our data it is the habit that costs
 
 The test: if a rule had blocked those buys, would the wallet have done better than just trading smaller with the same capital? That held for **67% of 612** holdout wallets. On 778 fresh wallets fetched later, it was 67% again. Every number is pre-registered and reproducible in [`research/`](research/).
 
-Tilt also tracks the rest of your game: how you trade after a loss, sizing up to win it back, long sessions and overtrading. By default these get a notice instead of a block, because blocking them did not beat trading smaller on either wallet set. Each warning is your call: off, notice or block.
+Sophr also tracks the rest of your game: how you trade after a loss, sizing up to win it back, long sessions and overtrading. By default these get a notice instead of a block, because blocking them did not beat trading smaller on either wallet set. Each warning is your call: off, notice or block.
 
 ## What you get
 | | |
 |---|---|
 | **The card** | Shown before the wallet popup opens. It says how far above your entry you are, what add-ons at that level did, and how *your own* add-ons went. Cancel is the default. Buying anyway takes a typed reason. |
 | **Notices** | Show the other habits, with your record for each one. On Axiom and other embedded wallets, a watcher alerts you seconds after a buy lands. |
-| **Tilt log** | Shows every time Tilt stepped in and what happened after: what the token did 24 h after you cancelled, and what your buy did when you went ahead. When Tilt was wrong, the log says so. You can filter it by date. |
+| **Sophr log** | Shows every time Sophr stepped in and what happened after: what the token did 24 h after you cancelled, and what your buy did when you went ahead. When Sophr was wrong, the log says so. You can filter it by date. |
 | **Telegram bot** | The same check without the extension. `/check` shows your habits, and `/watch` alerts you after a buy that looks like tilt. |
-| **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Tilt. |
+| **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Sophr. |
 
 ## Who it is for, and how it gets to them
 - **Who:** active Solana traders on Jupiter, Raydium, Axiom, Photon and pump.fun. They decide in seconds, often late at night, and know their PnL better than their habits.
 - **Desktop:** the Chrome extension. Today it installs as an unpacked download from the site. Next step: a Chrome Web Store listing, so it installs in one click and updates itself.
 - **Phone and Axiom:** the Telegram bot. No install and no wallet connection, just a public address. It also reaches traders who never open a desktop browser.
-- **Trust before reach:** traders will not install something that sits between them and their wallet unless they can check it. So the code, the research and every result are public, and Tilt is read-only.
+- **Trust before reach:** traders will not install something that sits between them and their wallet unless they can check it. So the code, the research and every result are public, and Sophr is read-only.
 
 ## Trust assumptions
-- **Read-only.** Tilt never signs, never sees private keys and never changes a transaction. It can only let your wallet's popup open, or stop it when you press Cancel.
-- **Fails open.** If Tilt cannot decide within 8 seconds, or anything errors, your transaction goes through as normal.
+- **Read-only.** Sophr never signs, never sees private keys and never changes a transaction. It can only let your wallet's popup open, or stop it when you press Cancel.
+- **Fails open.** If Sophr cannot decide within 8 seconds, or anything errors, your transaction goes through as normal.
 - **Data.** Prices and trades come from the Coingecko on-chain API through a small proxy (`api/cg.js`) that forwards only read-only endpoints. The API key lives only in the Vercel environment. The extension keeps your settings and log in `chrome.storage.local`. The bot stores only chat id → wallet address (and only if storage is set up). `/forget` deletes it.
-- **Not financial advice.** Tilt shows your own record and tested base rates. The decision stays yours.
+- **Not financial advice.** Sophr shows your own record and tested base rates. The decision stays yours.
 
 ## Status: what is tested, what is not
 - **Tested:**
@@ -45,7 +47,7 @@ Tilt also tracks the rest of your game: how you trade after a loss, sizing up to
   - The bot has not run on real Telegram. It needs a bot token, see below.
   - The Axiom click guard has not been tried on the live site.
   - There is no Chrome Web Store listing yet.
-- **Users:** no outside users yet. Tell us what Tilt got wrong in [Issues](https://github.com/thomasdevving/tilt/issues/new?template=feedback.md). That feedback shapes the defaults.
+- **Users:** no outside users yet. Tell us what Sophr got wrong in [Issues](https://github.com/thomasdevving/sophr/issues/new?template=feedback.md). That feedback shapes the defaults.
 
 ## Built in public
 Each research step was committed before its results:
@@ -54,6 +56,8 @@ Each research step was committed before its results:
 - then the result, including the ones that failed
 
 A personal chase threshold and a calmer default for traders whose chasing never cost them both missed their bar. The results say so, and the defaults did not change. The commit history shows the order.
+
+Sophr was called Tilt while the research ran. Files in `research/` keep that name, so the pre-registrations read exactly as they were committed. "Tilt" there means this product; lowercase "tilt" everywhere else is the poker term for trading on emotion.
 
 ## Repository
 - `extension/`: the Chrome extension (Manifest V3). Install steps and how it works: [extension/README.md](extension/README.md).

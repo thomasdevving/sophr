@@ -1,4 +1,4 @@
-/* Tilt bot watcher: called every few minutes by a scheduler with `Authorization: Bearer <CRON_SECRET>`
+/* Sophr bot watcher: called every few minutes by a scheduler with `Authorization: Bearer <CRON_SECRET>`
  * (Vercel Cron sends this header itself; .github/workflows/tg-watch.yml does the same on a 5 minute schedule).
  * For each chat that asked for /watch, it sends a note about buys since the last look that look like tilt. */
 const KV = require('./_lib/kv.js');

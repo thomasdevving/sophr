@@ -1,4 +1,4 @@
-// End-to-end check of the Tilt log against the live proxy (no key needed): runs background.js in Node with a mocked
+// End-to-end check of the Sophr log against the live proxy (no key needed): runs background.js in Node with a mocked
 // chrome.* API, seeds the log with a cancelled card 30 h ago (priced from real candles) and an override that
 // matches one of the wallet's real buys, then asks for the LOG page data. Prints outcomes only, no address.
 // usage: node extension/test/bg-log.js <wallet-file.json>
@@ -22,15 +22,15 @@ const call = (msg) => new Promise((res) => listener(msg, {}, res));
 const pct = (x) => (Number.isFinite(x) ? (x * 100).toFixed(1) + '%' : '—');
 
 (async () => {
-  const C = ctx.TiltCore, H = 3600000;
+  const C = ctx.SophrCore, H = 3600000;
   const trades = C.normalizeTrades((await ctx.history(wallet)).trades, []);
   const rp = C.replay(trades, null, { eligibleOnly: false });
   const held = [...C.heldMints(trades)];
   // a cancelled card on a held token, 30 h ago, at the real price of that hour
   const mint = held[held.length - 1], mk = await ctx.market(mint);
   const ts = Date.now() - 30 * H;
-  const candles = await ctx.TiltCG.ohlcvHour(mk.pool, ts + H, 3);
-  const price = ctx.TiltLog.closeAt(candles, ts);
+  const candles = await ctx.SophrCG.ohlcvHour(mk.pool, ts + H, 3);
+  const price = ctx.SophrLog.closeAt(candles, ts);
   // an override that matches a real buy from 2 days ago or earlier
   const lot = rp.buys.filter((l) => l.ts < Date.now() - 2 * 86400000).slice(-1)[0];
   storage.log = [
@@ -47,6 +47,6 @@ const pct = (x) => (Number.isFinite(x) ? (x * 100).toFixed(1) + '%' : '—');
   console.log('override:', b.buy ? `buy $${b.buy.usd.toFixed(2)}, r ${pct(b.buy.r)}, pnl ${b.buy.pnl.toFixed(2)}, open ${b.buy.open}` : 'no buy matched');
   console.log('cancel 10 min ago:', '1 h', pct(c.cf.r1h), '| now', pct(c.cf.rNow));
   console.log('summary:', JSON.stringify(d.summary));
-  console.log('before Tilt:', d.before.length, 'costly add-ons listed; habits with closed buys:', Object.values(d.profile || {}).filter((r) => r.closed).length);
+  console.log('before Sophr:', d.before.length, 'costly add-ons listed; habits with closed buys:', Object.values(d.profile || {}).filter((r) => r.closed).length);
   console.log('cached counterfactual stored:', !!storage.log[0].cf);
 })();
