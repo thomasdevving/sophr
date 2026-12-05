@@ -3,7 +3,7 @@
   "name": "Sophr: stop chasing your own winners",
   "short_name": "Sophr",
   "version": "0.1.0",
-  "description": "Warns you before you add to a Solana memecoin you already hold, far above your first entry. Shows the rest of your trading game. Tested on 1,500+ wallets.",
+  "description": "Stops a Solana buy before you sign when it adds to a token you already hold, far above your first entry. Read-only.",
   "icons": {
     "16": "icons/16.png",
     "48": "icons/48.png",

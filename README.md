@@ -46,7 +46,7 @@ Sophr also tracks the rest of your game: how you trade after a loss, sizing up t
 - **Not yet:**
   - The bot has not run on real Telegram. It needs a bot token, see below.
   - The Axiom click guard has not been tried on the live site.
-  - There is no Chrome Web Store listing yet.
+  - The Chrome Web Store listing is ready ([store/listing.md](store/listing.md)) but not submitted yet.
 - **Users:** no outside users yet. Tell us what Sophr got wrong in [Issues](https://github.com/thomasdevving/sophr/issues/new?template=feedback.md). That feedback shapes the defaults.
 
 ## Built in public
@@ -65,6 +65,7 @@ Sophr was called Tilt while the research ran. Files in `research/` keep that nam
 - `api/cg.js`: the read-only Coingecko proxy, so users need no API key.
 - `api/tg.js`, `api/tg-watch.js`, `api/_lib/`: the Telegram bot. It uses the same core, signals and research numbers as the extension.
 - `research/`: pre-registrations, scripts and aggregate results. Wallet data is not committed. Results are aggregates or per anonymized wallet id.
+- `store/`: the Chrome Web Store listing (texts, permission notes, privacy answers in [store/listing.md](store/listing.md)) and its images, rendered by `store/make_images.sh`. The privacy policy is `site/privacy.html`.
 - `scripts/pack.sh`: builds the download zip. `scripts/tg-test.js`: a local end-to-end test of the bot.
 
 ## Telegram bot

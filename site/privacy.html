@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sophr · Privacy</title>
+<meta name="description" content="What the Sophr extension and Telegram bot read, where it goes, and what is kept.">
+<link rel="icon" href="assets/icon-128.png">
+<link rel="stylesheet" href="app/ui/sophr.css">
+<style>
+  body { max-width: 760px; margin: 0 auto; padding: 0 24px 72px; line-height: 1.65; }
+  .head { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .head a { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .head a:hover { color: var(--text); }
+  h1 { font: 500 30px/1.15 var(--display); letter-spacing: -0.02em; margin: 24px 0 6px; }
+  h2 { font: 500 16px/1.3 var(--display); letter-spacing: -0.01em; margin: 36px 0 8px; }
+  p, li { font-size: 15px; color: var(--muted); }
+  b, strong { color: var(--text); font-weight: 600; }
+  ul { padding-left: 20px; }
+  li + li { margin-top: 6px; }
+  code { font: 13px var(--mono); color: var(--text); }
+  a { color: var(--sophr); }
+  .short { border: 1px solid var(--edge); border-radius: var(--r); background: var(--glass); padding: 18px 22px; margin-top: 22px; }
+  .short p { margin: 0; color: var(--text); }
+</style>
+</head>
+<body>
+<header class="head">
+  <a class="brand" href="./" style="color:var(--text);font-weight:600;font-size:15px">Sophr</a>
+  <a href="./">Back to the site</a>
+</header>
+<main>
+  <h1>Privacy</h1>
+  <p class="faint">Last updated 5 December 2026. Applies to the Sophr Chrome extension and the Sophr Telegram bot.</p>
+
+  <div class="short"><p><b>In short:</b> Sophr reads your public wallet address and the buy you are about to sign. It looks up your public trade history and token prices, and keeps the results in your browser. It never sees private keys, never signs and never moves funds. It has no accounts, no analytics and no ads, and sells nothing.</p></div>
+
+  <h2>What the extension reads</h2>
+  <ul>
+    <li><b>Your public wallet address.</b> Sophr picks it up when you connect a wallet on a site, or when you paste it into settings.</li>
+    <li><b>The transaction you are about to sign.</b> Before your wallet's popup opens, Sophr reads which token the transaction buys, from the transaction's account keys and the page address. It does not change the transaction. It either lets the wallet open, or stops it when you press Cancel.</li>
+    <li><b>The page address on trading sites.</b> On sites such as Jupiter, Raydium or Axiom, Sophr reads the address of the token you are looking at, to start fetching its price early. It does not read or store anything else on the page, and keeps no browsing history.</li>
+  </ul>
+
+  <h2>Where it goes</h2>
+  <ul>
+    <li><b>The Sophr proxy</b> (<code>sophr.vercel.app/api/cg</code>) receives your wallet address and token addresses. It forwards them to the Coingecko on-chain API to get your public trade history and current prices. The proxy only allows read-only Coingecko endpoints and stores nothing. The host, Vercel, keeps standard request logs for a limited time.</li>
+    <li><b>Coingecko</b> receives the same public addresses as part of those requests. Its own privacy policy applies. If you add your own Coingecko API key in settings, the extension talks to Coingecko directly and skips the proxy.</li>
+    <li><b>Nobody else.</b> Sophr shares no data with any other party and does not sell it.</li>
+  </ul>
+
+  <h2>What is kept, and where</h2>
+  <ul>
+    <li><b>Only in your browser</b> (<code>chrome.storage.local</code>): your settings, your wallet address, your own Coingecko key if you add one, a cache of your trade history, and the Sophr log. The log records each card and notice, what you chose, the reason you typed and what happened after.</li>
+    <li>Uninstalling the extension deletes all of it.</li>
+  </ul>
+
+  <h2>The Telegram bot</h2>
+  <ul>
+    <li>The bot reads the messages you send it: commands, wallet addresses and token addresses or links. Telegram delivers them under its own privacy policy.</li>
+    <li>It looks up public trade history and prices through Coingecko, like the extension does.</li>
+    <li>If you use <code>/wallet</code> or <code>/watch</code>, it stores your chat id with your wallet address and alert settings, so it can answer and alert you later. Nothing else is stored.</li>
+    <li><code>/forget</code> deletes that record right away.</li>
+  </ul>
+
+  <h2>What Sophr never does</h2>
+  <ul>
+    <li>It never asks for, reads or stores seed phrases or private keys.</li>
+    <li>It never signs or sends a transaction.</li>
+    <li>It never uses your data for advertising, credit decisions or anything other than the warnings you see.</li>
+  </ul>
+
+  <h2>Questions</h2>
+  <p>Open an issue at <a href="https://github.com/thomasdevving/sophr/issues">github.com/thomasdevving/sophr</a>. All the code is public there, so you can check every point on this page.</p>
+</main>
+</body>
+</html>

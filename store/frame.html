@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- One Chrome Web Store image (1280x800 screenshot, or a promo tile with ?kind=small|marquee). The right side is the
+     real extension page in an iframe (served from the repo root), so the store shows the product as it ships.
+     Rendered to PNG by store/make_images.sh. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../extension/ui/sophr.css">
+<style>
+  html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; background: #050807; }
+  body { position: relative; font-family: var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .glow { position: absolute; inset: 0; background:
+    radial-gradient(640px 420px at 18% 30%, rgba(62, 224, 143, .16), transparent 70%),
+    radial-gradient(700px 500px at 92% 110%, rgba(62, 224, 143, .09), transparent 70%); }
+  .copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 400px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 600 18px/1 var(--display); letter-spacing: -.01em; }
+  .brand svg { width: 30px; height: 24px; color: var(--sophr); }
+  h1 { font: 500 44px/1.08 var(--display); letter-spacing: -.035em; margin: 0; }
+  h1 em { font-style: normal; color: var(--sophr); }
+  .sub { font-size: 18px; line-height: 1.5; color: var(--muted); margin: 0; max-width: 36ch; }
+  .note { font-size: 13px; color: var(--faint); }
+  .win { position: absolute; right: 56px; top: 64px; width: 720px; height: 672px; border-radius: 22px; overflow: hidden;
+    border: 1px solid var(--edge-hi); background: var(--panel); box-shadow: 0 40px 120px -40px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0,0,0,.4); }
+  .bar { height: 38px; display: flex; align-items: center; gap: 7px; padding: 0 16px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.03); }
+  .bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.14); }
+  .bar span { margin-left: 12px; font-size: 12px; color: var(--faint); }
+  .view { position: absolute; top: 38px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+  iframe { border: 0; width: 1000px; height: 885px; transform: scale(.72); transform-origin: 0 0; background: #050807; }
+
+  /* promo tiles */
+  body.tile .win, body.tile .note, body.tile .sub { display: none; }
+  body.small { width: 440px; height: 280px; }
+  body.small .copy { left: 36px; width: 370px; gap: 16px; }
+  body.small h1 { font-size: 30px; }
+  body.small .brand { font-size: 16px; }
+  body.marquee { width: 1400px; height: 560px; }
+  body.marquee .copy { left: 96px; width: 760px; }
+  body.marquee h1 { font-size: 60px; }
+  body.marquee .sub { display: block; font-size: 22px; max-width: 40ch; }
+  .mark { position: absolute; color: var(--sophr); opacity: .9; }
+  body:not(.tile) .mark { display: none; }
+  body.small .mark { right: -40px; bottom: -36px; width: 230px; opacity: .14; }
+  body.marquee .mark { right: 90px; top: 50%; width: 330px; transform: translateY(-50%); filter: drop-shadow(0 30px 80px rgba(62,224,143,.35)); }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<svg class="mark" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>
+<div class="copy">
+  <div class="brand"><svg viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr</div>
+  <h1 id="h"></h1>
+  <p class="sub" id="s"></p>
+  <span class="note" id="n"></span>
+</div>
+<div class="win"><div class="bar"><i></i><i></i><i></i><span id="u"></span></div><div class="view"><iframe id="f" title="Sophr page"></iframe></div></div>
+<script>
+  const SHOTS = {
+    card: { h: 'Stops the buy <em>before</em> your wallet opens', s: 'Adding to a token far above your first entry? Sophr checks it against your own history first. Cancel is the default.',
+      n: 'Example card on a test page. The record shown is an anonymized research wallet.', u: 'Any Solana dApp', src: '../extension/test/harness.html?w=miss', click: 'wsAddon', scale: 1 },
+    replay: { h: 'Watch a real wallet, <em>with and without</em> Sophr', s: '90 days of real trades played back against the honest baseline: just trading smaller.',
+      n: 'Anonymized holdout wallet from the research.', u: 'Sophr · Replay', src: '../extension/test/replay-preview.html?at=1000' },
+    game: { h: 'Your own record, <em>habit by habit</em>', s: 'Chasing, sizing up after a loss, marathon sessions. For each one: what it cost you, and off, notice or block.',
+      n: 'Anonymized holdout wallet from the research.', u: 'Sophr · Your game', src: '../extension/test/replay-preview.html?view=mind&src=miss' },
+    log: { h: 'See what happened <em>after</em> every card', s: 'What the token did 24 h after you cancelled, and what your buy did when you went ahead. Including when Sophr was wrong.',
+      n: 'Sample entries.', u: 'Sophr · Log', src: '../extension/test/log-preview.html' },
+    small: { h: 'Stop chasing your <em>own winners</em>' },
+    marquee: { h: 'Stop chasing your <em>own winners</em>', s: 'Sophr checks every Solana buy before you sign. Read-only.' },
+  };
+  const k = new URLSearchParams(location.search).get('shot') || 'card', c = SHOTS[k];
+  if (k === 'small' || k === 'marquee') document.body.classList.add('tile', k);
+  document.getElementById('h').innerHTML = c.h;
+  document.getElementById('s').textContent = c.s || '';
+  document.getElementById('n').textContent = c.n || '';
+  document.getElementById('u').textContent = c.u || '';
+  const f = document.getElementById('f');
+  if (c.scale) { f.style.transform = `scale(${c.scale})`; f.style.width = 720 / c.scale + 'px'; f.style.height = 634 / c.scale + 'px'; }
+  if (c.src) {
+    f.onload = () => {
+      const d = f.contentDocument;
+      if (k === 'log') {   // an empty date field shows the OS locale's placeholder (dd-mm-jjjj on a Dutch Mac): hide it
+        const st = d.createElement('style');
+        st.textContent = 'input[type=date]::-webkit-datetime-edit{color:transparent}';
+        d.head.appendChild(st);
+      }
+      if (k === 'card') {
+        const st = d.createElement('style');
+        st.textContent = 'body > *:not(script){visibility:hidden} body{background:radial-gradient(600px 400px at 50% 30%, #11201a, #050807)}';
+        d.head.appendChild(st);
+        setTimeout(() => d.getElementById(c.click).click(), 400);
+      }
+    };
+    f.src = c.src;
+  }
+</script>
+</body>
+</html>
