@@ -20,13 +20,14 @@
 <header class="nav" id="nav">
   <nav class="navL" aria-label="Sections">
     <a href="#how">How it works</a>
+    <a href="#replay">Replay</a>
     <a href="#evidence">Evidence</a>
     <a href="#game">Your game</a>
     <a href="#install">Install</a>
   </nav>
   <a class="brand" href="#top" aria-label="Tilt home"><svg class="logo"><use href="#logo"/></svg>Tilt</a>
   <div class="navR">
-    <a class="navLink" href="https://github.com/thomasdevving/tilt">GitHub</a>
+    <a class="navLink navReplay" href="app/ui/replay.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Open replay</a>
     <a class="btn white" href="download/tilt-extension.zip" download>Download</a>
   </div>
 </header>
@@ -140,6 +141,36 @@
     </div>
   </section>
 
+  <!-- REPLAY -->
+  <section class="sec" id="replay">
+    <div class="secHead" data-reveal>
+      <span class="kicker">Replay</span>
+      <h2>Watch a real wallet trade, with and without Tilt</h2>
+      <p class="secSub">The replay plays a wallet's real trades back in order. Every buy Tilt would have caught lights up, and you see what blocking it changes.</p>
+    </div>
+
+    <figure class="rpShow glass" data-reveal>
+      <div class="rpBar"><span class="rpDots" aria-hidden="true"><i></i><i></i><i></i></span><span class="rpUrl" id="rpUrl">Tilt · Replay</span></div>
+      <div class="rpStage">
+        <img class="on" data-shot="replay" src="assets/replay/replay.webp" width="1800" height="1139" alt="Replay tab: the equity curve of an anonymized holdout wallet, actual vs trade smaller vs with Tilt, with the caught buys listed on the right">
+        <img data-shot="game" src="assets/replay/game.webp" width="1800" height="1139" loading="lazy" alt="Your game tab: after a loss the wallet buys 5.2 times faster, and each habit has an off, notice or block setting">
+        <img data-shot="evidence" src="assets/replay/evidence.webp" width="1800" height="1139" loading="lazy" alt="Evidence tab: holdout results, placebo checks and dose bands">
+      </div>
+      <figcaption class="faint">Screenshots from the extension. The holdout wallets are anonymized.</figcaption>
+    </figure>
+
+    <div class="rpSteps" role="tablist" aria-label="Replay tabs">
+      <button class="rpStep on" role="tab" aria-selected="true" data-shot="replay"><span class="rpN num">01</span><b>Play it back</b><span>Real trades in order. Each caught buy shows how far above your entry it was and what it returned.</span><i class="rpProg"></i></button>
+      <button class="rpStep" role="tab" aria-selected="false" data-shot="game"><span class="rpN num">02</span><b>See your game</b><span>How you trade after a loss and every habit Tilt knows. Per habit you choose: off, notice or block.</span><i class="rpProg"></i></button>
+      <button class="rpStep" role="tab" aria-selected="false" data-shot="evidence"><span class="rpN num">03</span><b>Check the evidence</b><span>The holdout figures, placebo checks and dose bands behind every number Tilt shows.</span><i class="rpProg"></i></button>
+    </div>
+
+    <div class="rpCta" data-reveal>
+      <a class="cta" href="app/ui/replay.html">Open the replay<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
+      <span class="faint">Runs in your browser, no install. Your own wallet works in the extension.</span>
+    </div>
+  </section>
+
   <!-- EVIDENCE -->
   <section class="sec" id="evidence">
     <div class="secHead" data-reveal>
@@ -178,7 +209,7 @@
     <div class="secHead" data-reveal>
       <span class="kicker">Your game</span>
       <h2>It sees your tilt. It only stops what costs money.</h2>
-      <p class="secSub">Every buy is measured against your own last 50. Tilt shows how losses change your trading, and blocks only the one habit where blocking paid off.</p>
+      <p class="secSub">Every buy is measured against your own last 50. Chasing a winner is blocked by default and the rest is a notice, because only chasing paid off when blocked. Each one is your call: off, notice or block.</p>
     </div>
 
     <div class="gameGrid">
@@ -215,13 +246,13 @@
         <ol>
           <li><span><b>Download</b> the zip and unzip it.</span></li>
           <li><span>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the <code>tilt</code> folder.</span></li>
-          <li><span>Paste a Coingecko API key (Analyst plan) in settings.</span></li>
+          <li><span><b>Connect your wallet</b> on any Solana dApp. No API key needed.</span></li>
         </ol>
         <div class="ctaRow left">
           <a class="cta" href="download/tilt-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
           <a class="ghost" href="https://github.com/thomasdevving/tilt">Source on GitHub</a>
         </div>
-        <p class="faint small">Not in the Chrome Web Store yet. Your key and log stay in your browser.</p>
+        <p class="faint small">Not in the Chrome Web Store yet. Your settings and log stay in your browser.</p>
       </div>
       <div class="installR" aria-hidden="true">
         <div class="pop glass">

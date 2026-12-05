@@ -48,6 +48,33 @@
     runs[k] = { curve: res.curve, flagged: res.scored.filter((l) => l.flagged).length, res, trades: d.trades };
   }
 
+  // ---------- replay showcase: three tabs, auto-advancing while in view
+  (function replayShow() {
+    const steps = [...document.querySelectorAll('.rpStep')], shots = [...document.querySelectorAll('.rpStage img')];
+    if (!steps.length) return;
+    const names = { replay: 'Tilt · Replay', game: 'Tilt · Your game', evidence: 'Tilt · Evidence' };
+    let i = 0, timer = null, visible = false, held = false;
+    const DUR = 6500;
+    const show = (k) => {
+      i = k; const id = steps[k].dataset.shot;
+      steps.forEach((b, j) => { b.classList.toggle('on', j === k); b.setAttribute('aria-selected', String(j === k)); b.classList.remove('run'); });
+      shots.forEach((im) => im.classList.toggle('on', im.dataset.shot === id));
+      set('rpUrl', names[id]);
+      schedule();
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      if (reduce || !visible || held) return;
+      const b = steps[i]; void b.offsetWidth; b.classList.add('run');
+      timer = setTimeout(() => show((i + 1) % steps.length), DUR);
+    };
+    steps.forEach((b, k) => {
+      b.addEventListener('click', () => { held = true; show(k); });
+      b.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = (k + (e.key === 'ArrowRight' ? 1 : steps.length - 1)) % steps.length; steps[n].focus(); held = true; show(n); } });
+    });
+    new IntersectionObserver((es) => { visible = es[0].isIntersecting; visible ? schedule() : clearTimeout(timer); }, { threshold: 0.35 }).observe(document.querySelector('.rpShow'));
+  })();
+
   // ---------- your game
   (function game() {
     const HB = window.TILT_HABITS, M = window.TiltMind;
