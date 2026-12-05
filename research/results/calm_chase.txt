@@ -1,0 +1,7 @@
+
+=== w4: 878 wallets with >= 10 scored buys, 425 calm
+costly     60% (55–64) n=423 k=253
+calm       51% (45–57) n=263 k=135
+calmSeen   49% (42–55) n=215 k=105
+calmThin   63% (48–75) n=48 k=30
+bar (calm beat < 50% and upper < 60%): NOT MET

@@ -47,7 +47,7 @@ for (const dir of args) {
   }
   const pc = (t) => { if (!t.n) return '—'; const w = wilson(t.k, t.n); return `${Math.round(100 * t.k / t.n)}% (${Math.round(100 * w.lo)}–${Math.round(100 * w.hi)}) n=${t.n}`; };
   console.log(`\n=== ${path.basename(dir)}: ${wallets} wallets with >= 10 scored buys, ${nCalm} calm`);
-  for (const [k, t] of Object.entries(G)) console.log(k.padEnd(10), pc(t));
+  for (const [k, t] of Object.entries(G)) console.log(k.padEnd(10), pc(t), `k=${t.k}`);
   const c = G.calm, w = wilson(c.k, c.n);
   console.log(`bar (calm beat < 50% and upper < 60%): ${c.n && c.k / c.n < 0.5 && w.hi < 0.6 ? 'MET' : 'NOT MET'}`);
 }
