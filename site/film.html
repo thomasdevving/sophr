@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- The explainer film alone, for rendering to video frame by frame (store/film.js). Open with ?w=1920 for 1080p. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sophr: how it works</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="film.css">
+<style>
+  html, body { margin: 0; background: #050807; overflow: hidden; }
+  body::before { display: none; }
+  .filmWrap .film { border-radius: 0; border: 0; box-shadow: none; }
+</style>
+</head>
+<body>
+<div data-film data-export id="f"></div>
+<script>document.getElementById('f').style.width = (new URLSearchParams(location.search).get('w') || 1280) + 'px';</script>
+<script src="film.js"></script>
+</body>
+</html>

@@ -185,19 +185,51 @@ a { color: inherit; }
 .secHead h2, .installL h2 { margin: 18px 0 0; font: 600 clamp(30px, 4.2vw, 54px)/1.08 var(--display); letter-spacing: -.03em; text-wrap: balance; }
 .secSub { margin: 16px auto 0; max-width: 560px; color: var(--muted); text-wrap: balance; }
 
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.step { padding: 28px; display: flex; flex-direction: column; min-height: 320px; }
-.stepN { font: 500 13px/1 var(--mono); color: var(--faint); }
-.step h3 { margin: 22px 0 8px; font: 600 21px/1.2 var(--display); letter-spacing: -.02em; }
-.step p { margin: 0; color: var(--muted); font-size: 15px; }
-.stepViz { margin-top: auto; padding-top: 28px; }
-.vizSwap { display: flex; align-items: center; gap: 12px; }
-.vizSwap span { padding: 10px 16px; border-radius: 999px; background: var(--raise); font: 600 14px/1 var(--sans); }
-.vizSwap span:last-child { background: var(--sophr-soft); color: var(--sophr); }
-.vizSwap svg { width: 18px; height: 18px; color: var(--faint); }
-.vizGauge .track i { left: 6.6%; transition: left 1.6s var(--ease) .4s; }
-.step.in .vizGauge .track i { left: 88%; }
-.vizBtns { display: flex; gap: 8px; }
+.filmBox { max-width: 1120px; margin: 0 auto; }
+.howNotes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
+.hn { padding: 24px 26px 26px; }
+.hn h3, .lp h3 { margin: 0 0 8px; font: 600 18px/1.25 var(--display); letter-spacing: -.02em; }
+.hn p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* log */
+.logGrid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: start; }
+.logStage { aspect-ratio: 1388 / 1140; border-radius: 16px; overflow: hidden; background: #070c0a; border: 1px solid var(--edge); }
+.logStage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.logPoints { display: grid; gap: 12px; }
+.lp { padding: 20px 22px; display: grid; gap: 8px; justify-items: start; }
+.lp p { margin: 0; color: var(--muted); font-size: 15px; }
+.lpTag { display: inline-flex; align-items: center; gap: 7px; font: 600 13px/1 var(--sans); color: var(--text); }
+.lpTag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+.lpTag.ok::before { background: var(--sophr); }
+.lpTag.red::before { background: var(--red); }
+.lpEx { font-size: 13px; color: var(--muted); padding: 7px 12px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid var(--edge); }
+
+/* telegram */
+.tgGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+.tgL h2 { margin: 18px 0 0; font: 600 clamp(30px, 4.2vw, 54px)/1.08 var(--display); letter-spacing: -.03em; text-wrap: balance; }
+.tgSub { color: var(--muted); margin: 18px 0 24px; max-width: 46ch; }
+.tgCmds { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 2px; }
+.tgCmds li { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line, var(--edge)); font-size: 15px; color: var(--muted); }
+.tgCmds code { font: 500 14px/1 var(--mono); color: var(--sophr); }
+.tgPhone { margin: 0; max-width: 430px; justify-self: center; width: 100%; padding: 0; overflow: hidden; border-radius: 30px; }
+.tgHead { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--edge); background: rgba(255, 255, 255, .03); }
+.tgHead b { display: block; font: 600 15px/1.2 var(--display); }
+.tgHead span { font-size: 12px; color: var(--faint); }
+.tgAva { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--sophr-soft); color: var(--sophr); }
+.tgAva svg { width: 20px; height: 16px; }
+.tgChat { display: flex; flex-direction: column; gap: 10px; padding: 20px 16px 22px; }
+.tgMsg { margin: 0; max-width: 86%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; }
+.tgMsg.out { align-self: flex-end; background: rgba(62, 224, 143, .16); color: var(--text); border-bottom-right-radius: 5px; font-family: var(--mono); font-size: 13px; }
+.tgMsg.in { align-self: flex-start; background: rgba(255, 255, 255, .06); border: 1px solid var(--edge); color: var(--muted); border-bottom-left-radius: 5px; }
+div.tgMsg { display: grid; gap: 6px; }
+.tgMsg b { color: var(--text); font-weight: 600; }
+.tgMsg > b { display: flex; gap: 8px; align-items: baseline; }
+.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
+.tgMsg em { font-style: italic; font-size: 12px; color: var(--faint); }
+.tgMsg a { color: inherit; }
+.tgPhone figcaption { font-size: 12px; padding: 0 20px 16px; }
+.tgMsg { opacity: 0; translate: 0 14px; transition: opacity .5s var(--ease), translate .6s var(--ease); transition-delay: calc(.35s + var(--i) * .7s); }
+.tgPhone.in .tgMsg { opacity: 1; translate: 0 0; }
 .pill { padding: 11px 18px; border-radius: 999px; border: 1px solid var(--edge-hi); font: 600 14px/1 var(--sans); white-space: nowrap; }
 .pill.g { flex: 1; text-align: center; background: var(--sophr); border-color: var(--sophr); color: var(--sophr-ink); }
 
@@ -236,7 +268,7 @@ a { color: inherit; }
 .checks b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .panel.in .checks .b i { transform: scaleX(var(--v)); }
 
-.navReplay { display: inline-flex; align-items: center; gap: 7px; }
+.navReplay { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .navReplay svg { width: 14px; height: 14px; color: var(--sophr); }
 .rpShow { margin: 0; padding: 10px; border-radius: 26px; }
 .rpBar { display: flex; align-items: center; gap: 14px; padding: 6px 10px 12px; }
@@ -349,8 +381,9 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
   .device { order: 0; }
   .float { position: relative; inset: auto; transform: none !important; width: min(400px, 100%); }
   .f1 { order: 1; } .f4 { order: 2; } .f3 { order: 3; } .f2 { order: 4; }
-  .steps, .kpis, .evGrid, .gameGrid, .installCard { grid-template-columns: 1fr; }
-  .step { min-height: 0; }
+  .howNotes, .kpis, .evGrid, .gameGrid, .installCard, .logGrid, .tgGrid { grid-template-columns: 1fr; }
+  .tgGrid { gap: 36px; }
+  .howNotes { gap: 12px; }
   .installCard { padding: 28px 22px; }
   .sec { padding-top: 96px; }
 }
@@ -373,4 +406,5 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
   [data-reveal] { opacity: 1; filter: none; transform: none; }
   .checks .b i, .cmpBar i, .popBar i, .gbar i, .gbar s { transform: scaleX(var(--v)) !important; }
   .gb i { transform: scaleX(var(--w, 1)) !important; }
+  .tgMsg { opacity: 1; translate: none; }
 }

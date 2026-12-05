@@ -94,7 +94,7 @@ Sophr was called Tilt while the research ran. Files in `research/` keep that nam
 - `api/cg.js`: the read-only Coingecko proxy, so users need no API key.
 - `api/tg.js`, `api/tg-watch.js`, `api/_lib/`: the Telegram bot. It uses the same core, signals and research numbers as the extension.
 - `research/`: pre-registrations, scripts and aggregate results. Wallet data is not committed. Results are aggregates or per anonymized wallet id.
-- `store/`: the Chrome Web Store listing (texts, permission notes, privacy answers in [store/listing.md](store/listing.md)) and its images, rendered by `store/make_images.sh`. The privacy policy is `site/privacy.html`.
+- `store/`: the Chrome Web Store listing (texts, permission notes, privacy answers in [store/listing.md](store/listing.md)) and its images, rendered by `store/make_images.sh`. The privacy policy is `site/privacy.html`. The explainer film on the landing page is `site/film.js`. `store/film.js` renders it to video frames (`site/film.html`), and the command for ffmpeg is at the top of that file.
 - `scripts/pack.sh`: builds the download zip. `scripts/tg-test.js`: a local end-to-end test of the bot.
 
 ## Telegram bot

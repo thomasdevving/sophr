@@ -6,3 +6,4 @@ site/app/
 .vercel
 .env
 .env.local
+store/*.mp4

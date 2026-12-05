@@ -10,6 +10,7 @@
 <link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/chivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="film.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -23,6 +24,7 @@
     <a href="#replay">Replay</a>
     <a href="#evidence">Evidence</a>
     <a href="#game">Your game</a>
+    <a href="#log">Log</a>
     <a href="#install">Install</a>
   </nav>
   <a class="brand" href="#top" aria-label="Sophr home"><svg class="logo"><use href="#logo"/></svg>Sophr</a>
@@ -118,26 +120,13 @@
     <div class="secHead" data-reveal>
       <span class="kicker">How it works</span>
       <h2>One check, right before you sign</h2>
+      <p class="secSub">From connecting your wallet to the log entry a day later, in thirty seconds.</p>
     </div>
-    <div class="steps">
-      <article class="step glass" data-reveal style="--d:0">
-        <span class="stepN">01</span>
-        <h3>You hit buy</h3>
-        <p>Sophr reads which token the transaction buys. It changes nothing.</p>
-        <div class="stepViz vizSwap"><span>SOL</span><svg><use href="#arrow"/></svg><span>BONKE</span></div>
-      </article>
-      <article class="step glass" data-reveal style="--d:1">
-        <span class="stepN">02</span>
-        <h3>It checks your history</h3>
-        <p>Do you already hold it? How far above your first buy is this price?</p>
-        <div class="stepViz vizGauge"><div class="track"><span></span><span></span><span></span><span></span><i></i></div><div class="ticks"><span style="left:6.6%">1.1×</span><span style="left:33.3%">1.5×</span><span style="left:66.7%">2×</span></div></div>
-      </article>
-      <article class="step glass" data-reveal style="--d:2">
-        <span class="stepN">03</span>
-        <h3>You decide</h3>
-        <p>Cancel is the default. Buying anyway takes a reason, and Sophr keeps score.</p>
-        <div class="stepViz vizBtns"><span class="pill g">Cancel buy</span><span class="pill">Buy anyway</span></div>
-      </article>
+    <div class="filmBox" data-reveal><div data-film></div></div>
+    <div class="howNotes">
+      <article class="hn glass" data-reveal style="--d:0"><h3>Wallet popups</h3><p>Phantom, Solflare, Backpack and any Wallet Standard wallet. Sophr checks the buy before the popup opens.</p></article>
+      <article class="hn glass" data-reveal style="--d:1"><h3>Embedded wallets</h3><p>Axiom and similar platforms sign without a popup. A watcher reads your trades every minute and notifies you right after a costly buy lands.</p></article>
+      <article class="hn glass" data-reveal style="--d:2"><h3>Never in your way</h3><p>No answer within 8 seconds, and your wallet opens as normal. Sophr never signs and never changes a transaction.</p></article>
     </div>
   </section>
 
@@ -237,6 +226,61 @@
     </div>
   </section>
 
+  <!-- LOG -->
+  <section class="sec" id="log">
+    <div class="secHead" data-reveal>
+      <span class="kicker">Sophr log</span>
+      <h2>What happened after every card</h2>
+      <p class="secSub">Each time Sophr steps in, the log checks back 24 hours later. It also shows the times Sophr was wrong.</p>
+    </div>
+    <div class="logGrid">
+      <figure class="rpShow glass logShot" data-reveal>
+        <div class="rpBar"><span class="rpDots" aria-hidden="true"><i></i><i></i><i></i></span><span class="rpUrl">Sophr · Log</span></div>
+        <div class="logStage"><img src="assets/log.webp" width="1388" height="1140" loading="lazy" alt="The Sophr log: totals for cards and notices, a date filter, and entries such as BONKE cancelled at +131% vs first buy, 24 h later −41%"></div>
+        <figcaption class="faint">Sample entries from the extension's preview data.</figcaption>
+      </figure>
+      <div class="logPoints">
+        <article class="lp glass" data-reveal style="--d:0"><span class="lpTag ok">You cancelled</span><p>What the token did 24 h later, and what that means at your usual buy size.</p><span class="lpEx num">24 h later <b class="neg">−41%</b> ≈ −$19.68 at your usual size</span></article>
+        <article class="lp glass" data-reveal style="--d:1"><span class="lpTag red">You bought anyway</span><p>What your buy returned: closed, or at today's price while you still hold it.</p><span class="lpEx num">Your $120 buy: <b class="neg">−36%</b> −$43.20</span></article>
+        <article class="lp glass" data-reveal style="--d:2"><span class="lpTag">Sophr was wrong</span><p>You cancelled and the token went up anyway. The log says so and counts it against Sophr.</p><span class="lpEx num">Sophr was wrong 26 times</span></article>
+        <article class="lp glass" data-reveal style="--d:3"><span class="lpTag">Any period</span><p>The last 24 hours, 7 or 30 days, or your own dates. Twenty entries a page.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELEGRAM -->
+  <section class="sec" id="telegram">
+    <div class="tgGrid">
+      <div class="tgL" data-reveal>
+        <span class="kicker">Telegram bot</span>
+        <h2>The same check, from your phone</h2>
+        <p class="tgSub">Before you buy, paste a token address or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link. The bot tells you if you already hold it, how far above your first buy you are, and what your own add-ons did.</p>
+        <ul class="tgCmds">
+          <li><code>/wallet</code><span>Your address, sent once.</span></li>
+          <li><code>/check</code><span>Your habits from the last 90 days.</span></li>
+          <li><code>/watch</code><span>A message after a buy that matches a habit.</span></li>
+          <li><code>/forget</code><span>Deletes your wallet from the bot.</span></li>
+        </ul>
+        <p class="faint small">Launching soon. Same rules as the extension: read-only, no keys, no trades.</p>
+      </div>
+      <figure class="tgPhone glass" data-reveal style="--d:1">
+        <div class="tgHead"><span class="tgAva"><svg><use href="#logo"/></svg></span><div><b>Sophr</b><span>bot</span></div></div>
+        <div class="tgChat">
+          <p class="tgMsg out" style="--i:0">dexscreener.com/solana/bonke…</p>
+          <div class="tgMsg in" style="--i:1">
+            <b><i class="dot red"></i>You already hold BONKE, +140% vs your first buy.</b>
+            <span>Adding now buys it at a worse price. Add-ons &gt; 2× above entry lost a median −83% in our holdout.</span>
+            <span>Your add-ons: 12/21 closed lost, <b>−$214</b></span>
+            <em>Read-only. Your call. <a href="https://www.coingecko.com/">Data provided by CoinGecko</a></em>
+          </div>
+          <p class="tgMsg out" style="--i:2">/watch</p>
+          <p class="tgMsg in" style="--i:3">Watching. After a buy that looks like tilt, you get a note here (at most one per habit per 30 min).</p>
+        </div>
+        <figcaption class="faint">Example chat. The bot's replies are its real wording.</figcaption>
+      </figure>
+    </div>
+  </section>
+
   <!-- INSTALL -->
   <section class="sec install" id="install">
     <div class="installCard glass" data-reveal>
@@ -252,7 +296,7 @@
           <a class="cta" href="download/sophr-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
           <a class="ghost" href="https://github.com/thomasdevving/sophr">Source on GitHub</a>
         </div>
-        <p class="faint small">Not in the Chrome Web Store yet. Your settings and log stay in your browser.</p>
+        <p class="faint small">Not in the Chrome Web Store yet. Your settings and log stay in your browser. <a class="ghost" href="privacy.html">Privacy</a></p>
       </div>
       <div class="installR" aria-hidden="true">
         <div class="pop glass">
@@ -281,5 +325,6 @@
 <script src="app/ui/habits.js"></script>
 <script src="app/ui/demo-data.js"></script>
 <script src="main.js"></script>
+<script src="film.js"></script>
 </body>
 </html>
