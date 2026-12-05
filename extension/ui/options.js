@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   const s = await chrome.storage.local.get(['cgKey', 'wallet', 'autoWallet', 'watch', 'axiomGuard']);
-  const keySet = (on) => { $('keyState').textContent = on ? 'Saved' : 'Not set'; $('keyState').className = 'chip ' + (on ? 'ok' : 'ghost'); if (on) $('key').placeholder = 'Saved (hidden). Paste a new key to replace it.'; };
+  const keySet = (on) => { $('keyState').textContent = on ? 'Saved' : 'Not set'; $('keyState').className = 'tag ' + (on ? 'ok' : 'off'); if (on) $('key').placeholder = 'Saved (hidden). Paste a new key to replace it.'; };
   keySet(!!s.cgKey);
   $('wallet').value = s.wallet || '';
   $('autoWallet').checked = s.autoWallet !== false;

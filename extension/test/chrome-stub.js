@@ -20,7 +20,7 @@
     POOL_BASE: () => ({ mint: null }),
   };
   window.chrome = {
-    runtime: { lastError: null, sendMessage: (m, cb) => setTimeout(() => cb((handlers[m.type] || (() => ({ error: 'stub' })))(m)), 150) },
+    runtime: { lastError: null, getURL: (p) => '../' + p, sendMessage: (m, cb) => setTimeout(() => cb((handlers[m.type] || (() => ({ error: 'stub' })))(m)), 150) },
     storage: { local: { get: async () => ({}) } },
   };
 })();

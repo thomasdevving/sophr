@@ -27,6 +27,33 @@ globalThis.TILT_STATS = {
    "r": -0.8309373925778851
   }
  ],
+ "checks": [
+  {
+   "label": "Adding to a winner (> 1.1\u00d7)",
+   "beat": 0.6736,
+   "r": -0.5343
+  },
+  {
+   "label": "Adding near entry (0.9\u20131.1\u00d7)",
+   "beat": 0.3718,
+   "r": -0.0579
+  },
+  {
+   "label": "Averaging down (< 0.9\u00d7)",
+   "beat": 0.4356,
+   "r": -0.1497
+  },
+  {
+   "label": "Random buys, same rate",
+   "beat": 0.4424,
+   "r": -0.112
+  },
+  {
+   "label": "First buys only",
+   "beat": 0.1618,
+   "r": -0.029
+  }
+ ],
  "tree": {
   "beat": 0.7301980198019802,
   "coverage": 0.6601307189542484,

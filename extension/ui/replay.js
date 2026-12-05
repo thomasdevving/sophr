@@ -27,7 +27,7 @@
   function loadDemo(name) {
     const d = DEMO[name];
     if (!d) throw new Error('Demo data missing. Run extension/tools/export_demo.js');
-    return { trades: d.trades, exits: new Map(Object.entries(d.exits)), label: name === 'win' ? 'Anonymized holdout wallet where Tilt helped (typical case, chosen by rule)' : 'Anonymized holdout wallet where Tilt did not beat "just trade smaller" (typical case, chosen by rule)' };
+    return { trades: d.trades, exits: new Map(Object.entries(d.exits)), label: name === 'win' ? 'Anonymized holdout wallet · median win' : 'Anonymized holdout wallet · median miss' };
   }
 
   async function loadOwn(addr) {
@@ -38,7 +38,7 @@
     // show token symbols where the PnL endpoint has them
     const sym = new Map(resp.pnl.map((p) => [p.address, p.symbol]));
     for (const t of trades) t.label = sym.get(t.token) || t.token.slice(0, 4) + '…' + t.token.slice(-4);
-    return { trades, exits, label: `${addr.slice(0, 4)}…${addr.slice(-4)} · last 90 days`, own: true };
+    return { trades, exits, label: `${addr.slice(0, 4)}…${addr.slice(-4)}`, own: true };
   }
 
   // ---------- compute + draw
@@ -52,9 +52,6 @@
     const run = (key) => { let pk = 0, dd = 0; return c.map((p) => { pk = Math.max(pk, p[key]); dd = Math.max(dd, pk - p[key]); return dd; }); };
     st.dd = { actual: run('actual'), uniform: run('uniform'), tilt: run('tilt') };
     drawChart(); drawStrip(); resetFeed(); update(true);
-    const sm = st.res.summary;
-    $('cTotal').textContent = `of ${sm.flagged} in ${sm.lots} buys`;
-    $('cModeNote').textContent = st.mode === 'block' ? 'blocked add-ons' : 'half of each add-on';
   }
 
   function xOf(ts) { return PAD.l + (W - PAD.l - PAD.r) * (st.t1 > st.t0 ? (ts - st.t0) / (st.t1 - st.t0) : 0); }
@@ -73,7 +70,7 @@
     for (let i = 0; i <= 4; i++) {
       const v = lo + (hi - lo) * i / 4, yy = y(v);
       el('line', { class: 'gl', x1: 0, x2: W, y1: yy, y2: yy }, g);
-      label('yl num', fmtUsd(v), null, (100 * yy / H).toFixed(2) + '%');
+      if (i > 0) label('yl', fmtUsd(v), null, (100 * yy / H).toFixed(2) + '%');
     }
     el('line', { class: 'zero', x1: 0, x2: W, y1: y(0), y2: y(0) }, svg);
     // month ticks
@@ -83,8 +80,8 @@
     }
     const defs = el('defs', {}, svg), cp = el('clipPath', { id: 'reveal' }, defs);
     const grad = el('linearGradient', { id: 'tiltFill', x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
-    el('stop', { offset: '0', 'stop-color': '#d2f45c', 'stop-opacity': '.22' }, grad);
-    el('stop', { offset: '1', 'stop-color': '#d2f45c', 'stop-opacity': '0' }, grad);
+    el('stop', { offset: '0', 'stop-color': '#4fd8b4', 'stop-opacity': '.16' }, grad);
+    el('stop', { offset: '1', 'stop-color': '#4fd8b4', 'stop-opacity': '0' }, grad);
     st.clip = el('rect', { x: 0, y: 0, width: 0, height: H }, cp);
     const step = (key) => {
       let dstr = `M${xOf(c[0].ts).toFixed(1)},${y(c[0][key]).toFixed(1)}`;
@@ -97,8 +94,7 @@
     el('path', { class: 'p-uniform', d: step('uniform') }, lines);
     el('path', { class: 'p-tilt', d: step('tilt') }, lines);
     st.head = el('line', { class: 'playhead', x1: 0, x2: 0, y1: PAD.t, y2: H - PAD.b }, svg);
-    label('endNote', 'open positions marked to market at the end', null, null);
-    $('range').textContent = `· ${fmtDate(st.t0)} – ${fmtDate(st.t1)}`;
+    $('subtitle').textContent = `${st.data.label} · ${fmtDate(st.t0)} – ${fmtDate(st.t1)}`;
   }
 
   function drawStrip() {
@@ -114,40 +110,38 @@
 
   function resetFeed() {
     st.shown = 0;
-    $('feed').innerHTML = '<li class="none">Alerts appear here as the replay runs.</li>';
-    $('alert').className = 'panel alert';
-    $('alert').innerHTML = `<div class="empty"><b>Press play to replay this wallet.</b><span>Tilt flags every buy that adds to a token this wallet already holds, at a price more than 10% above its first buy.</span></div>`;
+    $('feed').innerHTML = '<li class="none">None yet.</li>';
+    $('alert').className = 'cell alertCell';
+    $('alert').innerHTML = `<div class="empty"><b>Press play</b><span>Tilt flags buys that add to a token already held, above 1.1× the first buy.</span></div>`;
   }
 
   function gauge(rel) {
     const pos = Math.max(0, Math.min(1, (rel - 1) / 1.5)) * 100;   // scale 1.0x .. 2.5x
-    const b = rel > 2 ? 3 : rel > 1.5 ? 2 : rel > 1.1 ? 1 : 0;
-    const lab = (i, top, bottom) => `<span class="${i === b ? 'on' : ''}"><b>${top}</b>${bottom}</span>`;
-    return `<div class="gauge" role="img" aria-label="Price is ${(rel).toFixed(2)} times the first buy">
+    const tick = (x, t) => `<span style="left:${x}%">${t}</span>`;
+    return `<div class="gauge" role="img" aria-label="Price is ${rel.toFixed(2)} times the first buy">
         <div class="gTrack"><span></span><span></span><span></span><span></span><i class="gPin" style="left:${pos.toFixed(1)}%"></i></div>
-        <div class="gLabels">${lab(0, '1×', '')}${lab(1, S.dose[0].label, fmtPct(S.dose[0].r))}${lab(2, S.dose[1].label, fmtPct(S.dose[1].r))}${lab(3, S.dose[2].label, fmtPct(S.dose[2].r))}</div>
+        <div class="gTicks">${tick(6.67, '1.1×')}${tick(33.33, '1.5×')}${tick(66.67, '2×')}</div>
       </div>`;
   }
 
   function renderAlert(l) {
     const name = l.label || l.token;
     const red = l.level === 'red';
-    const chip = red ? (Number.isFinite(l.vol24 ?? NaN) ? 'Chasing in a thin market' : 'Far above your entry') : 'Chasing your own winner';
-    const action = st.mode === 'block' ? `Tilt would have blocked this <b class="num">${fmtUsd(l.usd)}</b> add-on.` : `Tilt would have cut this <b class="num">${fmtUsd(l.usd)}</b> add-on to <b class="num">${fmtUsd(l.usd / 2)}</b>.`;
-    const rec = C.personalRecord(st.res.buys, l.ts);
+    const tag = red ? 'Far above entry' : 'Chasing a winner';
+    const act = st.mode === 'block' ? `Blocked <b class="num">${fmtUsd(l.usd)}</b>` : `Halved <b class="num">${fmtUsd(l.usd)}</b>`;
     const a = $('alert');
-    a.className = 'panel alert flash lvl-' + l.level + (red ? ' redf' : '');
+    a.className = 'cell alertCell flash lvl-' + l.level;
     a.innerHTML = `
-      <div class="alertTop"><span class="chip ${l.level}"><span class="dot"></span>${chip}</span><span class="when num">${fmtDate(l.ts)}</span></div>
-      <h2>${escapeHtml(name)} is <span class="num up">${fmtPct(l.rel - 1)}</span> above your first buy</h2>
+      <div class="aTop"><span class="tag ${l.level}">${tag}</span><span class="num">${fmtDate(l.ts)}</span></div>
+      <div class="aBig"><span class="num">${fmtPct(l.rel - 1)}</span><span>vs first buy</span></div>
+      <div class="aName">${escapeHtml(name)}</div>
       ${gauge(l.rel)}
-      <p>${action} In hindsight this lot returned <b class="num" style="color:${l.r < 0 ? 'var(--red)' : 'var(--gain)'}">${fmtPct(l.r)}</b>.</p>
-      <div class="stat"><span>Your earlier pyramid buys (closed)</span><b class="num">${rec.n ? `${rec.lost}/${rec.n} lost · ${fmtUsd(rec.pnl, true)}` : 'none yet'}</b></div>`;
-    setTimeout(() => a.classList.remove('flash', 'redf'), 700);
+      <div class="aLine"><span>${act}</span><span>Lot returned <b class="num ${l.r < 0 ? 'neg' : 'pos'}">${fmtPct(l.r)}</b></span></div>`;
+    clearTimeout(st.flashT); st.flashT = setTimeout(() => a.classList.remove('flash'), 900);
     const f = $('feed'); const none = f.querySelector('.none'); if (none) none.remove();
     const li = document.createElement('li');
     li.innerHTML = `<span class="dot ${l.level}"></span><span class="nm">${escapeHtml(name)}</span><span class="up num ${l.level}">${fmtPct(l.rel - 1)}</span><span class="usd num">${fmtUsd(l.usd)}</span>`;
-    f.prepend(li); while (f.children.length > 5) f.lastChild.remove();
+    f.prepend(li); while (f.children.length > 6) f.lastChild.remove();
   }
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -169,13 +163,11 @@
     $('date').textContent = fmtDate(ts);
     // alerts passed
     let n = 0; while (n < st.flagged.length && st.flagged[n].ts <= ts) n++;
-    if (reset || n < st.shown) { resetFeed(); for (let i = Math.max(0, n - 5); i < n; i++) renderAlert(st.flagged[i]); }
-    else for (let i = st.shown; i < n; i++) if (i >= n - 5) renderAlert(st.flagged[i]);
+    if (reset || n < st.shown) { resetFeed(); for (let i = Math.max(0, n - 6); i < n; i++) renderAlert(st.flagged[i]); }
+    else for (let i = st.shown; i < n; i++) if (i >= n - 6) renderAlert(st.flagged[i]);
     st.shown = n;
-    const caught = st.flagged.slice(0, n);
-    $('cCaught').textContent = n;
-    $('feedCount').textContent = n ? `${n} so far` : '';
-    $('cUsd').textContent = fmtUsd(caught.reduce((s, l) => s + l.usd, 0) * (st.mode === 'block' ? 1 : 0.5));
+    $('cCaught').textContent = `${n}/${st.flagged.length}`;
+    $('feedCount').textContent = n ? String(n) : '';
     // live tiles
     const i = idxAt(ts), p = st.res.curve[i];
     $('rActual').textContent = fmtUsd(p.actual, true); $('rActualDD').textContent = `max drawdown ${fmtUsd(st.dd.actual[i])}`;
@@ -187,15 +179,15 @@
     $('bTilt').style.transform = `scaleX(${(st.dd.tilt[i] / ddMax).toFixed(4)})`;
     // hero + playhead bubble
     $('hTilt').textContent = fmtUsd(p.tilt, true);
-    const vsU = p.tilt - p.uniform, vsA = p.tilt - p.actual;
-    $('hVsU').textContent = `${fmtUsd(vsU, true)} vs trade smaller`;
-    $('hVsU').className = 'chip num ' + (vsU > 0.005 ? 'lime' : vsU < -0.005 ? 'red' : 'ghost');
-    $('hVsA').textContent = `${fmtUsd(vsA, true)} vs actual`;
+    const vsU = p.tilt - p.uniform;
+    $('hVsU').textContent = fmtUsd(vsU, true);
+    $('hVsU').className = 'num v ' + (vsU > 0.005 ? 'pos' : vsU < -0.005 ? 'neg' : '');
     const live = st.t > 0;
     const bx = (100 * x / W).toFixed(2) + '%', by = (100 * st.y(p.tilt) / H).toFixed(2) + '%';
     for (const id of ['bubble', 'dotHead']) { const e = $(id); e.style.left = bx; e.style.top = by; e.classList.toggle('on', live); }
-    $('bubble').classList.toggle('edgeR', x / W > 0.9); $('bubble').classList.toggle('edgeL', x / W < 0.08);
-    $('bubbleVal').textContent = fmtUsd(p.tilt, true);
+    const bub = $('bubble'); bub.textContent = fmtUsd(p.tilt, true);
+    const ww = bub.parentElement.clientWidth;
+    bub.classList.toggle('flip', (x / W) * ww + 14 + bub.offsetWidth > ww - 48);
   }
 
   // ---------- playback
@@ -221,16 +213,27 @@
   // ---------- wiring
   function press(group, attr, val) { for (const b of $(group).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset[attr] === val)); }
 
+  // ---------- views
+  function showView(v) {
+    press('view', 'view', v);
+    for (const id of ['replay', 'evidence']) $('v-' + id).hidden = id !== v;
+    $('modeBox').classList.toggle('off', v !== 'replay');
+    if (v === 'evidence') { setPlaying(false); requestAnimationFrame(() => requestAnimationFrame(growEvidence)); }
+    else if (window.TiltTabs) window.TiltTabs.refresh();
+  }
+
   async function selectSource(src) {
     st.source = src; press('source', 'src', src); setPlaying(false);
     $('ownBox').hidden = src !== 'own';
     if (src === 'own') {
-      if (!inExtension) $('ownMsg').textContent = 'Load Tilt as an extension to replay your own wallet (it needs your Coingecko key from Tilt settings).';
+      if (!inExtension) $('ownMsg').textContent = 'Available when Tilt runs as an extension with your Coingecko key.';
       return;
     }
-    st.data = loadDemo(src); $('subtitle').textContent = st.data.label; st.t = 0; compute();
+    st.data = loadDemo(src); st.t = 0; compute();
   }
 
+  $('view').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) showView(b.dataset.view); });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) showView(b.dataset.goto); });
   $('source').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) selectSource(b.dataset.src); });
   $('mode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !st.data) return; st.mode = b.dataset.mode; press('mode', 'mode', st.mode); const t = st.t; compute(); st.t = t; update(true); });
   $('speed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.speed = +b.dataset.speed; press('speed', 'speed', b.dataset.speed); });
@@ -241,20 +244,37 @@
     const addr = $('ownAddr').value.trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) { $('ownMsg').textContent = 'That does not look like a Solana address.'; return; }
     if (!inExtension) return;
-    $('ownMsg').textContent = 'Fetching 90 days of trades and PnL from Coingecko…'; $('ownLoad').disabled = true;
+    $('ownMsg').textContent = 'Loading 90 days from Coingecko…'; $('ownLoad').disabled = true;
     try {
-      st.data = await loadOwn(addr); $('subtitle').textContent = st.data.label; st.t = 0; compute();
-      $('ownMsg').textContent = `${st.res.summary.lots} buys scored, ${st.res.summary.flagged} pyramid buys found.`;
+      st.data = await loadOwn(addr); st.t = 0; compute();
+      $('ownMsg').textContent = `${st.res.summary.flagged} of ${st.res.summary.lots} buys flagged.`;
     } catch (err) { $('ownMsg').textContent = err.message; }
     finally { $('ownLoad').disabled = false; }
   });
 
-  // scoreboard + method note
-  $('beatPct').textContent = Math.round(S.beat * 100) + '%';
-  $('beatN').innerHTML = `of ${S.walletsEvaluated} independent<br>holdout wallets`;
-  $('beatBar').style.transform = `scaleX(${S.beat.toFixed(4)})`;
-  $('board').innerHTML = `Blocking pyramid buys added <b>${(S.delta * 100).toFixed(1)} pts</b> on deployed capital over “just trade smaller” (95% CI ${(S.deltaLo * 100).toFixed(1)}–${(S.deltaHi * 100).toFixed(1)}). In the other ${100 - Math.round(S.beat * 100)}% it did not help: see “Typical miss”.`;
-  $('foot').textContent = 'Each buy keeps the trader’s own exits (pro-rata); open positions are marked at the Coingecko PnL price. Curves show realized PnL booked at sells, plus a final mark-to-market. Only positions whose full history is in the window are scored. “Just trade smaller” scales every buy down to the same capital Tilt leaves in the market. Demo wallets are anonymized: no address, token names replaced.';
+  // ---------- scoreboard + evidence (all from stats.js, i.e. the research CSVs)
+  const pct0 = (x) => Math.round(x * 100) + '%';
+  $('beatPct').textContent = pct0(S.beat);
+  $('boardN').textContent = `Holdout · ${S.walletsEvaluated} wallets`;
+  requestAnimationFrame(() => { $('beatBar').style.transform = `scaleX(${S.beat.toFixed(4)})`; });
+
+  $('kBeat').textContent = pct0(S.beat);
+  $('kBeatN').textContent = `${S.walletsEvaluated} independent wallets`;
+  $('kDelta').textContent = '+' + (S.delta * 100).toFixed(1) + ' pts';
+  $('kCI').textContent = `95% CI ${(S.deltaLo * 100).toFixed(1)}–${(S.deltaHi * 100).toFixed(1)}`;
+  $('kDD').textContent = `$${Math.round(S.ddActual)} → $${Math.round(S.ddTilt)}`;
+  $('kDDu').textContent = `Trade smaller: $${Math.round(S.ddUniform)}`;
+  $('kR').textContent = fmtPct(S.pyramidMedianR);
+  $('kRo').textContent = `Other buys: ${fmtPct(S.otherMedianR)}`;
+  $('hN').textContent = S.walletsEvaluated;
+  $('checks').innerHTML = S.checks.map((c, i) => `<div class="hb${i === 0 ? ' win' : ''}"><span class="t">${escapeHtml(c.label)}</span><span class="b"><i data-s="${c.beat}"></i></span><span class="n num">${pct0(c.beat)}</span></div>`).join('');
+  const dmax = Math.max(...S.dose.map((d) => Math.abs(d.r)));
+  $('dose').innerHTML = S.dose.map((d) => `<div class="vb"><span class="n num">${fmtPct(d.r)}</span><div class="col"><i data-s="${(Math.abs(d.r) / dmax).toFixed(4)}"></i></div><span class="t">${escapeHtml(d.label)}</span></div>`).join('');
+  function growEvidence() {
+    for (const i of document.querySelectorAll('#checks i')) i.style.transform = `scaleX(${i.dataset.s})`;
+    for (const i of document.querySelectorAll('#dose i')) i.style.transform = `scaleY(${i.dataset.s})`;
+    if (window.TiltTabs) window.TiltTabs.refresh();
+  }
 
   selectSource('win');
 })();

@@ -8,94 +8,136 @@
 <link rel="stylesheet" href="replay.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><span class="mark" aria-hidden="true"></span>Tilt<span class="crumb">Replay</span></div>
-  <nav class="tabs" role="group" aria-label="Wallet" id="source">
-    <button data-src="win" aria-pressed="true">Typical win</button>
-    <button data-src="miss" aria-pressed="false">Typical miss</button>
-    <button data-src="own" aria-pressed="false">Your wallet</button>
+<header class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Tilt</div>
+  <nav class="tabs" role="group" aria-label="View" id="view">
+    <button data-view="replay" aria-pressed="true">Replay</button>
+    <button data-view="evidence" aria-pressed="false">Evidence</button>
   </nav>
-  <div class="modeBox">
-    <span class="label">If Tilt</span>
-    <div class="tabs sm" role="group" aria-label="Intervention" id="mode">
+  <div class="barEnd" id="modeBox">
+    <span class="label">Tilt</span>
+    <div class="seg" role="group" aria-label="What Tilt does" id="mode">
       <button data-mode="block" aria-pressed="true">blocks</button>
       <button data-mode="half" aria-pressed="false">halves</button>
     </div>
+    <span class="label">each flagged buy</span>
   </div>
 </header>
 
-<section class="panel own" id="ownBox" hidden>
-  <label for="ownAddr" class="label">Solana wallet address. Read-only; uses the Coingecko key in your Tilt settings.</label>
-  <div class="ownRow"><input id="ownAddr" type="text" spellcheck="false" autocomplete="off" placeholder="Paste a wallet address"><button class="btn primary" id="ownLoad">Replay 90 days</button></div>
-  <p class="faint" id="ownMsg"></p>
-</section>
+<!-- ===================== REPLAY ===================== -->
+<main class="view on" id="v-replay">
+  <div class="grid">
+    <section class="cell chartCell">
+      <div class="cellBar">
+        <nav class="tabs" role="group" aria-label="Wallet" id="source">
+          <button data-src="win" aria-pressed="true">Typical win</button>
+          <button data-src="miss" aria-pressed="false">Typical miss</button>
+          <button data-src="own" aria-pressed="false">Your wallet</button>
+        </nav>
+        <ul class="legend" aria-label="Legend">
+          <li><i class="sw actual"></i>Actual</li>
+          <li><i class="sw uniform"></i>Trade smaller</li>
+          <li><i class="sw tilt"></i>With Tilt</li>
+        </ul>
+      </div>
 
-<main class="bento">
-  <section class="panel chartCard">
-    <div class="chartHead">
-      <div class="hero">
-        <span class="label">With Tilt · realized PnL</span>
-        <div class="heroRow"><span class="heroNum num" id="hTilt">—</span><span class="chip" id="hVsU"></span><span class="chip ghost" id="hVsA"></span></div>
-        <p class="sub"><span id="subtitle">Anonymized holdout wallet</span> <span class="faint num" id="range"></span></p>
+      <div class="own" id="ownBox" hidden>
+        <div class="ownRow"><input id="ownAddr" type="text" spellcheck="false" autocomplete="off" placeholder="Solana wallet address" aria-label="Solana wallet address"><button class="btn primary" id="ownLoad">Load 90 days</button></div>
+        <p class="faint" id="ownMsg"></p>
       </div>
-      <ul class="legend" aria-label="Legend">
-        <li><i class="sw actual"></i>Actual</li>
-        <li><i class="sw uniform"></i>Just trade smaller</li>
-        <li><i class="sw tilt"></i>With Tilt</li>
-      </ul>
-    </div>
-    <div class="chartWrap">
-      <svg id="chart" viewBox="0 0 800 340" preserveAspectRatio="none" role="img" aria-label="Realized PnL over time for actual trading, trading smaller, and trading with Tilt"></svg>
-      <div class="bubble" id="bubble" aria-hidden="true"><span class="num" id="bubbleVal"></span></div>
-      <i class="dotHead" id="dotHead" aria-hidden="true"></i>
-      <div class="axis" id="axis" aria-hidden="true"></div>
-    </div>
-    <div class="strip" id="strip" aria-hidden="true"></div>
-    <div class="controls">
-      <button class="playBtn" id="play" aria-label="Play">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z"/><g class="i-pause"><rect x="4" y="3" width="2.8" height="10" rx=".8"/><rect x="9.2" y="3" width="2.8" height="10" rx=".8"/></g><path class="i-again" d="M8 3a5 5 0 1 1-4.6 3.1l1.5.6A3.4 3.4 0 1 0 8 4.6V6.4L5 4l3-2.4V3Z"/></svg>
-      </button>
-      <div class="track"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Replay position"></div>
-      <span class="num date" id="date">—</span>
-      <div class="tabs sm" role="group" aria-label="Speed" id="speed">
-        <button data-speed="1" aria-pressed="true">1×</button>
-        <button data-speed="3" aria-pressed="false">3×</button>
-      </div>
-    </div>
-  </section>
 
-  <aside class="side">
-    <div class="caught">
-      <div class="cRow">
-        <div><span class="cLabel">Pyramid buys caught</span><span class="cBig num" id="cCaught">0</span><span class="cSub num" id="cTotal">of 0</span></div>
-        <div><span class="cLabel">Kept out of the market</span><span class="cBig num" id="cUsd">$0</span><span class="cSub" id="cModeNote">blocked add-ons</span></div>
+      <div class="figs">
+        <div class="fig lead"><span class="label">Tilt PnL</span><span class="num v" id="hTilt">—</span></div>
+        <div class="fig"><span class="label">vs trade smaller</span><span class="num v" id="hVsU">—</span></div>
+        <div class="fig"><span class="label">Buys caught</span><span class="num v" id="cCaught">0</span></div>
+        <p class="meta faint" id="subtitle"></p>
       </div>
-    </div>
-    <div class="panel alert" id="alert" aria-live="polite"></div>
-    <div class="panel feedBox">
-      <div class="feedHead"><span class="label">Earlier alerts</span><span class="faint num" id="feedCount"></span></div>
-      <ol class="feed" id="feed" aria-label="Earlier alerts"></ol>
-    </div>
-  </aside>
+
+      <div class="chartWrap">
+        <svg id="chart" viewBox="0 0 800 320" preserveAspectRatio="none" role="img" aria-label="Realized PnL over time: actual, trade smaller, and with Tilt"></svg>
+        <div class="bubble num" id="bubble" aria-hidden="true"></div>
+        <i class="dotHead" id="dotHead" aria-hidden="true"></i>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+      </div>
+      <div class="strip" id="strip" aria-hidden="true"></div>
+      <div class="controls">
+        <button class="playBtn" id="play" aria-label="Play">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M5 3.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L5.9 2.7a.6.6 0 0 0-.9.5Z"/><g class="i-pause"><rect x="4" y="3" width="2.8" height="10" rx=".6"/><rect x="9.2" y="3" width="2.8" height="10" rx=".6"/></g><path class="i-again" d="M8 3a5 5 0 1 1-4.6 3.1l1.5.6A3.4 3.4 0 1 0 8 4.6V6.4L5 4l3-2.4V3Z"/></svg>
+        </button>
+        <div class="track"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Replay position"></div>
+        <span class="num date" id="date">—</span>
+        <div class="seg" role="group" aria-label="Speed" id="speed">
+          <button data-speed="1" aria-pressed="true">1×</button>
+          <button data-speed="3" aria-pressed="false">3×</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="cell alertCell" id="alert" aria-live="polite"></section>
+
+    <section class="cell feedCell">
+      <div class="cellHead"><span class="label">Flagged buys</span><span class="faint num" id="feedCount"></span></div>
+      <ol class="feed" id="feed" aria-label="Flagged buys"></ol>
+    </section>
+
+    <section class="cell outCell" aria-label="Result at the playhead">
+      <div class="out"><span class="label"><i class="sw actual"></i>Actual</span><span class="num v" id="rActual">—</span><div class="dd"><i id="bActual"></i></div><span class="ddTxt faint num" id="rActualDD"></span></div>
+      <div class="out"><span class="label"><i class="sw uniform"></i>Trade smaller</span><span class="num v" id="rUniform">—</span><div class="dd"><i class="u" id="bUniform"></i></div><span class="ddTxt faint num" id="rUniformDD"></span></div>
+      <div class="out"><span class="label"><i class="sw tilt"></i>With Tilt</span><span class="num v tiltNum" id="rTilt">—</span><div class="dd"><i class="t" id="bTilt"></i></div><span class="ddTxt faint num" id="rTiltDD"></span></div>
+    </section>
+
+    <section class="cell boardCell">
+      <div class="cellHead"><span class="label" id="boardN">Holdout</span><button class="linkBtn" data-goto="evidence">Evidence →</button></div>
+      <div class="boardFig"><span class="num v" id="beatPct">—</span><span class="muted">better off with Tilt</span></div>
+      <div class="split" aria-hidden="true"><i id="beatBar"></i><span class="half"></span></div>
+    </section>
+  </div>
 </main>
 
-<section class="results" id="results" aria-label="Outcome at the playhead">
-  <div class="panel tile"><span class="label"><i class="sw actual"></i>Actual</span><span class="big num" id="rActual">—</span><div class="dd"><i id="bActual"></i></div><span class="faint num ddTxt" id="rActualDD"></span></div>
-  <div class="panel tile"><span class="label"><i class="sw uniform"></i>Just trade smaller</span><span class="big num" id="rUniform">—</span><div class="dd"><i class="u" id="bUniform"></i></div><span class="faint num ddTxt" id="rUniformDD"></span></div>
-  <div class="panel tile"><span class="label"><i class="sw tilt"></i>With Tilt</span><span class="big num tiltNum" id="rTilt">—</span><div class="dd"><i class="t" id="bTilt"></i></div><span class="faint num ddTxt" id="rTiltDD"></span></div>
-  <div class="panel board">
-    <div class="boardTop">
-      <div><span class="label">Holdout scoreboard</span><span class="big num" id="beatPct">—</span></div>
-      <span class="faint num" id="beatN"></span>
-    </div>
-    <div class="split" aria-hidden="true"><i id="beatBar"></i></div>
-    <div class="splitKey"><span><i class="k1"></i>Beat “just trade smaller” on PnL and drawdown</span><span><i class="k2"></i>Did not</span></div>
-    <p id="board"></p>
+<!-- ===================== EVIDENCE ===================== -->
+<main class="view" id="v-evidence" hidden>
+  <div class="grid ev">
+    <section class="cell kpis">
+      <div class="kpi"><span class="num v" id="kBeat"></span><span class="label">of wallets beat “trade smaller” on PnL and drawdown</span><span class="sub" id="kBeatN"></span></div>
+      <div class="kpi"><span class="num v" id="kDelta"></span><span class="label">return on deployed capital</span><span class="sub" id="kCI"></span></div>
+      <div class="kpi"><span class="num v" id="kDD"></span><span class="label">median max drawdown</span><span class="sub" id="kDDu"></span></div>
+      <div class="kpi"><span class="num v" id="kR"></span><span class="label">median return of these buys</span><span class="sub" id="kRo"></span></div>
+    </section>
+
+    <section class="cell evChart">
+      <h2>Only this habit costs money</h2>
+      <p class="muted">Share of wallets better off when a rule blocks those buys. Below 50%, blocking them hurt.</p>
+      <div class="hbars" id="checks"></div>
+    </section>
+
+    <section class="cell evChart">
+      <h2>The further above entry, the worse</h2>
+      <p class="muted">Median return of add-on buys, by price vs first buy.</p>
+      <div class="vbars" id="dose"></div>
+    </section>
+
+    <section class="cell evText">
+      <h2>Alert levels</h2>
+      <dl class="levels">
+        <dt><span class="tag amber">Amber</span></dt><dd>Price above 1.1× your first buy in a token you still hold.</dd>
+        <dt><span class="tag red">Red</span></dt><dd>Above 1.65× in a pool with under $1.55M daily volume, or above 2× when volume is unknown.</dd>
+      </dl>
+    </section>
+
+    <section class="cell evText">
+      <h2>How it was tested</h2>
+      <ul class="how">
+        <li>Rules frozen on a dev set, then scored on <b id="hN"></b> independent wallets.</li>
+        <li>Baseline: same wallet, every buy shrunk to the same capital.</li>
+        <li>Each buy keeps the trader’s own exits; open positions marked at the end.</li>
+        <li>Demo wallets picked by rule (median win, median miss) and anonymized.</li>
+      </ul>
+      <p class="faint src">Source: Coingecko on-chain API · full protocol in RESULTS.md</p>
+    </section>
   </div>
-</section>
+</main>
 
-<footer class="foot faint" id="foot"></footer>
-
+<script src="tabs.js"></script>
 <script src="../src/core.js"></script>
 <script src="stats.js"></script>
 <script src="demo-data.js"></script>

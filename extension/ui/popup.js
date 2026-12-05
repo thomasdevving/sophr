@@ -3,7 +3,7 @@
   const s = await chrome.runtime.sendMessage({ type: 'STATE' });
   const ready = s.wallet && s.hasKey;
   $('statusTxt').textContent = ready ? 'Guarding' : 'Setup needed';
-  $('status').className = 'chip ' + (ready ? 'on' : 'off');
+  $('status').className = 'tag ' + (ready ? 'ok' : 'off');
   if (s.wallet) { $('wallet').textContent = s.wallet.slice(0, 6) + '…' + s.wallet.slice(-6); $('wallet').className = 'addr'; }
   else { $('wallet').textContent = s.hasKey ? 'Connect a wallet on any Solana dApp, or add it in Settings.' : 'Add your Coingecko API key in Settings.'; $('wallet').className = 'hint'; }
 
@@ -23,15 +23,15 @@
   }
   if (s.overrides.n) {
     const o = s.overrides;
-    $('ov').textContent = o.closed ? `Overrides: ${o.lost}/${o.closed} closed lost` : `${o.n} overrides, none closed`;
+    $('ov').textContent = o.closed ? `Overrides: ${o.lost}/${o.closed} lost` : `${o.n} overrides, none closed`;
   }
 
   const st = s.stats, p = st.pyramidMedianR, q = st.otherMedianR, m = Math.max(Math.abs(p), Math.abs(q)) || 1;
   $('factN').textContent = st.walletsEvaluated;
   $('valP').textContent = (p < 0 ? '−' : '+') + Math.abs(Math.round(p * 100)) + '%';
   $('valO').textContent = (q < 0 ? '−' : '+') + Math.abs(Math.round(q * 100)) + '%';
-  $('barP').style.width = (100 * Math.abs(p) / m).toFixed(1) + '%';
-  $('barO').style.width = (100 * Math.abs(q) / m).toFixed(1) + '%';
+  requestAnimationFrame(() => { $('barP').style.transform = `scaleX(${(Math.abs(p) / m).toFixed(4)})`;
+  $('barO').style.transform = `scaleX(${(Math.abs(q) / m).toFixed(4)})`; });
 
   $('replay').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/replay.html') });
   $('settings').onclick = $('settings2').onclick = () => chrome.runtime.openOptionsPage();
