@@ -1,5 +1,6 @@
 // Renders site/film.html to PNG frames with headless Chrome over the DevTools protocol, one exact frame per seek.
-// usage: node store/film.js <base-url> <out-dir> [fps=30] [width=1920] [--at=t1,t2,...]   (--at writes only those stills)
+// usage: node store/film.js <base-url> <out-dir> [fps=30] [width=1920] [--at=t1,t2,...] [--page=store/promo.html --h=1080]
+// (--at writes only those stills; --page renders another page with the same __seek/__dur API, at width x h)
 // Then: ffmpeg -framerate 30 -i <out-dir>/f%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 store/sophr-film.mp4
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -7,7 +8,9 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const args = process.argv.slice(2), flags = args.filter((a) => a.startsWith('--')), pos = args.filter((a) => !a.startsWith('--'));
 const [base, out, fps = 30, W = 1920] = pos;
 const at = (flags.find((f) => f.startsWith('--at=')) || '').slice(5).split(',').filter(Boolean).map(Number);
-const H = Math.round(W * 9 / 16);
+const flag = (k) => (flags.find((f) => f.startsWith(`--${k}=`)) || '').slice(k.length + 3);
+const H = +flag('h') || Math.round(W * 9 / 16);
+const PAGE = flag('page') ? `${flag('page')}?export` : `site/film.html?w=${W}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -29,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.result.value;
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: +W, height: H, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: `${base}/site/film.html?w=${W}` });
+  await send('Page.navigate', { url: `${base}/${PAGE}` });
   await sleep(1500);
   await evaluate('document.fonts.ready.then(() => true)');
   const dur = await evaluate('window.__dur');
