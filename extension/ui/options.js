@@ -32,9 +32,11 @@
   }
   // your own record per signal, from the wallet's cached history (the background worker computes it)
   const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
+  let todo = [];   // suggestions that differ from what is set now
   async function showProfile() {
     let r = null;
     try { r = await chrome.runtime.sendMessage({ type: 'PROFILE' }); } catch (e) { /* no wallet or offline */ }
+    $('useSugg').hidden = true; todo = [];
     if (!r || !r.profile) return;
     for (const sig of M.SIGNALS) {
       const p = r.profile[sig.id], row = document.querySelector(`.guard[data-sig="${sig.id}"] .gtxt`);
@@ -53,8 +55,30 @@
         el.append(` Chasing has not cost you so far. For wallets like that, blocking it afterwards helped ${pct(HB.calm.beat)} of ${HB.calm.n} new wallets. Notice is your call.`);
       row.appendChild(el);
     }
+    const g = await G.load();
+    for (const sig of M.SIGNALS) {
+      const sg = G.suggest(sig, r.profile[sig.id], r.personal && r.personal[sig.id]), li = document.querySelector(`.guard[data-sig="${sig.id}"]`);
+      if (!sg || !li) continue;
+      const btn = li.querySelector(`.mode button[data-mode="${sg.mode}"]`);
+      if (btn) btn.classList.add('sug');
+      const el = document.createElement('span');
+      el.className = 'gsug';
+      el.innerHTML = '<b></b><span></span>';
+      el.querySelector('b').textContent = `Suggested: ${G.LABEL[sg.mode]}`;
+      el.querySelector('span').textContent = (g[sig.id] === sg.mode ? ' · already set. ' : ' · ') + sg.why[0].toUpperCase() + sg.why.slice(1) + '.';
+      li.querySelector('.gtxt').appendChild(el);
+      if (g[sig.id] !== sg.mode) todo.push([sig, sg.mode]);
+    }
+    $('useSugg').hidden = !todo.length;
+    $('useSugg').textContent = `Use suggestions (${todo.length})`;
   }
   await renderGuards();
+  $('useSugg').onclick = async () => {
+    const n = todo.length;
+    for (const [sig, m] of todo) await G.save(sig.id, m);
+    await renderGuards();
+    msg('guardMsg', `Applied ${n} suggestion${n === 1 ? '' : 's'}. Change any of them whenever you like.`, 'ok');
+  };
   $('resetGuards').onclick = async () => { await G.reset(); await renderGuards(); msg('guardMsg', 'Back to the defaults.', 'ok'); };
 
   // ---------- wallet and platforms
