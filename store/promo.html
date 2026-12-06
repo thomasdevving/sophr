@@ -163,9 +163,10 @@
   #outLogo { left: 440px; top: 300px; width: 200px; height: 162px; }
   #outName { position: absolute; left: 0; right: 0; top: 500px; text-align: center; font: 700 150px/1 var(--display); letter-spacing: -.05em; }
   #outTag { position: absolute; left: 0; right: 0; top: 690px; text-align: center; font: 500 40px/1.2 var(--sans); color: var(--muted); }
-  #outPill { position: absolute; left: 50%; top: 790px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 18px 30px; border-radius: 999px;
-    border: 1.5px solid rgba(62, 224, 143, .4); background: rgba(62, 224, 143, .1); font: 600 26px/1 var(--sans); white-space: nowrap; }
-  #outPill b { color: var(--sophr); font-weight: 600; }
+  #outEnd { position: absolute; left: 0; right: 0; top: 790px; text-align: center; }
+  #outRule { display: block; width: 72px; height: 2px; margin: 0 auto 30px; background: var(--sophr); }
+  #outUrl { font: 600 40px/1.1 var(--display); letter-spacing: -.02em; }
+  #outSub { margin-top: 12px; font: 500 21px/1 var(--sans); color: var(--muted); }
   #wm { position: absolute; left: 84px; top: 952px; display: flex; align-items: center; gap: 12px; font: 600 24px/1 var(--display); letter-spacing: -.02em; color: rgba(238, 243, 239, .7); }
   #wm .logo { position: static; width: 34px; height: 28px; }
   #fine { position: absolute; left: 0; right: 0; top: 1020px; text-align: center; font: 400 17px/1 var(--sans); color: rgba(161, 178, 169, .85); }
@@ -282,7 +283,7 @@
   <svg id="outLogo" class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path id="oA" d="M46 193 L586 21 L571 163 L30 331 Z"/><path id="oB" d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>
   <div id="outName">Sophr</div>
   <div id="outTag">Stop chasing your own winners.</div>
-  <div id="outPill">Free Chrome extension<b>sophr.vercel.app</b></div>
+  <div id="outEnd"><i id="outRule"></i><div id="outUrl">sophr.vercel.app</div><div id="outSub">Free for Chrome</div></div>
 
   <div id="wm"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr</div>
   <div id="fine">Illustration. Research figures from Sophr's public holdout. Not financial advice.</div>
@@ -374,6 +375,7 @@
   const WORDS = [['w1', T.claims + 0.1], ['w2', T.claims + 0.75], ['w3', T.claims + 1.4]].map(([id, a]) => ({ el: $(id), chars: kinSetup($(id)), a }));
   const outName = { el: $('outName'), chars: kinSetup($('outName')) };
   const outTag = { el: $('outTag'), chars: kinSetup($('outTag')) };
+  const outUrl = { el: $('outUrl'), chars: kinSetup($('outUrl')) };
 
   // ---------- the price line: few points, small wobble, drawn as a smooth curve
   let seed = 23; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -619,8 +621,11 @@
     kin(outName.el, outName.chars, t, T.outro + 0.35, null, 0.05);
     outName.el.style.transform = `scale(${drift})`;
     kin(outTag.el, outTag.chars, t, T.outro + 0.9, null, 0.014);
-    const pl = p(t, T.outro + 1.6, T.outro + 2.3, 'back');
-    set($('outPill'), clamp(pl), `translateX(-50%) translateY(${(1 - pl) * 20}px) scale(${0.9 + 0.1 * pl})`);
+    const rl = p(t, T.outro + 1.5, T.outro + 2.2, 'expo');
+    $('outRule').style.transform = `scaleX(${rl.toFixed(3)})`;
+    kin(outUrl.el, outUrl.chars, t, T.outro + 1.7, null, 0.02);
+    const sb = p(t, T.outro + 2.2, T.outro + 2.9, 'expo');
+    set($('outSub'), sb, `translateY(${((1 - sb) * 10).toFixed(1)}px)`);
     set($('wm'), Math.max(win(t, 1.0, T.intercept - 0.3, 0.6, 0.3), win(t, S(1) - 0.3, T.proof - 0.5, 0.4, 0.4)), '');
     set($('fine'), win(t, 1.0, DUR + 1, 0.6, 0.1), '');
 
