@@ -98,6 +98,35 @@
   .seg i { position: absolute; top: 4px; left: 4px; width: 96px; bottom: 4px; border-radius: 999px; background: var(--amber); }
   .seg u { position: absolute; top: 1px; bottom: 1px; width: 102px; border-radius: 999px; border: 2px dashed rgba(62, 224, 143, .9); text-decoration: none; opacity: 0; }
 
+  /* browser window + extension */
+  .bw { position: absolute; border-radius: 26px; overflow: hidden; background: #0b1210; border: 1.5px solid rgba(255, 255, 255, .12); box-shadow: 0 50px 110px -40px rgba(0, 0, 0, .95); }
+  .bwBar { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 18px; background: #111a16; border-bottom: 1.5px solid rgba(255, 255, 255, .08); }
+  .bwDots { display: flex; gap: 8px; } .bwDots i { width: 13px; height: 13px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+  .bwUrl { flex: 1; margin: 0 8px; height: 40px; border-radius: 999px; background: rgba(255, 255, 255, .06); display: flex; align-items: center; padding: 0 18px; font-size: 18px; color: var(--muted); }
+  .bwIcon { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--faint); }
+  .bwIcon svg { width: 24px; height: 24px; }
+  .bwIcon.sophr { background: rgba(62, 224, 143, .12); color: var(--sophr); }
+  .bwIcon.sophr .logo { position: static; width: 27px; height: 22px; }
+  .bwIcon b { position: absolute; inset: -5px; border-radius: 15px; border: 2px solid var(--sophr); opacity: 0; }
+  .bwWallet { padding: 11px 16px; border-radius: 999px; background: rgba(255, 255, 255, .06); font: 500 17px/1 var(--mono); }
+  .bwView { position: relative; height: calc(100% - 66px); }
+  .dapp { position: absolute; left: 40px; top: 40px; width: 380px; padding: 24px; border-radius: 22px; background: rgba(255, 255, 255, .035); border: 1.5px solid rgba(255, 255, 255, .07); }
+  .dapp b { font: 600 22px/1 var(--display); }
+  .dapp .f { margin-top: 18px; height: 70px; border-radius: 16px; background: rgba(255, 255, 255, .05); display: flex; align-items: center; padding: 0 18px; font: 600 26px/1 var(--display); color: var(--muted); }
+  .dapp .go { margin-top: 18px; height: 58px; border-radius: 16px; background: #f4f7f4; color: #06100b; display: grid; place-items: center; font: 700 22px/1 var(--display); }
+  .xpop { position: absolute; width: 360px; padding: 20px 22px 14px; border-radius: 20px; background: linear-gradient(180deg, #15241d, #0b130f); border: 1.5px solid rgba(62, 224, 143, .32); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .9); transform-origin: 80% 0; }
+  .xpTop { display: flex; align-items: center; gap: 10px; font: 600 22px/1 var(--display); margin-bottom: 8px; }
+  .xpTop .logo { position: static; width: 32px; height: 26px; }
+  .xbtns { justify-content: flex-start; gap: 8px; padding-bottom: 4px; }
+  .xbtns i { font: 600 15px/1 var(--sans); font-style: normal; padding: 9px 13px; border-radius: 999px; background: rgba(255, 255, 255, .07); color: var(--text); }
+  .xbtns i.p { background: #f4f7f4; color: #06100b; }
+  .xr b.a { font-size: 12px; }
+  .tag.ok { color: var(--sophr); background: rgba(62, 224, 143, .13); }
+  .xr { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1.5px solid rgba(255, 255, 255, .06); font-size: 18px; color: var(--muted); }
+  .xr b { font-weight: 700; color: var(--text); } .xr b.r { color: var(--red); } .xr b.a { color: var(--amber); } .xr b.g { color: var(--sophr); } .xr code { font: 500 16px/1 var(--mono); color: var(--text); }
+
+  #bw4 .dapp { top: 100px; }
+
   /* 4 warn / stop */
   .notice { position: absolute; display: flex; align-items: center; gap: 14px; padding: 16px 22px; border-radius: 18px; background: #1b2420; border: 1.5px solid rgba(240, 169, 62, .45); white-space: nowrap; }
   .notice .nd { width: 12px; height: 12px; border-radius: 50%; background: var(--amber); }
@@ -128,14 +157,7 @@
   .doneTxt { position: absolute; left: 0; right: 0; text-align: center; font: 600 32px/1.3 var(--display); letter-spacing: -.02em; }
   .doneTxt span { display: block; font: 400 23px/1.4 var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 6px; }
 
-  /* proof + claims + outro */
-  #done { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; overflow: visible; }
-  #dTrack { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 22; }
-  #dRing { fill: none; stroke: var(--sophr); stroke-width: 22; stroke-linecap: round; }
-  #dots { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; }
-  #pct { position: absolute; left: 0; right: 0; top: 400px; text-align: center; }
-  #pct b { display: block; font: 700 150px/1 var(--display); letter-spacing: -.05em; }
-  #pct span { display: block; margin: 16px auto 0; width: 330px; font: 500 21px/1.35 var(--sans); color: var(--muted); }
+  /* claims + outro */
   .word { position: absolute; left: 0; right: 0; top: 486px; text-align: center; font: 700 108px/1 var(--display); letter-spacing: -.05em; }
   .word .w { padding-bottom: .14em; }
   #outLogo { left: 440px; top: 300px; width: 200px; height: 162px; }
@@ -172,8 +194,24 @@
   <div id="vig"></div>
 
   <div id="track">
-    <!-- 1 it learns how you trade -->
+    <!-- 0 it is a browser extension -->
     <section class="pane" style="left:0">
+      <div class="bw k" id="bw0" style="left:84px; top:390px; width:912px; height:530px">
+        <div class="bwBar"><span class="bwDots"><i></i><i></i><i></i></span><span class="bwUrl">Any Solana dApp</span><span class="bwIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H17v4h-4v-1.5a2 2 0 0 0-4 0V18H5v-4h1.5a2 2 0 0 0 0-4H5V6h4z"/></svg></span><span class="bwIcon sophr" id="ext0"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg><b></b></span><span class="bwWallet">7xKX…a91F</span></div>
+        <div class="bwView"><div class="dapp"><b>Swap</b><div class="f">0.5 SOL</div><div class="f">4.21M BONKE</div><div class="go">Swap</div></div>
+          <div class="xpop" id="xpop" style="left:470px; top:14px">
+            <div class="xpTop"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr<span class="tag ok">Guarding</span></div>
+            <div class="xr k"><span>Wallet</span><code>7xKX…a91F</code></div>
+            <div class="xr k"><span><b>WIF</b> · Cancelled</span><b class="r">+42%</b></div>
+            <div class="xr k"><span><b>Marathon session</b> · Notice</span><b class="a">●</b></div>
+            <div class="xr k xbtns"><i class="p">Open replay</i><i>Sophr log</i><i>Settings</i></div>
+          </div>
+        </div>
+      </div>
+      <div class="cur" id="cur0"></div>
+    </section>
+    <!-- 1 it learns how you trade -->
+    <section class="pane" style="left:1080px">
       <div class="box k" id="hist" style="left:150px; top:420px; width:780px">
         <div class="boxHead">Your trades<span>last 90 days</span></div>
         <div class="tr first k"><span class="s">BUY</span><b>BONKE</b><span class="v">$48</span><span class="d">12 Nov</span><i class="chip">First entry</i></div>
@@ -186,34 +224,35 @@
     </section>
 
     <!-- 2 it finds where you lose money -->
-    <section class="pane" style="left:1080px">
+    <section class="pane" style="left:2160px">
       <div class="box k" id="diag" style="left:110px; top:372px; width:860px">
         <div class="boxHead">Where your money went<span>closed buys, 90 days</span></div>
         <div class="dg k"><div class="dgT"><b>Adding to a winner</b><i class="cost">Cost you</i><span class="usd neg" data-v="-214">−$214</span></div><div class="dgS">12 of 21 lost. Bought far above your first entry.</div><div class="bar"><i style="--w:1"></i></div></div>
-        <div class="dg k"><div class="dgT"><b>Buying right after a loss</b><i class="cost">Cost you</i><span class="usd neg" data-v="-96">−$96</span></div><div class="dgS">You buy 5.2× faster after a loss. 9 of 14 lost.</div><div class="bar"><i style="--w:.45"></i></div></div>
+        <div class="dg k"><div class="dgT"><b>Jumping straight back in</b><i class="cost">Cost you</i><span class="usd neg" data-v="-96">−$96</span></div><div class="dgS">You buy 5.2× faster after a loss. 9 of 14 lost.</div><div class="bar"><i style="--w:.45"></i></div></div>
         <div class="dg k"><div class="dgT"><b>Marathon sessions</b><span class="usd neg" data-v="-41">−$41</span></div><div class="dgS">3 h or more without a break. 6 of 11 lost.</div><div class="bar"><i style="--w:.19"></i></div></div>
         <div class="dg k" style="padding-bottom:26px"><div class="dgT"><b>Everything else</b><span class="usd pos" data-v="62">+$62</span></div><div class="dgS">Your other buys did fine.</div><div class="bar ok"><i style="--w:.29"></i></div></div>
       </div>
     </section>
 
     <!-- 3 it suggests what to guard -->
-    <section class="pane" style="left:2160px">
+    <section class="pane" style="left:3240px">
       <div class="box k" id="sugg" style="left:84px; top:400px; width:912px">
         <div class="boxHead">Your warnings<span class="btn" id="useBtn">Use suggestions</span></div>
         <div class="hb k"><div class="hbT"><b>Adding to a winner</b><span><i class="cost">Cost you $214</i>Suggested: block</span></div><div class="seg" data-a="1" data-b="2"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
-        <div class="hb k"><div class="hbT"><b>Buying right after a loss</b><span><i class="cost">Cost you $96</i>Suggested: notice</span></div><div class="seg" data-a="0" data-b="1"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
+        <div class="hb k"><div class="hbT"><b>Jumping straight back in</b><span><i class="cost">Cost you $96</i>Suggested: notice</span></div><div class="seg" data-a="0" data-b="1"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
         <div class="hb k"><div class="hbT"><b>Marathon session</b><span>Suggested: notice</span></div><div class="seg" data-a="0" data-b="1"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
-        <div class="hb k" style="padding-bottom:24px"><div class="hbT"><b>Hot hand</b><span>Has not cost you. Suggested: off</span></div><div class="seg" data-a="1" data-b="0"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
+        <div class="hb k" style="padding-bottom:24px"><div class="hbT"><b>Trying to win it back</b><span>Made you money. Suggested: off</span></div><div class="seg" data-a="1" data-b="0"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
       </div>
       <i class="rip" id="uRip" style="border-color:var(--sophr)"></i>
       <div class="cur" id="cur3"></div>
     </section>
 
     <!-- 4 it warns you, or stops you -->
-    <section class="pane" style="left:3240px">
-      <div class="notice" id="notice" style="left:84px; top:390px"><i class="nd"></i><b>Marathon session</b><span>3 h without a break. Notice only.</span></div>
-      <div class="held" id="held" style="left:84px; top:360px"><i class="spin" id="spin"></i>Checked before your wallet opens</div>
-      <div class="box k card" id="card" style="left:230px; top:440px; width:620px">
+    <section class="pane" style="left:4320px">
+      <div class="bw" id="bw4" style="left:84px; top:330px; width:912px; height:620px"><div class="bwBar"><span class="bwDots"><i></i><i></i><i></i></span><span class="bwUrl">Any Solana dApp</span><span class="bwIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H17v4h-4v-1.5a2 2 0 0 0-4 0V18H5v-4h1.5a2 2 0 0 0 0-4H5V6h4z"/></svg></span><span class="bwIcon sophr" id="ext4"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg><b></b></span><span class="bwWallet">7xKX…a91F</span></div><div class="bwView" id="bw4v"><div class="dapp"><b>Swap</b><div class="f">0.5 SOL</div><div class="f">4.21M BONKE</div><div class="go">Swap</div></div></div></div>
+      <div class="notice" id="notice" style="left:124px; top:420px"><i class="nd"></i><b>Marathon session</b><span>3 h without a break. Notice only.</span></div>
+      <div class="held" id="held" style="left:124px; top:420px"><i class="spin" id="spin"></i>Checked before your wallet opens</div>
+      <div class="box k card" id="card" style="left:230px; top:418px; width:620px; transform-origin:50% 0">
         <div class="cTop k"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr<span class="tag">Far above entry</span></div>
         <div class="cBig k"><b id="cNum">+140%</b><em>vs your first buy</em></div>
         <div class="cH k">You already hold BONKE</div>
@@ -222,8 +261,8 @@
         <div class="cBtns k"><span class="cb ok" id="cCancel">Cancel buy</span><span class="cb">Buy anyway</span></div>
       </div>
       <i class="rip" id="cRip" style="border-color:var(--sophr)"></i>
-      <div class="doneDisc" id="doneDisc" style="left:440px; top:500px"><svg viewBox="0 0 100 100"><path id="doneChk" d="M24 52 L42 70 L77 33"/></svg></div>
-      <div class="doneTxt" id="doneTxt" style="top:740px">Buy cancelled<span>Nothing was signed. Your wallet never opened.</span></div>
+      <div class="doneDisc" id="doneDisc" style="left:440px; top:470px"><svg viewBox="0 0 100 100"><path id="doneChk" d="M24 52 L42 70 L77 33"/></svg></div>
+      <div class="doneTxt" id="doneTxt" style="top:730px">Buy cancelled<span>Nothing was signed. Your wallet never opened.</span></div>
       <div class="cur" id="cur4"></div>
     </section>
   </div>
@@ -236,13 +275,6 @@
   <i id="lgRing"></i>
   <svg id="lg" class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path id="lgA" d="M46 193 L586 21 L571 163 L30 331 Z"/><path id="lgB" d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>
 
-  <canvas id="dots" width="1080" height="1080"></canvas>
-  <svg id="done" viewBox="0 0 1080 1080">
-    <circle id="dTrack" cx="540" cy="540" r="200"/>
-    <circle id="dRing" cx="540" cy="540" r="200" transform="rotate(-90 540 540)"/>
-  </svg>
-  <div id="pct"><b id="pctV">0%</b><span>of 612 wallets Sophr never saw did better with it than by just trading smaller</span></div>
-
   <div class="word" id="w1">Read-only.</div>
   <div class="word" id="w2">Never signs.</div>
   <div class="word" id="w3">Fails open.</div>
@@ -250,7 +282,7 @@
   <svg id="outLogo" class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path id="oA" d="M46 193 L586 21 L571 163 L30 331 Z"/><path id="oB" d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>
   <div id="outName">Sophr</div>
   <div id="outTag">Stop chasing your own winners.</div>
-  <div id="outPill">Free for Chrome<b>sophr.vercel.app</b></div>
+  <div id="outPill">Free Chrome extension<b>sophr.vercel.app</b></div>
 
   <div id="wm"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr</div>
   <div id="fine">Illustration. Research figures from Sophr's public holdout. Not financial advice.</div>
@@ -261,15 +293,16 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const CURSOR = '<svg viewBox="0 0 24 24"><path d="M5 3l14 8.2-6.1 1.4L10 19z" fill="#f4f7f4" stroke="#050807" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-  for (const id of ['cur1', 'cur3', 'cur4']) $(id).innerHTML = CURSOR;
+  for (const id of ['cur0', 'cur1', 'cur3', 'cur4']) $(id).innerHTML = CURSOR;
 
   // ---------- timeline (seconds)
   const T = { run: [0.6, 6.6], buyIn: 7.0, click1: 9.2, crash: [9.6, 13.8], slam: 11.4, rewind: [15.0, 16.8], click2: 16.9, intercept: 17.0, steps: 19.6, step: 5.6 };
-  T.proof = T.steps + 3 * T.step + 7.2;   // the last scene runs longer: notice, held buy, card, cancel
-  T.claims = T.proof + 4.2;
+  T.proof = T.steps + 4 * T.step + 7.2;   // end of the scenes; the last one runs longer: notice, held buy, card, cancel
+  T.claims = T.proof + 0.3;
   T.outro = T.claims + 2.4;
   const DUR = T.outro + 4.4;
   const S = (i) => T.steps + i * T.step;
+  const CARD_S = 0.86;
 
   // ---------- easing + helpers
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -328,10 +361,11 @@
     ['This is where the gains <span class="neg">go back.</span>', 10.3, 14.7],
     ['Rewind.', 15.05, 16.6],
     ['This time, <em>Sophr</em> is watching.', 17.2, 19.15],
-    ['It learns <em>how you trade.</em>', S(0) + 0.35, S(1) - 0.55, 'From your public wallet history: what you buy, your usual size and pace, and your <b>first entry on every token</b>.'],
-    ['It finds <span class="neg">where you lose money.</span>', S(1) + 0.35, S(2) - 0.55, 'Every habit gets your own record: how often it lost, and <b>what it cost you</b>.'],
-    ['It tells you <em>what to guard.</em>', S(2) + 0.35, S(3) - 0.55, 'Habits that cost you get a warning or a block. <b>Every one is your call:</b> off, notice or block.'],
-    ['It warns you, <em>or stops you.</em>', S(3) + 0.35, T.proof - 0.55, 'A notice for small slips. For the costly ones, a card <b>before your wallet even opens</b>.'],
+    ['Sophr is a <em>Chrome extension.</em>', S(0) + 0.35, S(1) - 0.55, 'It sits in your browser, next to your wallet. Works on Jupiter, Raydium, pump.fun, Axiom and <b>any Solana dApp</b>.'],
+    ['It learns <em>how you trade.</em>', S(1) + 0.35, S(2) - 0.55, 'From your public wallet history: what you buy, your usual size and pace, and your <b>first entry on every token</b>.'],
+    ['It finds <span class="neg">where you lose money.</span>', S(2) + 0.35, S(3) - 0.55, 'Every habit gets your own record: how often it lost, and <b>what it cost you</b>.'],
+    ['It tells you <em>what to guard.</em>', S(3) + 0.35, S(4) - 0.55, 'Habits that cost you get a warning or a block. <b>Every one is your call:</b> off, notice or block.'],
+    ['It warns you, <em>or stops you.</em>', S(4) + 0.35, T.proof - 0.55, 'A notice for small slips. For the costly ones, a card <b>before your wallet even opens</b>.'],
   ].map(([html, a, b, sub]) => {
     const el = document.createElement('div'); el.className = 'cap'; el.innerHTML = html; $('caps').appendChild(el);
     let s = null; if (sub) { s = document.createElement('div'); s.className = 'sub'; s.innerHTML = sub; $('subs').appendChild(s); }
@@ -395,26 +429,6 @@
     return [540 + dx * Math.cos(a) - dy * Math.sin(a), 540 + dx * Math.sin(a) + dy * Math.cos(a)];
   }
 
-  // ---------- 612 wallets on a golden-angle spiral; 410 (67%) light up
-  const dctx = $('dots').getContext('2d');
-  const DOTS = Array.from({ length: 612 }, (_, i) => { const r = 250 + Math.sqrt(i / 611) * 200, a = i * 2.39996; return { x: 540 + r * Math.cos(a), y: 540 + r * Math.sin(a), d: rnd() }; });
-  const order = DOTS.map((d, i) => [d.d, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const lit = new Uint8Array(612);
-  function drawDots(t, show, zoom) {
-    dctx.clearRect(0, 0, 1080, 1080);
-    if (show <= 0) return;
-    const n = Math.round(410 * p(t, T.proof + 0.9, T.proof + 2.8, 'out'));
-    lit.fill(0); for (let j = 0; j < n; j++) lit[order[j]] = 1;
-    for (let i = 0; i < 612; i++) {
-      const d = DOTS[i], k = p(t, T.proof + 0.1 + (i / 612) * 0.9, T.proof + 0.5 + (i / 612) * 0.9, 'back');
-      if (k <= 0) continue;
-      dctx.globalAlpha = show * (lit[i] ? 0.95 : 0.35);
-      dctx.fillStyle = lit[i] ? '#3ee08f' : '#5a6b63';
-      dctx.beginPath(); dctx.arc(540 + (d.x - 540) * zoom, 540 + (d.y - 540) * zoom, 4.4 * k, 0, 6.2832); dctx.fill();
-    }
-    dctx.globalAlpha = 1;
-  }
-
   // ---------- measured once: click targets inside the panes, caption heights
   const POS = {};
   function measure() {
@@ -425,8 +439,11 @@
     const at = (el) => { const pane = el.closest('.pane').getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: (b.left - pane.left + b.width / 2) / sc, y: (b.top - pane.top + b.height / 2) / sc }; };
     POS.cancel = at($('cCancel'));
     POS.use = at($('useBtn'));
+    POS.ext0 = at($('ext0')); POS.ext4 = at($('ext4'));
     for (const k of CAPS) { k.el.style.visibility = 'visible'; k.h = k.el.getBoundingClientRect().height / sc; }
     saved.forEach(([el, tf, v]) => { el.style.transform = tf; el.style.visibility = v; });
+    // the card is drawn at CARD_S, scaled from its top centre
+    POS.cancel = { x: 540 + (POS.cancel.x - 540) * CARD_S, y: 418 + (POS.cancel.y - 418) * CARD_S };
     for (const k of CAPS) if (k.s) k.s.style.top = (96 + k.h + 20) + 'px';
   }
   const fmtPct = (v) => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)) + '%';
@@ -436,7 +453,7 @@
     const k = p(t, a + i * gap, a + i * gap + 0.8, 'expo');
     el.style.opacity = k.toFixed(3); el.style.transform = `translateY(${((1 - k) * dy).toFixed(1)}px)`;
   });
-  const HIST = kids('hist'), DIAG = kids('diag'), SUGG = kids('sugg'), CARD = kids('card');
+  const XROWS = kids('xpop'), HIST = kids('hist'), DIAG = kids('diag'), SUGG = kids('sugg'), CARD = kids('card');
   const bars = [...document.querySelectorAll('#diag .bar i')], usds = [...document.querySelectorAll('#diag .usd')];
   const segs = [...document.querySelectorAll('#sugg .seg')];
 
@@ -509,31 +526,43 @@
     const la = p(t, T.intercept, T.intercept + 0.8, 'expo'), lb = p(t, T.intercept + 0.08, T.intercept + 0.88, 'expo');
     $('lgA').style.transform = `translate(${(1 - la) * -800}px, ${(1 - la) * 80}px)`;
     $('lgB').style.transform = `translate(${(1 - lb) * 800}px, ${(1 - lb) * -40}px)`;
-    const dock = p(t, T.steps - 0.9, T.steps + 0.1, 'expoIO');
-    const WM = { x: 84 + 17, y: 952 + 14 };
-    set($('lg'), Math.min(p(t, T.intercept - 0.02, T.intercept + 0.1), 1 - p(t, T.steps + 0.05, T.steps + 0.15)),
-      `translate(${mix(0, WM.x - 540, dock)}px, ${mix(0, WM.y - 540, dock)}px) scale(${mix(1, 34 / 260, dock) * (1 + 0.02 * Math.sin((t - T.intercept) * 2.2) * p(t, T.intercept + 0.9, T.intercept + 1.5) * (1 - dock))})`);
+    const dock = p(t, T.steps - 0.2, T.steps + 1.0, 'expoIO'), slide = (1 - p(t, T.steps - 0.4, T.steps + 0.7, 'expo')) * 220;
+    const EXT = { x: POS.ext0.x + slide, y: POS.ext0.y };
+    set($('lg'), Math.min(p(t, T.intercept - 0.02, T.intercept + 0.1), 1 - p(t, T.steps + 0.95, T.steps + 1.05)),
+      `translate(${mix(0, EXT.x - 540, dock)}px, ${mix(0, EXT.y - 540, dock)}px) scale(${mix(1, 27 / 260, dock) * (1 + 0.02 * Math.sin((t - T.intercept) * 2.2) * p(t, T.intercept + 0.9, T.intercept + 1.5) * (1 - dock))})`);
+    $('ext0').querySelector('.logo').style.opacity = p(t, T.steps + 0.95, T.steps + 1.05).toFixed(3);
     const rg = clamp((t - T.intercept - 0.7) / 1.1);
     $('lgRing').style.opacity = (rg > 0 && rg < 1 ? (1 - rg) * 0.7 : 0).toFixed(3);
     $('lgRing').style.transform = `scale(${0.6 + rg * 2.0})`;
 
     // ---------- the four scenes on one track
     let tx = 0;
-    for (let i = 1; i < 4; i++) tx -= 1080 * p(t, S(i) - 0.55, S(i) + 0.6, 'expoIO');
+    for (let i = 1; i < 5; i++) tx -= 1080 * p(t, S(i) - 0.55, S(i) + 0.6, 'expoIO');
     const tIn = p(t, T.steps - 0.4, T.steps + 0.7, 'expo'), tOut = p(t, T.proof - 0.5, T.proof + 0.3, 'io');
-    let moving = 0; for (let i = 1; i < 4; i++) moving = Math.max(moving, Math.sin(Math.PI * clamp((t - S(i) + 0.55) / 1.15)));
+    let moving = 0; for (let i = 1; i < 5; i++) moving = Math.max(moving, Math.sin(Math.PI * clamp((t - S(i) + 0.55) / 1.15)));
     set($('track'), tIn * (1 - tOut), `translateX(${tx + (1 - tIn) * 220}px) scale(${1 - 0.04 * moving - 0.08 * tOut})`, tOut * 8);
     $('track').style.transformOrigin = `${540 - tx}px 640px`;
 
+    // 0 it is a browser extension: the icon in the toolbar, a click, the popup
+    stagger([$('bw0')], t, S(0) - 0.1, 0, 40);
+    const click0 = S(0) + 2.1, c0 = p(t, S(0) + 1.2, click0 - 0.1, 'io');
+    set($('cur0'), win(t, S(0) + 1.1, click0 + 1.0, 0.3, 0.4), `translate(${mix(POS.ext0.x - 160, POS.ext0.x + 4, c0) - 10}px, ${mix(POS.ext0.y + 420, POS.ext0.y + 6, c0) - 6}px) scale(${press(t, click0)})`);
+    $('ext0').style.transform = `scale(${press(t, click0)})`;
+    const rg0 = clamp((t - click0) / 0.7);
+    $('ext0').querySelector('b').style.opacity = (rg0 > 0 && rg0 < 1 ? 1 - rg0 : 0).toFixed(3);
+    $('ext0').querySelector('b').style.transform = `scale(${1 + rg0 * 0.5})`;
+    const xp = p(t, click0 + 0.1, click0 + 0.7, 'expo');
+    set($('xpop'), xp, `translateY(${(1 - xp) * -12}px) scale(${mix(0.92, 1, xp)})`);
+    stagger(XROWS, t, click0 + 0.35, 0.14, 14);
     // 1 learn
-    stagger([$('hist')], t, S(0) + 0.1, 0, 40); stagger(HIST, t, S(0) + 0.5, 0.12);
+    stagger([$('hist')], t, S(1) + 0.1, 0, 40); stagger(HIST, t, S(1) + 0.5, 0.12);
     // 2 diagnose: bars grow, amounts count
-    stagger([$('diag')], t, S(1) - 0.2, 0, 40); stagger(DIAG, t, S(1) + 0.4, 0.35);
-    bars.forEach((b, i) => { const k = p(t, S(1) + 0.9 + i * 0.35, S(1) + 2.1 + i * 0.35, 'out'); b.style.transform = `scaleX(${(k * +b.style.getPropertyValue('--w')).toFixed(4)})`; });
-    usds.forEach((u, i) => { const k = p(t, S(1) + 0.9 + i * 0.35, S(1) + 2.1 + i * 0.35, 'out'); u.textContent = fmtUsd(+u.dataset.v * k); });
+    stagger([$('diag')], t, S(2) - 0.2, 0, 40); stagger(DIAG, t, S(2) + 0.4, 0.35);
+    bars.forEach((b, i) => { const k = p(t, S(2) + 0.9 + i * 0.35, S(2) + 2.1 + i * 0.35, 'out'); b.style.transform = `scaleX(${(k * +b.style.getPropertyValue('--w')).toFixed(4)})`; });
+    usds.forEach((u, i) => { const k = p(t, S(2) + 0.9 + i * 0.35, S(2) + 2.1 + i * 0.35, 'out'); u.textContent = fmtUsd(+u.dataset.v * k); });
     // 3 suggest: suggestions light up, then "Use suggestions" applies them
-    stagger([$('sugg')], t, S(2) - 0.2, 0, 40); stagger(SUGG, t, S(2) + 0.4, 0.12);
-    const clickU = S(2) + 3.0, apply = p(t, clickU + 0.1, clickU + 0.8, 'expo');
+    stagger([$('sugg')], t, S(3) - 0.2, 0, 40); stagger(SUGG, t, S(3) + 0.4, 0.12);
+    const clickU = S(3) + 3.0, apply = p(t, clickU + 0.1, clickU + 0.8, 'expo');
     segs.forEach((sg, i) => {
       const a = +sg.dataset.a, b = +sg.dataset.b, v = mix(a, b, p(t, clickU + 0.1 + i * 0.12, clickU + 0.8 + i * 0.12, 'expo'));
       const th = sg.querySelector('i'); th.style.transform = `translateX(${(v * 96).toFixed(1)}px)`;
@@ -541,44 +570,36 @@
       [...sg.querySelectorAll('span')].forEach((s, j) => s.classList.toggle('on', j === r));
       const u = sg.querySelector('u');
       u.style.left = (1 + b * 96) + 'px';
-      u.style.opacity = (a !== b ? (0.5 + 0.5 * Math.sin((t - S(2)) * 5)) * p(t, S(2) + 1.3 + i * 0.15, S(2) + 1.7 + i * 0.15) * (1 - apply) : 0).toFixed(3);
+      u.style.opacity = (a !== b ? (0.5 + 0.5 * Math.sin((t - S(3)) * 5)) * p(t, S(3) + 1.3 + i * 0.15, S(3) + 1.7 + i * 0.15) * (1 - apply) : 0).toFixed(3);
     });
-    const cu3 = p(t, S(2) + 1.8, clickU - 0.15, 'io');
-    set($('cur3'), win(t, S(2) + 1.7, clickU + 0.6, 0.3, 0.4), `translate(${mix(POS.use.x + 120, POS.use.x + 6, cu3) - 10}px, ${mix(POS.use.y + 380, POS.use.y + 6, cu3) - 6}px) scale(${press(t, clickU)})`);
+    const cu3 = p(t, S(3) + 1.8, clickU - 0.15, 'io');
+    set($('cur3'), win(t, S(3) + 1.7, clickU + 0.6, 0.3, 0.4), `translate(${mix(POS.use.x + 120, POS.use.x + 6, cu3) - 10}px, ${mix(POS.use.y + 380, POS.use.y + 6, cu3) - 6}px) scale(${press(t, clickU)})`);
     $('useBtn').style.transform = `scale(${press(t, clickU)})`;
     ripple($('uRip'), t, clickU, POS.use.x, POS.use.y);
     // 4 warn: a notice slides in and out, then a held buy, then the card and Cancel
-    const nIn = p(t, S(3) + 0.3, S(3) + 1.0, 'expo'), nOut = p(t, S(3) + 1.9, S(3) + 2.3, 'in');
+    stagger([$('bw4')], t, S(4) - 0.2, 0, 40);
+    $('bw4v').style.opacity = (0.35 * (1 - p(t, S(4) + 4.9, S(4) + 5.4))).toFixed(3);
+    const pulse = win(t, S(4) + 0.3, S(4) + 3.3, 0.2, 0.3) * (0.55 + 0.45 * Math.sin((t - S(4)) * 6));
+    $('ext4').querySelector('b').style.opacity = pulse.toFixed(3);
+    const nIn = p(t, S(4) + 0.3, S(4) + 1.0, 'expo'), nOut = p(t, S(4) + 1.9, S(4) + 2.3, 'in');
     set($('notice'), nIn * (1 - nOut), `translateX(${(1 - nIn) * -60 + nOut * -30}px)`);
-    const hIn = p(t, S(3) + 2.2, S(3) + 2.7, 'expo'), hOut = p(t, S(3) + 3.0, S(3) + 3.3, 'in');
+    const hIn = p(t, S(4) + 2.2, S(4) + 2.7, 'expo'), hOut = p(t, S(4) + 3.0, S(4) + 3.3, 'in');
     set($('held'), hIn * (1 - hOut), `translateY(${(1 - hIn) * 14}px)`);
     $('spin').style.transform = `rotate(${(t * 300) % 360}deg)`;
-    const cIn = p(t, S(3) + 2.7, S(3) + 3.6, 'expo'), cOut = p(t, S(3) + 5.0, S(3) + 5.4, 'inExpo');
+    const cIn = p(t, S(4) + 2.7, S(4) + 3.6, 'expo'), cOut = p(t, S(4) + 5.0, S(4) + 5.4, 'inExpo');
     // the card needs more room than one step: let the scene run long and the proof start late
-    set($('card'), cIn * (1 - cOut), `perspective(1400px) translateY(${(1 - cIn) * 60}px) rotateX(${(1 - cIn) * 36}deg) scale(${mix(0.93, 1, cIn) * (1 - 0.5 * cOut)})`, cOut * 12);
-    stagger(CARD, t, S(3) + 2.9, 0.08);
-    $('cNum').textContent = fmtPct(140 * p(t, S(3) + 3.0, S(3) + 4.0, 'expo'));
-    const click4 = S(3) + 4.75, c4 = p(t, S(3) + 3.9, click4 - 0.1, 'io');
-    set($('cur4'), win(t, S(3) + 3.8, click4 + 0.35, 0.3, 0.3), `translate(${mix(POS.cancel.x + 280, POS.cancel.x + 8, c4) - 10}px, ${mix(POS.cancel.y + 240, POS.cancel.y + 6, c4) - 6}px) scale(${press(t, click4)})`);
+    set($('card'), cIn * (1 - cOut), `perspective(1400px) translateY(${(1 - cIn) * 60}px) rotateX(${(1 - cIn) * 36}deg) scale(${CARD_S * mix(0.93, 1, cIn) * (1 - 0.5 * cOut)})`, cOut * 12);
+    stagger(CARD, t, S(4) + 2.9, 0.08);
+    $('cNum').textContent = fmtPct(140 * p(t, S(4) + 3.0, S(4) + 4.0, 'expo'));
+    const click4 = S(4) + 4.75, c4 = p(t, S(4) + 3.9, click4 - 0.1, 'io');
+    set($('cur4'), win(t, S(4) + 3.8, click4 + 0.35, 0.3, 0.3), `translate(${mix(POS.cancel.x + 280, POS.cancel.x + 8, c4) - 10}px, ${mix(POS.cancel.y + 240, POS.cancel.y + 6, c4) - 6}px) scale(${press(t, click4)})`);
     $('cCancel').style.transform = `scale(${press(t, click4)})`;
     ripple($('cRip'), t, click4, POS.cancel.x, POS.cancel.y);
-    const dIn = p(t, S(3) + 5.3, S(3) + 5.9, 'back');
+    const dIn = p(t, S(4) + 5.3, S(4) + 5.9, 'back');
     set($('doneDisc'), clamp(dIn * 1.5), `scale(${0.3 + 0.7 * dIn})`);
-    $('doneChk').style.strokeDashoffset = (100 * (1 - p(t, S(3) + 5.6, S(3) + 6.1, 'out'))).toFixed(1);
-    const dt = p(t, S(3) + 5.7, S(3) + 6.3, 'expo');
+    $('doneChk').style.strokeDashoffset = (100 * (1 - p(t, S(4) + 5.6, S(4) + 6.1, 'out'))).toFixed(1);
+    const dt = p(t, S(4) + 5.7, S(4) + 6.3, 'expo');
     set($('doneTxt'), dt, `translateY(${(1 - dt) * 20}px)`);
-
-    // proof
-    const pIn = p(t, T.proof - 0.2, T.proof + 0.7, 'expo'), pOut = p(t, T.claims - 0.4, T.claims + 0.1, 'inExpo');
-    drawDots(t, pIn * (1 - pOut), 1 + 1.2 * pOut);
-    const circ = 2 * Math.PI * 200, ringK = 0.67 * p(t, T.proof + 0.9, T.proof + 2.8, 'out');
-    $('dRing').style.strokeDasharray = `${(circ * ringK).toFixed(1)} ${circ.toFixed(1)}`;
-    $('dRing').style.opacity = ringK > 0.001 ? '1' : '0';
-    set($('done'), pIn * (1 - pOut), `scale(${(0.85 + 0.15 * pIn) * (1 + 1.4 * pOut)})`, pOut * 8);
-    $('done').style.transformOrigin = '540px 540px';
-    $('pctV').textContent = Math.round(67 * p(t, T.proof + 0.9, T.proof + 2.8, 'out')) + '%';
-    set($('pct'), pIn * (1 - pOut), `translateY(${(1 - pIn) * 24}px) scale(${1 + 1.1 * pOut})`, pOut * 10);
-    $('pct').querySelector('span').style.opacity = p(t, T.proof + 1.6, T.proof + 2.2).toFixed(3);
 
     // three claims as a ticker
     WORDS.forEach((w, i) => {
@@ -600,7 +621,7 @@
     kin(outTag.el, outTag.chars, t, T.outro + 0.9, null, 0.014);
     const pl = p(t, T.outro + 1.6, T.outro + 2.3, 'back');
     set($('outPill'), clamp(pl), `translateX(-50%) translateY(${(1 - pl) * 20}px) scale(${0.9 + 0.1 * pl})`);
-    set($('wm'), Math.max(win(t, 1.0, T.intercept - 0.3, 0.6, 0.3), win(t, T.steps + 0.1, T.proof - 0.5, 0.05, 0.4)), '');
+    set($('wm'), Math.max(win(t, 1.0, T.intercept - 0.3, 0.6, 0.3), win(t, S(1) - 0.3, T.proof - 0.5, 0.4, 0.4)), '');
     set($('fine'), win(t, 1.0, DUR + 1, 0.6, 0.1), '');
 
     // glow follows the action
