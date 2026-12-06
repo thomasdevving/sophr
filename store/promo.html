@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- Sophr promo, 1080x1080, for X and other feeds. A calm camera over a price line (the problem), then six steps on one
-     horizontal track (how Sophr works), the proof and the end card. Deterministic: render(t) draws any moment, so
+<!-- Sophr promo, 1080x1080, for X and other feeds. A slow camera over a smooth price line (the problem), then four
+     scenes on one horizontal track: Sophr learns how you trade, finds where you lose money, suggests what to guard,
+     and warns or stops you. Then the proof and the end card. Deterministic: render(t) draws any moment, so
      store/film.js exports it frame by frame:
      node store/film.js <base-url> <out-dir> 30 1080 --page=store/promo.html --h=1080
      Open it in a browser to watch it loop. -->
@@ -15,14 +16,11 @@
     font-family: var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
   #stage * { box-sizing: border-box; }
   .L { position: absolute; left: 0; top: 0; }
-  #glow { position: absolute; inset: 0; background: radial-gradient(600px 600px at var(--gx, 50%) var(--gy, 50%), rgba(62, 224, 143, .15), transparent 70%); }
+  #glow { position: absolute; inset: 0; background: radial-gradient(620px 620px at var(--gx, 50%) var(--gy, 50%), rgba(62, 224, 143, .14), transparent 70%); }
   #vig { position: absolute; inset: 0; background: radial-gradient(closest-side at 50% 50%, transparent 62%, rgba(0, 0, 0, .55)); pointer-events: none; }
-  #grid, #world { width: 1px; height: 1px; transform-origin: 0 0; will-change: transform; }
-  #grid i { position: absolute; left: -3000px; top: -3000px; width: 9000px; height: 8000px;
-    background-image: linear-gradient(rgba(255, 255, 255, .05) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1.5px, transparent 1.5px);
-    background-size: 80px 80px; background-position: 20px 20px; }
+  #world { width: 1px; height: 1px; transform-origin: 0 0; will-change: transform; }
   #chart { position: absolute; left: 0; top: 0; width: 3000px; height: 2000px; overflow: visible; }
-  #base { stroke: rgba(255, 255, 255, .28); stroke-width: 2.5; stroke-dasharray: 8 12; }
+  #base { stroke: rgba(255, 255, 255, .26); stroke-width: 2.5; stroke-dasharray: 8 12; }
   #run, #crash { fill: none; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
   #run { stroke: var(--sophr); }
   #crash { stroke: var(--red); }
@@ -37,143 +35,105 @@
   .cur svg { width: 50px; height: 50px; display: block; }
 
   /* HUD type */
-  .cap { position: absolute; left: 84px; top: 112px; width: 912px; font: 600 58px/1.08 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+  .cap { position: absolute; left: 84px; top: 96px; width: 912px; font: 600 58px/1.08 var(--display); letter-spacing: -.035em; text-wrap: balance; }
   .cap em { font-style: normal; color: var(--sophr); }
   .cap .neg { color: var(--red); }
   .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .02em .1em; margin-bottom: -.1em; }
   .c { display: inline-block; will-change: transform; }
-  .sub { position: absolute; left: 84px; width: 860px; font: 400 27px/1.42 var(--sans); color: var(--muted); }
+  .sub { position: absolute; left: 84px; width: 880px; font: 400 27px/1.42 var(--sans); color: var(--muted); }
   .sub b { color: var(--text); font-weight: 600; }
-  #stepNo { position: absolute; left: 84px; top: 66px; display: flex; align-items: center; gap: 14px; font: 600 20px/1 var(--mono); color: var(--sophr); letter-spacing: .02em; }
-  #stepNo i { display: block; width: 150px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; }
-  #stepNo i b { display: block; height: 100%; background: var(--sophr); transform-origin: 0 0; }
   #slam { position: absolute; left: 0; right: 0; top: 400px; text-align: center; }
   #slam b { display: block; font: 700 280px/1 var(--display); letter-spacing: -.06em; color: var(--red); }
   #slam span { display: block; margin-top: 18px; font: 500 26px/1.4 var(--sans); color: var(--muted); }
-  #rw { position: absolute; right: 84px; top: 940px; display: flex; align-items: center; gap: 14px; font: 600 26px/1 var(--mono); color: var(--amber); }
-  #rw svg { width: 40px; height: 26px; }
+  #rw { position: absolute; right: 84px; top: 946px; width: 46px; height: 30px; color: var(--amber); }
   #scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 6px); opacity: 0; }
   .logo { position: absolute; color: var(--sophr); overflow: visible; }
   #lg { left: 410px; top: 434px; width: 260px; height: 211px; transform-origin: 50% 50%; }
   #lgRing { position: absolute; left: 540px; top: 540px; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 3px solid var(--sophr); opacity: 0; }
 
-  /* the six steps sit side by side on one track; the track slides */
+  /* the four scenes sit side by side on one track; the track slides */
   #track { position: absolute; left: 0; top: 0; width: 1px; height: 1080px; will-change: transform; }
   .pane { position: absolute; top: 0; width: 1080px; height: 1080px; }
   .box { position: absolute; border-radius: 30px; background: linear-gradient(180deg, #121e19, #0a110e); border: 1.5px solid rgba(255, 255, 255, .11); box-shadow: 0 50px 110px -40px rgba(0, 0, 0, .95); }
-  .boxHead { display: flex; align-items: baseline; gap: 14px; padding: 26px 30px 16px; font: 600 26px/1 var(--display); letter-spacing: -.02em; }
+  .boxHead { display: flex; align-items: center; gap: 14px; padding: 26px 30px 16px; font: 600 26px/1 var(--display); letter-spacing: -.02em; }
   .boxHead span { font: 400 19px/1 var(--sans); color: var(--muted); letter-spacing: 0; }
-  .boxHead .logo { position: static; width: 38px; height: 31px; align-self: center; }
-  .boxFoot { padding: 12px 30px 22px; font-size: 17px; color: var(--faint); }
+  .boxHead .btn { margin-left: auto; padding: 13px 20px; border-radius: 999px; background: var(--sophr); color: var(--sophr-ink); font: 700 18px/1 var(--sans); letter-spacing: 0; }
+  .boxFoot { padding: 12px 30px 24px; font-size: 18px; color: var(--faint); }
   .k { will-change: transform, opacity; }
 
-  /* 1 history */
+  /* 1 learn */
   .tr { display: grid; grid-template-columns: 80px 1fr 110px 110px; align-items: center; gap: 10px; margin: 0 18px; padding: 15px 14px; border-radius: 16px; font-size: 22px; position: relative; }
   .tr .s { font: 600 16px/1 var(--mono); color: var(--sophr); } .tr .s.sell { color: var(--faint); }
   .tr b { font-weight: 700; } .tr .v { text-align: right; font-variant-numeric: tabular-nums; } .tr .d { text-align: right; color: var(--faint); font-size: 18px; }
   .tr.first { background: rgba(62, 224, 143, .09); outline: 1.5px solid rgba(62, 224, 143, .45); }
   .chip { position: absolute; right: 14px; top: -15px; padding: 7px 13px; border-radius: 999px; font: 700 15px/1 var(--sans); background: var(--sophr); color: var(--sophr-ink); }
-  .learn { display: flex; gap: 10px; flex-wrap: wrap; padding: 4px 30px 0; }
-  .learn span { padding: 10px 16px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .12); font-size: 18px; color: var(--muted); background: rgba(255, 255, 255, .03); }
+  .learn { display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 30px 0; }
+  .learn span { padding: 11px 17px; border-radius: 999px; border: 1.5px solid rgba(62, 224, 143, .3); font-size: 19px; color: var(--muted); background: rgba(62, 224, 143, .06); }
   .learn span b { color: var(--text); }
 
-  /* 2 check */
-  .acc { display: flex; justify-content: space-between; align-items: center; margin: 0 18px; padding: 14px 14px; border-radius: 14px; font-size: 20px; color: var(--muted); position: relative; }
-  .acc code { font: 500 18px/1 var(--mono); color: var(--text); background: rgba(255, 255, 255, .06); padding: 7px 10px; border-radius: 8px; }
-  .acc.hit { background: rgba(240, 169, 62, .1); outline: 1.5px solid rgba(240, 169, 62, .5); color: var(--amber); }
-  .acc .chip { background: var(--amber); color: #1b1203; }
-  .scanBar { position: absolute; left: 18px; right: 18px; height: 3px; border-radius: 2px; background: var(--sophr); opacity: 0; }
-  .gauge { padding: 22px 26px; }
-  .gHead { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; color: var(--muted); }
-  .gHead b { font: 700 46px/1 var(--display); letter-spacing: -.03em; color: var(--text); }
-  .gTrack { position: relative; margin-top: 18px; height: 10px; display: grid; grid-template-columns: 6.6fr 26.7fr 33.3fr 33.4fr; gap: 4px; }
-  .gTrack span { border-radius: 5px; background: rgba(255, 255, 255, .09); }
-  .gTrack span:nth-child(2) { background: rgba(240, 169, 62, .4); } .gTrack span:nth-child(3) { background: rgba(240, 169, 62, .7); } .gTrack span:nth-child(4) { background: rgba(242, 98, 90, .8); }
-  .gTrack i { position: absolute; top: -9px; width: 6px; height: 28px; margin-left: -3px; border-radius: 3px; background: #f4f7f4; box-shadow: 0 0 0 4px #0b130f; }
-  .gTicks { position: relative; height: 20px; margin-top: 10px; font-size: 15px; color: var(--faint); }
-  .gTicks span { position: absolute; transform: translateX(-50%); }
-  .pop { padding: 22px 24px; }
-  .pop .pt { font: 600 22px/1 var(--sans); }
-  .pop .pl { margin-top: 18px; height: 14px; border-radius: 7px; background: rgba(255, 255, 255, .07); }
-  .pop .pl.s { width: 60%; margin-top: 12px; }
-  .pop .pb { display: flex; gap: 10px; margin-top: 24px; }
-  .pop .pb span { flex: 1; height: 50px; border-radius: 14px; background: rgba(255, 255, 255, .07); }
-  .pop .pb span + span { background: rgba(130, 110, 240, .4); }
-  .hold { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; padding: 14px 22px; border-radius: 999px;
-    background: #0d1813; border: 1.5px solid rgba(62, 224, 143, .5); font: 600 20px/1 var(--sans); color: var(--sophr); }
-  .spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid rgba(62, 224, 143, .25); border-top-color: var(--sophr); }
+  /* 2 diagnose */
+  .dg { padding: 16px 30px; border-top: 1.5px solid rgba(255, 255, 255, .06); }
+  .boxHead + .dg { border-top: 0; }
+  .dgT { display: flex; align-items: baseline; gap: 12px; }
+  .dgT b { font: 600 23px/1.25 var(--sans); }
+  .dgT .usd { margin-left: auto; font: 700 24px/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .dgT .usd.neg { color: var(--red); } .dgT .usd.pos { color: var(--sophr); }
+  .dgS { margin-top: 6px; font-size: 18px; color: var(--muted); }
+  .bar { margin-top: 12px; height: 12px; border-radius: 6px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 6px; background: var(--red); transform-origin: 0 0; }
+  .bar.ok i { background: var(--sophr); }
+  .cost { display: inline-block; padding: 4px 10px; border-radius: 999px; font: 700 14px/1.2 var(--sans); font-style: normal; color: #ff8a82; background: rgba(242, 98, 90, .15); }
+  .fine2 { font-size: 18px; color: var(--muted); }
 
-  /* 3 card */
-  .card { padding: 32px 34px 28px; }
-  .cTop { display: flex; align-items: center; gap: 12px; font: 600 26px/1 var(--display); letter-spacing: -.02em; }
-  .cTop .logo { position: static; width: 42px; height: 34px; }
-  .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; font: 600 18px/1 var(--sans); padding: 10px 16px; border-radius: 999px; color: #ff8a82; background: rgba(242, 98, 90, .15); }
-  .tag::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
-  .cBig { margin-top: 24px; display: flex; align-items: baseline; gap: 14px; }
-  .cBig b { font: 700 100px/1 var(--display); letter-spacing: -.05em; color: var(--red); }
-  .cBig em { font-style: normal; font-size: 22px; color: var(--muted); }
-  .cH { margin-top: 14px; font: 700 29px/1.2 var(--sans); }
-  .cS { margin-top: 6px; font-size: 22px; color: var(--muted); }
-  .cRows { margin-top: 22px; border: 1.5px solid rgba(255, 255, 255, .09); border-radius: 18px; }
-  .cr { display: flex; justify-content: space-between; padding: 16px 20px; font-size: 21px; color: var(--muted); }
-  .cr + .cr { border-top: 1.5px solid rgba(255, 255, 255, .07); }
-  .cr b { color: var(--text); } .cr b.neg { color: var(--red); }
-  .cBtns { margin-top: 22px; display: flex; gap: 12px; }
-  .cb { flex: 1; text-align: center; padding: 21px 0; border-radius: 999px; font: 700 23px/1 var(--sans); border: 1.5px solid rgba(255, 255, 255, .16); }
-  .cb.ok { background: var(--sophr); border-color: var(--sophr); color: var(--sophr-ink); flex: 1.15; }
-  .doneDisc { position: absolute; width: 210px; height: 210px; border-radius: 50%; background: var(--sophr); display: grid; place-items: center; }
-  .doneDisc svg { width: 110px; height: 110px; overflow: visible; }
-  .doneDisc path { fill: none; stroke: var(--sophr-ink); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; }
-  .doneTxt { position: absolute; left: 0; right: 0; text-align: center; font: 600 30px/1.3 var(--display); letter-spacing: -.02em; }
-  .doneTxt span { display: block; font: 400 22px/1.4 var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 6px; }
-
-  /* 4 habits */
-  .hb { display: flex; align-items: center; gap: 16px; padding: 14px 26px; border-top: 1.5px solid rgba(255, 255, 255, .06); }
-  .hb:first-of-type { border-top: 0; padding-top: 20px; }
+  /* 3 suggest */
+  .hb { display: flex; align-items: center; gap: 16px; padding: 15px 28px; border-top: 1.5px solid rgba(255, 255, 255, .06); }
+  .boxHead + .hb { border-top: 0; }
   .hbT { flex: 1; min-width: 0; }
   .hbT b { display: block; font: 600 22px/1.25 var(--sans); }
-  .hbT span { display: block; margin-top: 4px; font-size: 16px; color: var(--faint); }
-  .hbT .cost { display: inline-block; margin-right: 8px; padding: 3px 9px; border-radius: 999px; font: 700 13px/1.2 var(--sans); color: #ff8a82; background: rgba(242, 98, 90, .15); font-style: normal; }
+  .hbT span { display: block; margin-top: 5px; font-size: 17px; color: var(--muted); }
+  .hbT .cost { margin-right: 8px; }
   .seg { position: relative; display: flex; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1.5px solid rgba(255, 255, 255, .09); }
   .seg span { position: relative; z-index: 1; width: 96px; text-align: center; padding: 10px 0; font: 600 17px/1 var(--sans); color: var(--faint); }
   .seg span.on { color: var(--sophr-ink); }
   .seg i { position: absolute; top: 4px; left: 4px; width: 96px; bottom: 4px; border-radius: 999px; background: var(--amber); }
-  .seg.two { margin-right: 96px; }
+  .seg u { position: absolute; top: 1px; bottom: 1px; width: 102px; border-radius: 999px; border: 2px dashed rgba(62, 224, 143, .9); text-decoration: none; opacity: 0; }
 
-  /* 5 log */
-  .lr { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; margin: 0 18px; padding: 18px 14px; border-top: 1.5px solid rgba(255, 255, 255, .06); }
-  .boxHead + .lr { border-top: 0; }
-  .lr .t { font: 700 23px/1.2 var(--sans); } .lr .t em { font-style: normal; font-weight: 500; font-size: 18px; color: var(--amber); margin-left: 8px; }
-  .st { justify-self: end; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font: 700 16px/1 var(--sans); }
-  .st::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-  .st.ok { color: var(--sophr); background: rgba(62, 224, 143, .12); } .st.bad { color: #ff8a82; background: rgba(242, 98, 90, .14); }
-  .lr .o { grid-column: 1 / -1; font-size: 20px; color: var(--muted); } .lr .o b { font-weight: 700; } .lr .o b.neg { color: var(--red); } .lr .o b.pos { color: var(--sophr); }
-  .wrong { display: inline-block; margin-left: 12px; padding: 5px 11px; border-radius: 999px; font: 700 15px/1.2 var(--sans); font-style: normal; color: var(--text); background: rgba(255, 255, 255, .1); }
-
-  /* 6 watcher */
-  .term { padding: 0; overflow: visible; }
-  .termBar { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 1.5px solid rgba(255, 255, 255, .07); font: 500 18px/1 var(--sans); color: var(--muted); }
-  .termBar b { color: var(--text); font-family: var(--display); font-size: 20px; }
-  .termBar em { margin-left: auto; font-style: normal; font-size: 16px; color: var(--faint); }
-  .tChart { height: 210px; position: relative; }
-  .tChart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .tRow { display: flex; gap: 12px; padding: 18px 24px 24px; }
-  .tRow span { flex: 1; height: 56px; border-radius: 14px; background: rgba(255, 255, 255, .06); display: grid; place-items: center; font: 700 22px/1 var(--sans); color: var(--muted); }
-  .tRow span.buy { background: var(--sophr); color: var(--sophr-ink); }
-  .toast { position: absolute; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: #1a2a22; border: 1.5px solid rgba(62, 224, 143, .35); font: 600 19px/1 var(--sans); white-space: nowrap; }
-  .note { position: absolute; width: 560px; padding: 20px 22px; border-radius: 22px; background: rgba(32, 38, 36, .97); border: 1.5px solid rgba(255, 255, 255, .14); box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .9); display: grid; grid-template-columns: 56px 1fr; gap: 6px 16px; }
-  .note .ic { grid-row: 1 / 4; width: 56px; height: 56px; border-radius: 14px; background: #0b130f; display: grid; place-items: center; }
-  .note .ic .logo { position: static; width: 32px; height: 26px; }
-  .note .nt { font: 700 20px/1.25 var(--sans); }
-  .note .nm { font-size: 18px; line-height: 1.4; color: var(--muted); }
-  .note .nc { font-size: 15px; color: var(--faint); }
+  /* 4 warn / stop */
+  .notice { position: absolute; display: flex; align-items: center; gap: 14px; padding: 16px 22px; border-radius: 18px; background: #1b2420; border: 1.5px solid rgba(240, 169, 62, .45); white-space: nowrap; }
+  .notice .nd { width: 12px; height: 12px; border-radius: 50%; background: var(--amber); }
+  .notice b { font: 700 21px/1 var(--sans); }
+  .notice span { font-size: 19px; color: var(--muted); }
+  .held { position: absolute; display: flex; align-items: center; gap: 12px; white-space: nowrap; padding: 13px 20px; border-radius: 999px; background: #0d1813; border: 1.5px solid rgba(62, 224, 143, .5); font: 600 19px/1 var(--sans); color: var(--sophr); }
+  .spin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(62, 224, 143, .25); border-top-color: var(--sophr); }
+  .card { padding: 30px 34px 26px; }
+  .cTop { display: flex; align-items: center; gap: 12px; font: 600 26px/1 var(--display); letter-spacing: -.02em; }
+  .cTop .logo { position: static; width: 42px; height: 34px; }
+  .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; font: 600 18px/1 var(--sans); padding: 10px 16px; border-radius: 999px; color: #ff8a82; background: rgba(242, 98, 90, .15); }
+  .tag::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .cBig { margin-top: 22px; display: flex; align-items: baseline; gap: 14px; }
+  .cBig b { font: 700 96px/1 var(--display); letter-spacing: -.05em; color: var(--red); }
+  .cBig em { font-style: normal; font-size: 22px; color: var(--muted); }
+  .cH { margin-top: 12px; font: 700 28px/1.2 var(--sans); }
+  .cS { margin-top: 6px; font-size: 21px; color: var(--muted); }
+  .cRows { margin-top: 20px; border: 1.5px solid rgba(255, 255, 255, .09); border-radius: 18px; }
+  .cr { display: flex; justify-content: space-between; padding: 15px 20px; font-size: 21px; color: var(--muted); }
+  .cr + .cr { border-top: 1.5px solid rgba(255, 255, 255, .07); }
+  .cr b { color: var(--text); } .cr b.neg { color: var(--red); }
+  .cBtns { margin-top: 20px; display: flex; gap: 12px; }
+  .cb { flex: 1; text-align: center; padding: 21px 0; border-radius: 999px; font: 700 23px/1 var(--sans); border: 1.5px solid rgba(255, 255, 255, .16); }
+  .cb.ok { background: var(--sophr); border-color: var(--sophr); color: var(--sophr-ink); flex: 1.15; }
+  .doneDisc { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: var(--sophr); display: grid; place-items: center; }
+  .doneDisc svg { width: 104px; height: 104px; overflow: visible; }
+  .doneDisc path { fill: none; stroke: var(--sophr-ink); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; }
+  .doneTxt { position: absolute; left: 0; right: 0; text-align: center; font: 600 32px/1.3 var(--display); letter-spacing: -.02em; }
+  .doneTxt span { display: block; font: 400 23px/1.4 var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 6px; }
 
   /* proof + claims + outro */
   #done { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; overflow: visible; }
   #dTrack { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 22; }
   #dRing { fill: none; stroke: var(--sophr); stroke-width: 22; stroke-linecap: round; }
   #dots { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; }
-  #pct { position: absolute; left: 0; right: 0; top: 540px; text-align: center; }
+  #pct { position: absolute; left: 0; right: 0; top: 400px; text-align: center; }
   #pct b { display: block; font: 700 150px/1 var(--display); letter-spacing: -.05em; }
   #pct span { display: block; margin: 16px auto 0; width: 330px; font: 500 21px/1.35 var(--sans); color: var(--muted); }
   .word { position: absolute; left: 0; right: 0; top: 486px; text-align: center; font: 700 108px/1 var(--display); letter-spacing: -.05em; }
@@ -192,10 +152,9 @@
 <body>
 <div id="stage">
   <div id="glow"></div>
-  <div id="grid" class="L"><i></i></div>
   <div id="world" class="L">
     <svg id="chart" viewBox="0 0 3000 2000">
-      <defs><linearGradient id="gFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ee08f" stop-opacity=".24"/><stop offset="1" stop-color="#3ee08f" stop-opacity="0"/></linearGradient></defs>
+      <defs><linearGradient id="gFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ee08f" stop-opacity=".22"/><stop offset="1" stop-color="#3ee08f" stop-opacity="0"/></linearGradient></defs>
       <line id="base" x1="-400" y1="1300" x2="2600" y2="1300"/>
       <path id="area" fill="url(#gFill)"/>
       <path id="run"/>
@@ -212,8 +171,8 @@
   </div>
   <div id="vig"></div>
 
-  <!-- how it works: six panes on one track -->
   <div id="track">
+    <!-- 1 it learns how you trade -->
     <section class="pane" style="left:0">
       <div class="box k" id="hist" style="left:150px; top:420px; width:780px">
         <div class="boxHead">Your trades<span>last 90 days</span></div>
@@ -221,33 +180,40 @@
         <div class="tr k"><span class="s sell">SELL</span><b>WIF</b><span class="v" style="color:var(--red)">−$21</span><span class="d">14 Nov</span></div>
         <div class="tr k"><span class="s">BUY</span><b>POPCAT</b><span class="v">$52</span><span class="d">18 Nov</span></div>
         <div class="tr k"><span class="s sell">SELL</span><b>POPCAT</b><span class="v" style="color:var(--sophr)">+$12</span><span class="d">21 Nov</span></div>
-        <div class="learn k" style="padding-bottom:6px"><span>Usual buy <b>$45</b></span><span>Usual pace <b>1 per 40 min</b></span><span>First entry per token</span></div>
+        <div class="learn" style="padding-bottom:6px"><span class="k">Usual buy <b>$45</b></span><span class="k">Usual pace <b>1 per 40 min</b></span><span class="k">First entry on <b>every token</b></span></div>
         <div class="boxFoot">Public trade history via CoinGecko. No keys, no account.</div>
       </div>
     </section>
 
+    <!-- 2 it finds where you lose money -->
     <section class="pane" style="left:1080px">
-      <div class="box k" id="tx" style="left:84px; top:372px; width:520px">
-        <div class="boxHead">Transaction<span>4 accounts</span></div>
-        <div class="acc k"><code>JUP6…aV4</code><span>router</span></div>
-        <div class="acc k"><code>So11…112</code><span>SOL</span></div>
-        <div class="acc hit k" id="accHit"><code>DezX…B263</code><span>BONKE</span><i class="chip">You hold this</i></div>
-        <div class="acc k" style="margin-bottom:18px"><code>Toke…Q5DA</code><span>token program</span></div>
-        <i class="scanBar" id="scanBar"></i>
-      </div>
-      <div class="box k gauge" id="gauge" style="left:84px; top:726px; width:520px">
-        <div class="gHead"><span>Price vs your first buy</span><b id="gX">1.0×</b></div>
-        <div class="gTrack"><span></span><span></span><span></span><span></span><i id="gNeedle"></i></div>
-        <div class="gTicks"><span style="left:6.6%">1.1×</span><span style="left:33.3%">1.5×</span><span style="left:66.7%">2×</span></div>
-      </div>
-      <div class="box k pop" id="pop" style="left:640px; top:420px; width:356px">
-        <div class="pt">Approve transaction</div><div class="pl"></div><div class="pl s"></div><div class="pb"><span></span><span></span></div>
-        <div class="hold"><i class="spin" id="spin"></i>Held by Sophr</div>
+      <div class="box k" id="diag" style="left:110px; top:372px; width:860px">
+        <div class="boxHead">Where your money went<span>closed buys, 90 days</span></div>
+        <div class="dg k"><div class="dgT"><b>Adding to a winner</b><i class="cost">Cost you</i><span class="usd neg" data-v="-214">−$214</span></div><div class="dgS">12 of 21 lost. Bought far above your first entry.</div><div class="bar"><i style="--w:1"></i></div></div>
+        <div class="dg k"><div class="dgT"><b>Buying right after a loss</b><i class="cost">Cost you</i><span class="usd neg" data-v="-96">−$96</span></div><div class="dgS">You buy 5.2× faster after a loss. 9 of 14 lost.</div><div class="bar"><i style="--w:.45"></i></div></div>
+        <div class="dg k"><div class="dgT"><b>Marathon sessions</b><span class="usd neg" data-v="-41">−$41</span></div><div class="dgS">3 h or more without a break. 6 of 11 lost.</div><div class="bar"><i style="--w:.19"></i></div></div>
+        <div class="dg k" style="padding-bottom:26px"><div class="dgT"><b>Everything else</b><span class="usd pos" data-v="62">+$62</span></div><div class="dgS">Your other buys did fine.</div><div class="bar ok"><i style="--w:.29"></i></div></div>
       </div>
     </section>
 
+    <!-- 3 it suggests what to guard -->
     <section class="pane" style="left:2160px">
-      <div class="box k card" id="card" style="left:230px; top:380px; width:620px">
+      <div class="box k" id="sugg" style="left:84px; top:400px; width:912px">
+        <div class="boxHead">Your warnings<span class="btn" id="useBtn">Use suggestions</span></div>
+        <div class="hb k"><div class="hbT"><b>Adding to a winner</b><span><i class="cost">Cost you $214</i>Suggested: block</span></div><div class="seg" data-a="1" data-b="2"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
+        <div class="hb k"><div class="hbT"><b>Buying right after a loss</b><span><i class="cost">Cost you $96</i>Suggested: notice</span></div><div class="seg" data-a="0" data-b="1"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
+        <div class="hb k"><div class="hbT"><b>Marathon session</b><span>Suggested: notice</span></div><div class="seg" data-a="0" data-b="1"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
+        <div class="hb k" style="padding-bottom:24px"><div class="hbT"><b>Hot hand</b><span>Has not cost you. Suggested: off</span></div><div class="seg" data-a="1" data-b="0"><u></u><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
+      </div>
+      <i class="rip" id="uRip" style="border-color:var(--sophr)"></i>
+      <div class="cur" id="cur3"></div>
+    </section>
+
+    <!-- 4 it warns you, or stops you -->
+    <section class="pane" style="left:3240px">
+      <div class="notice" id="notice" style="left:84px; top:390px"><i class="nd"></i><b>Marathon session</b><span>3 h without a break. Notice only.</span></div>
+      <div class="held" id="held" style="left:84px; top:360px"><i class="spin" id="spin"></i>Checked before your wallet opens</div>
+      <div class="box k card" id="card" style="left:230px; top:440px; width:620px">
         <div class="cTop k"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr<span class="tag">Far above entry</span></div>
         <div class="cBig k"><b id="cNum">+140%</b><em>vs your first buy</em></div>
         <div class="cH k">You already hold BONKE</div>
@@ -256,62 +222,24 @@
         <div class="cBtns k"><span class="cb ok" id="cCancel">Cancel buy</span><span class="cb">Buy anyway</span></div>
       </div>
       <i class="rip" id="cRip" style="border-color:var(--sophr)"></i>
-      <div class="doneDisc" id="doneDisc" style="left:435px; top:470px"><svg viewBox="0 0 100 100"><path id="doneChk" d="M24 52 L42 70 L77 33"/></svg></div>
-      <div class="doneTxt" id="doneTxt" style="top:720px">Buy cancelled<span>Nothing was signed. Your wallet never opened.</span></div>
-      <div class="cur" id="cur2"></div>
-    </section>
-
-    <section class="pane" style="left:3240px">
-      <div class="box k" id="habits" style="left:84px; top:400px; width:912px">
-        <div class="hb k"><div class="hbT"><b>Adding to a winner</b><span><i class="cost">Cost you</i>Your add-ons: 12 of 21 lost</span></div><div class="seg" data-v="2"><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
-        <div class="hb k"><div class="hbT"><b>Jumping straight back in</b><span>A new token within 3 min of a real loss</span></div><div class="seg" id="segJump" data-v="1"><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
-        <div class="hb k"><div class="hbT"><b>Trying to win it back</b><span>Re-buying a token you just sold at a loss</span></div><div class="seg" data-v="1"><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
-        <div class="hb k"><div class="hbT"><b>Marathon session</b><span>3 h or more without a 30 min break</span></div><div class="seg" id="segLong" data-v="1"><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
-        <div class="hb k"><div class="hbT"><b>Sizing up after a loss</b><span>1.5× your usual buy, within 30 min of a loss</span></div><div class="seg two" data-v="1"><i></i><span>Off</span><span>Notice</span></div></div>
-        <div class="hb k" style="padding-bottom:20px"><div class="hbT"><b>Overtrading</b><span>3× as many buys as your usual day</span></div><div class="seg" data-v="1"><i></i><span>Off</span><span>Notice</span><span>Block</span></div></div>
-      </div>
+      <div class="doneDisc" id="doneDisc" style="left:440px; top:500px"><svg viewBox="0 0 100 100"><path id="doneChk" d="M24 52 L42 70 L77 33"/></svg></div>
+      <div class="doneTxt" id="doneTxt" style="top:740px">Buy cancelled<span>Nothing was signed. Your wallet never opened.</span></div>
       <div class="cur" id="cur4"></div>
-    </section>
-
-    <section class="pane" style="left:4320px">
-      <div class="box k" id="log" style="left:110px; top:410px; width:860px">
-        <div class="boxHead"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr log</div>
-        <div class="lr k"><span class="t">BONKE<em>+140% vs first buy</em></span><span class="st ok">Cancelled</span><span class="o">24 h later <b class="neg" id="o1">−41%</b> ≈ −$19.68 at your usual size</span></div>
-        <div class="lr k"><span class="t">WIF<em>+42% vs first buy</em></span><span class="st bad">Bought anyway</span><span class="o">Your $120 buy: <b class="neg" id="o2">−36%</b> −$43.20</span></div>
-        <div class="lr k" style="padding-bottom:24px"><span class="t">POPCAT<em>+27% vs first buy</em></span><span class="st ok">Cancelled</span><span class="o">24 h later <b class="pos" id="o3">+18%</b><i class="wrong">Sophr was wrong</i></span></div>
-      </div>
-    </section>
-
-    <section class="pane" style="left:5400px">
-      <div class="box k term" id="term" style="left:84px; top:470px; width:660px">
-        <div class="termBar"><b>BONKE</b>embedded wallet<em>no signing popup</em></div>
-        <div class="tChart"><svg viewBox="0 0 660 210" preserveAspectRatio="none"><path id="tLine" d="" fill="none" stroke="#3ee08f" stroke-width="4" stroke-linejoin="round"/></svg></div>
-        <div class="tRow"><span class="buy" id="tBuy">Buy 0.5 SOL</span><span>Sell</span></div>
-        <div class="toast" id="toast" style="left:24px; top:200px"><span style="color:var(--sophr)">✓</span>Bought 4.21M BONKE</div>
-      </div>
-      <div class="note" id="note" style="left:436px; top:410px">
-        <span class="ic"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg></span>
-        <span class="nt">Sophr: you just added to a winner</span>
-        <span class="nm">$48.00 into BONKE at 140% above your first buy. Add-ons &gt; 2× above entry lost a median 83% in our holdout.</span>
-        <span class="nc">Data provided by CoinGecko · now</span>
-      </div>
-      <div class="cur" id="cur6"></div>
     </section>
   </div>
 
   <div id="caps"></div>
   <div id="subs"></div>
-  <div id="stepNo"><span id="stepT">01 / 06</span><i><b id="stepB"></b></i></div>
   <div id="slam"><b>−83%</b><span>Median add-on bought above 2× your entry.<br>Sophr's research, on wallets it never trained on.</span></div>
-  <div id="rw"><svg viewBox="0 0 40 26"><path d="M18 2 L2 13 L18 24 Z M38 2 L22 13 L38 24 Z" fill="currentColor"/></svg><span id="rwT">00:04.21</span></div>
+  <svg id="rw" viewBox="0 0 40 26"><path d="M18 2 L2 13 L18 24 Z M38 2 L22 13 L38 24 Z" fill="currentColor"/></svg>
 
   <i id="lgRing"></i>
   <svg id="lg" class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path id="lgA" d="M46 193 L586 21 L571 163 L30 331 Z"/><path id="lgB" d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>
 
   <canvas id="dots" width="1080" height="1080"></canvas>
   <svg id="done" viewBox="0 0 1080 1080">
-    <circle id="dTrack" cx="540" cy="620" r="200"/>
-    <circle id="dRing" cx="540" cy="620" r="200" transform="rotate(-90 540 620)"/>
+    <circle id="dTrack" cx="540" cy="540" r="200"/>
+    <circle id="dRing" cx="540" cy="540" r="200" transform="rotate(-90 540 540)"/>
   </svg>
   <div id="pct"><b id="pctV">0%</b><span>of 612 wallets Sophr never saw did better with it than by just trading smaller</span></div>
 
@@ -333,15 +261,15 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const CURSOR = '<svg viewBox="0 0 24 24"><path d="M5 3l14 8.2-6.1 1.4L10 19z" fill="#f4f7f4" stroke="#050807" stroke-width="1.3" stroke-linejoin="round"/></svg>';
-  for (const id of ['cur1', 'cur2', 'cur4', 'cur6']) $(id).innerHTML = CURSOR;
+  for (const id of ['cur1', 'cur3', 'cur4']) $(id).innerHTML = CURSOR;
 
   // ---------- timeline (seconds)
-  const T = { run: [0.6, 5.0], buyIn: 5.4, click1: 7.6, crash: [8.0, 11.0], slam: 9.6, rewind: [12.6, 14.2], click2: 14.3, intercept: 14.4, steps: 17.2, step: 5.0 };
-  T.proof = T.steps + 6 * T.step;
-  T.claims = T.proof + 4.6;
+  const T = { run: [0.6, 6.6], buyIn: 7.0, click1: 9.2, crash: [9.6, 13.8], slam: 11.4, rewind: [15.0, 16.8], click2: 16.9, intercept: 17.0, steps: 19.6, step: 5.6 };
+  T.proof = T.steps + 3 * T.step + 7.2;   // the last scene runs longer: notice, held buy, card, cancel
+  T.claims = T.proof + 4.2;
   T.outro = T.claims + 2.4;
   const DUR = T.outro + 4.4;
-  const S = (i) => T.steps + i * T.step;     // start of step i (0..5)
+  const S = (i) => T.steps + i * T.step;
 
   // ---------- easing + helpers
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -352,7 +280,7 @@
     expo: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
     inExpo: (t) => (t <= 0 ? 0 : Math.pow(2, 10 * t - 10)),
     expoIO: (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2),
-    back: (t) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    back: (t) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
   };
   const p = (t, a, b, e = 'lin') => E[e](clamp((t - a) / (b - a)));
   const mix = (a, b, k) => a + (b - a) * k;
@@ -363,8 +291,8 @@
     el.style.transform = tf;
     el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none';
   }
-  const press = (t, t0) => (t > t0 && t < t0 + 0.32 ? 1 - 0.09 * Math.sin(Math.PI * (t - t0) / 0.32) : 1);
-  const ripple = (el, t, t0, x, y) => { const r = clamp((t - t0) / 0.6); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.opacity = (r > 0 && r < 1 ? (1 - r) * 0.9 : 0).toFixed(3); el.style.transform = `scale(${0.4 + r * 2.2})`; };
+  const press = (t, t0) => (t > t0 && t < t0 + 0.32 ? 1 - 0.08 * Math.sin(Math.PI * (t - t0) / 0.32) : 1);
+  const ripple = (el, t, t0, x, y) => { const r = clamp((t - t0) / 0.7); el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.opacity = (r > 0 && r < 1 ? (1 - r) * 0.85 : 0).toFixed(3); el.style.transform = `scale(${0.4 + r * 2.0})`; };
 
   // ---------- kinetic type: words masked, letters rise in and leave upward
   function kinSetup(el) {
@@ -384,30 +312,26 @@
   }
   function kin(el, chars, t, a, b, st = 0.022) {
     const end = b == null ? Infinity : b + chars.length * 0.006 + 0.45;
-    if (t < a || t > end) { el.style.visibility = 'hidden'; return false; }
+    if (t < a || t > end) { el.style.visibility = 'hidden'; return; }
     el.style.visibility = 'visible';
     chars.forEach((c, i) => {
-      const k = p(t, a + i * st, a + i * st + 0.7, 'expo');
-      const q = b == null ? 0 : p(t, b + i * 0.006, b + i * 0.006 + 0.38, 'inExpo');
-      c.style.transform = `translateY(${((1 - k) * 110 - q * 115).toFixed(1)}%) rotate(${((1 - k) * 10 - q * 5).toFixed(1)}deg)`;
+      const k = p(t, a + i * st, a + i * st + 0.75, 'expo');
+      const q = b == null ? 0 : p(t, b + i * 0.006, b + i * 0.006 + 0.4, 'inExpo');
+      c.style.transform = `translateY(${((1 - k) * 110 - q * 115).toFixed(1)}%) rotate(${((1 - k) * 8 - q * 4).toFixed(1)}deg)`;
     });
-    return true;
   }
 
   // captions: [title, in, out, sub]
   const CAPS = [
-    ['You caught a <em>winner.</em>', 0.5, 4.9],
-    ['Now you want <em>more.</em>', 5.3, 7.75],
-    ['This is where the gains <span class="neg">go back.</span>', 8.2, 12.3],
-    ['Rewind.', 12.65, 14.05],
-    ['This time, <em>Sophr</em> checks first.', 14.6, 16.75],
-    ['It reads your <em>trade history.</em>', S(0) + 0.35, S(1) - 0.55, 'Connect your wallet once. Sophr learns your <b>first entry on every token</b>, your usual size and your pace.'],
-    ['It checks the buy <em>before your wallet opens.</em>', S(1) + 0.35, S(2) - 0.55, 'Which token, and how far above your first buy. <b>No answer in 8 seconds?</b> Your wallet opens as normal.'],
-    ['You <em>decide.</em>', S(2) + 0.35, S(3) - 0.55, 'Cancel is the default. To buy anyway, you type a reason.'],
-    ['Your habits, <em>your rules.</em>', S(3) + 0.35, S(4) - 0.55, 'Eight habits, measured against <b>your own normal</b>. For each one: off, notice or block.'],
-    ['It keeps score, <em>honestly.</em>', S(4) + 0.35, S(5) - 0.55, 'A day after every card, the log shows what the token did. <b>Also when Sophr was wrong.</b>'],
-    ['No wallet popup? <em>Still covered.</em>', S(5) + 0.35, T.proof - 0.55, 'On Axiom and other embedded wallets, a watcher checks <b>every minute</b> and tells you right after the buy.'],
-    ['Tested, <em>not promised.</em>', T.proof + 0.3, T.claims - 0.5],
+    ['You caught a <em>winner.</em>', 0.5, 6.4],
+    ['Now you want <em>more.</em>', 6.8, 9.4],
+    ['This is where the gains <span class="neg">go back.</span>', 10.3, 14.7],
+    ['Rewind.', 15.05, 16.6],
+    ['This time, <em>Sophr</em> is watching.', 17.2, 19.15],
+    ['It learns <em>how you trade.</em>', S(0) + 0.35, S(1) - 0.55, 'From your public wallet history: what you buy, your usual size and pace, and your <b>first entry on every token</b>.'],
+    ['It finds <span class="neg">where you lose money.</span>', S(1) + 0.35, S(2) - 0.55, 'Every habit gets your own record: how often it lost, and <b>what it cost you</b>.'],
+    ['It tells you <em>what to guard.</em>', S(2) + 0.35, S(3) - 0.55, 'Habits that cost you get a warning or a block. <b>Every one is your call:</b> off, notice or block.'],
+    ['It warns you, <em>or stops you.</em>', S(3) + 0.35, T.proof - 0.55, 'A notice for small slips. For the costly ones, a card <b>before your wallet even opens</b>.'],
   ].map(([html, a, b, sub]) => {
     const el = document.createElement('div'); el.className = 'cap'; el.innerHTML = html; $('caps').appendChild(el);
     let s = null; if (sub) { s = document.createElement('div'); s.className = 'sub'; s.innerHTML = sub; $('subs').appendChild(s); }
@@ -417,16 +341,16 @@
   const outName = { el: $('outName'), chars: kinSetup($('outName')) };
   const outTag = { el: $('outTag'), chars: kinSetup($('outTag')) };
 
-  // ---------- the price line (world coordinates). Entry (300,1300); 2.4x at the peak (1500,700).
-  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  // ---------- the price line: few points, small wobble, drawn as a smooth curve
+  let seed = 23; const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const run = [], crash = [];
-  for (let i = 0, N = 48; i < N; i++) {
+  for (let i = 0, N = 22; i < N; i++) {
     const k = i / (N - 1), edge = i === 0 || i === N - 1;
-    run.push([300 + k * 1200, 1300 - 600 * Math.pow(k, 1.45) + (edge ? 0 : (i % 2 ? 1 : -1) * (6 + rnd() * 16) + (rnd() - 0.5) * 10)]);
+    run.push([300 + k * 1200, 1300 - 600 * Math.pow(k, 1.4) + (edge ? 0 : (i % 2 ? 1 : -1) * (5 + rnd() * 9))]);
   }
-  for (let i = 0, N = 24; i < N; i++) {
+  for (let i = 0, N = 12; i < N; i++) {
     const k = i / (N - 1), edge = i === 0 || i === N - 1;
-    crash.push([1500 + k * 560, 700 + 853 * Math.pow(k, 1.15) + (edge ? 0 : (i % 2 ? 1 : -1) * (5 + rnd() * 12))]);
+    crash.push([1500 + k * 560, 700 + 853 * Math.pow(k, 1.1) + (edge ? 0 : (i % 2 ? 1 : -1) * (4 + rnd() * 7))]);
   }
   const ratio = (y) => 1 + (1300 - y) / 600 * 1.4;
   function partial(pts, f) {
@@ -434,29 +358,35 @@
     if (i < pts.length - 1) { const a = pts[i], b = pts[i + 1]; out.push([a[0] + (b[0] - a[0]) * r, a[1] + (b[1] - a[1]) * r]); }
     return out;
   }
-  const pathD = (pts) => 'M' + pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join('L');
+  function smooth(pts) {   // Catmull-Rom through the points, as cubic Béziers
+    if (pts.length < 2) return '';
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
   const runF = (t) => p(t, T.run[0], T.run[1], 'sine');
   const crashF = (t) => (t < T.rewind[0] ? p(t, T.crash[0], T.crash[1], 'sine') : 1 - p(t, T.rewind[0], T.rewind[1] - 0.15, 'io'));
   const BTN = { x: 1548, y: 742, w: 262, h: 82 }, BTNC = { x: BTN.x + BTN.w / 2, y: BTN.y + BTN.h / 2 };
 
-  // ---------- camera: a slow follow of the line head, averaged over nearby moments so it never jerks
+  // ---------- camera: a slow follow of the line head, averaged over a wide window so it glides
   function camRaw(t) {
-    if (t < T.run[0]) return { x: 450, y: 1240, s: 1.8, r: -3 };
-    if (t < T.run[1]) { const h = partial(run, runF(t)).pop(), k = p(t, T.run[0], T.run[1], 'sine'); return { x: h[0] + 140, y: h[1] - 60 + 10 * k, s: mix(1.8, 1.08, k), r: mix(-3, 0, k) }; }
-    if (t < T.crash[0]) { const k = p(t, T.run[1], T.crash[0], 'sine'); return { x: 1640, y: mix(650, 680, k), s: mix(1.08, 1.22, k), r: mix(0, 1, k) }; }
+    if (t < T.run[0]) return { x: 450, y: 1240, s: 1.7, r: -2 };
+    if (t < T.run[1]) { const h = partial(run, runF(t)).pop(), k = p(t, T.run[0], T.run[1], 'sine'); return { x: h[0] + 140, y: h[1] - 60 + 10 * k, s: mix(1.7, 1.08, k), r: mix(-2, 0, k) }; }
+    if (t < T.crash[0]) { const k = p(t, T.run[1], T.crash[0], 'sine'); return { x: 1640, y: mix(650, 680, k), s: mix(1.08, 1.18, k), r: mix(0, 0.6, k) }; }
     if (t < T.rewind[1]) {
       const f = crashF(t), h = partial(crash, f).pop();
-      const s = t < T.rewind[0] ? mix(1.22, 0.92, p(t, T.crash[0], T.crash[1] + 0.6, 'sine')) : mix(0.92, 1.22, p(t, T.rewind[0], T.rewind[1], 'io'));
-      return { x: mix(1640, h[0] + 100, f), y: mix(680, h[1] - 80, f), s, r: mix(1, -1.5, f) };
+      const s = t < T.rewind[0] ? mix(1.18, 0.92, p(t, T.crash[0], T.crash[1] + 0.6, 'sine')) : mix(0.92, 1.18, p(t, T.rewind[0], T.rewind[1], 'io'));
+      return { x: mix(1640, h[0] + 100, f), y: mix(680, h[1] - 80, f), s, r: mix(0.6, -1, f) };
     }
     const k = p(t, T.rewind[1], T.steps, 'sine');
-    return { x: 1640 + 40 * k, y: 680 - 30 * k, s: 1.22 + 0.25 * k, r: -1.5 + 2 * k };
+    return { x: 1640 + 30 * k, y: 680 - 20 * k, s: 1.18 + 0.2 * k, r: -1 + 1.5 * k };
   }
   function cam(t) {
-    const o = { x: 0, y: 0, s: 0, r: 0 }, n = 5;
-    for (let i = 0; i < n; i++) { const c = camRaw(t - (i - 2) * 0.12); o.x += c.x / n; o.y += c.y / n; o.s += c.s / n; o.r += c.r / n; }
-    const punch = (t0, a) => (t >= t0 ? a * Math.exp(-(t - t0) * 5) * (1 - Math.exp(-(t - t0) * 40)) : 0);
-    o.s *= 1 + punch(T.click1, 0.035) + punch(T.intercept, 0.03);
+    const o = { x: 0, y: 0, s: 0, r: 0 }, n = 9;
+    for (let i = 0; i < n; i++) { const c = camRaw(t - (i - 4) * 0.1); o.x += c.x / n; o.y += c.y / n; o.s += c.s / n; o.r += c.r / n; }
     return o;
   }
   const camTf = (c) => `translate(540px,540px) rotate(${c.r.toFixed(3)}deg) scale(${c.s.toFixed(4)}) translate(${(-c.x).toFixed(2)}px,${(-c.y).toFixed(2)}px)`;
@@ -467,7 +397,7 @@
 
   // ---------- 612 wallets on a golden-angle spiral; 410 (67%) light up
   const dctx = $('dots').getContext('2d');
-  const DOTS = Array.from({ length: 612 }, (_, i) => { const r = 250 + Math.sqrt(i / 611) * 170, a = i * 2.39996; return { x: 540 + r * Math.cos(a), y: 620 + r * Math.sin(a), d: rnd() }; });
+  const DOTS = Array.from({ length: 612 }, (_, i) => { const r = 250 + Math.sqrt(i / 611) * 200, a = i * 2.39996; return { x: 540 + r * Math.cos(a), y: 540 + r * Math.sin(a), d: rnd() }; });
   const order = DOTS.map((d, i) => [d.d, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const lit = new Uint8Array(612);
   function drawDots(t, show, zoom) {
@@ -476,11 +406,11 @@
     const n = Math.round(410 * p(t, T.proof + 0.9, T.proof + 2.8, 'out'));
     lit.fill(0); for (let j = 0; j < n; j++) lit[order[j]] = 1;
     for (let i = 0; i < 612; i++) {
-      const d = DOTS[i], k = p(t, T.proof + 0.1 + (i / 612) * 0.9, T.proof + 0.45 + (i / 612) * 0.9, 'back');
+      const d = DOTS[i], k = p(t, T.proof + 0.1 + (i / 612) * 0.9, T.proof + 0.5 + (i / 612) * 0.9, 'back');
       if (k <= 0) continue;
       dctx.globalAlpha = show * (lit[i] ? 0.95 : 0.35);
       dctx.fillStyle = lit[i] ? '#3ee08f' : '#5a6b63';
-      dctx.beginPath(); dctx.arc(540 + (d.x - 540) * zoom, 620 + (d.y - 620) * zoom, 4.4 * k, 0, 6.2832); dctx.fill();
+      dctx.beginPath(); dctx.arc(540 + (d.x - 540) * zoom, 540 + (d.y - 540) * zoom, 4.4 * k, 0, 6.2832); dctx.fill();
     }
     dctx.globalAlpha = 1;
   }
@@ -494,69 +424,65 @@
     els.forEach((el) => { el.style.transform = 'none'; });
     const at = (el) => { const pane = el.closest('.pane').getBoundingClientRect(), b = el.getBoundingClientRect(); return { x: (b.left - pane.left + b.width / 2) / sc, y: (b.top - pane.top + b.height / 2) / sc }; };
     POS.cancel = at($('cCancel'));
-    POS.jumpBlock = at($('segJump').children[3]);
-    POS.longOff = at($('segLong').children[1]);
-    POS.buy = at($('tBuy'));
+    POS.use = at($('useBtn'));
     for (const k of CAPS) { k.el.style.visibility = 'visible'; k.h = k.el.getBoundingClientRect().height / sc; }
     saved.forEach(([el, tf, v]) => { el.style.transform = tf; el.style.visibility = v; });
-    for (const k of CAPS) if (k.s) k.s.style.top = (112 + k.h + 20) + 'px';
+    for (const k of CAPS) if (k.s) k.s.style.top = (96 + k.h + 20) + 'px';
   }
   const fmtPct = (v) => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)) + '%';
+  const fmtUsd = (v) => (v >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(v));
   const kids = (id) => [...$(id).querySelectorAll('.k')];
   const stagger = (els, t, a, gap = 0.08, dy = 24) => els.forEach((el, i) => {
-    const k = p(t, a + i * gap, a + i * gap + 0.7, 'expo');
+    const k = p(t, a + i * gap, a + i * gap + 0.8, 'expo');
     el.style.opacity = k.toFixed(3); el.style.transform = `translateY(${((1 - k) * dy).toFixed(1)}px)`;
   });
-  const HIST = kids('hist'), TX = kids('tx'), CARD = kids('card'), HAB = kids('habits'), LOG = kids('log');
-  const segs = [...document.querySelectorAll('.seg')];
-  const tPts = Array.from({ length: 40 }, (_, i) => [i / 39 * 660, 180 - Math.pow(i / 39, 1.3) * 140 + (i % 2 ? 8 : -8) * (i > 0 && i < 39 ? 1 : 0)]);
+  const HIST = kids('hist'), DIAG = kids('diag'), SUGG = kids('sugg'), CARD = kids('card');
+  const bars = [...document.querySelectorAll('#diag .bar i')], usds = [...document.querySelectorAll('#diag .usd')];
+  const segs = [...document.querySelectorAll('#sugg .seg')];
 
   // ---------- one frame
   function render(t) {
     const c = cam(t);
     const worldO = 1 - p(t, T.steps - 0.6, T.steps + 0.3, 'io');
-    $('grid').style.transform = camTf(c);
     $('world').style.transform = camTf(c);
     $('world').style.opacity = worldO.toFixed(3);
     $('world').style.visibility = worldO < 0.004 ? 'hidden' : 'visible';
     $('world').style.filter = `saturate(${(1 - 0.6 * win(t, T.rewind[0], T.rewind[1], 0.2, 0.3)).toFixed(2)})`;
-    $('grid').style.opacity = (p(t, 0, 0.6) * (1 - 0.6 * p(t, T.outro - 0.2, T.outro + 0.6))).toFixed(3);
 
     // chart
     const rp = partial(run, runF(t)), cp = partial(crash, crashF(t)), rh = rp[rp.length - 1];
-    $('run').setAttribute('d', pathD(rp));
-    $('area').setAttribute('d', pathD(rp) + `L${rh[0].toFixed(1)},1300L300,1300Z`);
+    $('run').setAttribute('d', smooth(rp));
+    $('area').setAttribute('d', rp.length > 1 ? smooth(rp) + `L${rh[0].toFixed(1)},1300L300,1300Z` : '');
     $('area').style.opacity = (1 - win(t, T.crash[0], T.rewind[0], 1.0, 1.0) * 0.7).toFixed(3);
     const down = crashF(t) > 0.002;
-    $('crash').setAttribute('d', down ? pathD(cp) : '');
+    $('crash').setAttribute('d', down ? smooth(cp) : '');
     const head = down ? cp[cp.length - 1] : rh;
     $('head').setAttribute('cx', head[0]); $('head').setAttribute('cy', head[1]);
     $('head').style.opacity = p(t, 0.5, 0.8).toFixed(3);
     $('head').setAttribute('fill', crashF(t) > 0.05 ? '#f2625a' : '#f4f7f4');
-    const pr = (t * 0.9) % 1;
+    const pr = (t * 0.7) % 1;
     $('ring1').setAttribute('cx', head[0]); $('ring1').setAttribute('cy', head[1]);
     $('ring1').setAttribute('r', (14 + pr * 40).toFixed(1));
-    $('ring1').style.opacity = ((1 - pr) * 0.7 * p(t, 0.6, 1.0)).toFixed(3);
+    $('ring1').style.opacity = ((1 - pr) * 0.6 * p(t, 0.6, 1.0)).toFixed(3);
     $('ring1').style.stroke = crashF(t) > 0.05 ? '#f2625a' : '#3ee08f';
     $('base').style.opacity = p(t, 0.1, 0.7).toFixed(3);
     $('dotE').setAttribute('r', (15 * p(t, 0.2, 0.7, 'back')).toFixed(2));
     const inv = 1 / c.s;
-    set($('lblE'), win(t, 0.6, 3.2, 0.5, 0.6), `translate(230px, 1334px) scale(${inv * 1.15})`);
+    set($('lblE'), win(t, 0.6, 3.6, 0.5, 0.6), `translate(230px, 1334px) scale(${inv * 1.15})`);
 
     // running counter
     $('cntV').textContent = fmtPct(Math.max(0, (ratio(rh[1]) - 1) * 100));
-    const cPop = 1 + 0.08 * Math.exp(-Math.max(0, t - T.run[1]) * 4) * (t > T.run[1] ? 1 : 0);
-    set($('cnt'), win(t, 1.1, T.crash[0] - 0.3, 0.5, 0.4), `translate(${rh[0] - 190 * inv}px, ${rh[1] - 250 * inv}px) scale(${inv * cPop})`);
+    set($('cnt'), win(t, 1.2, T.crash[0] - 0.3, 0.6, 0.5), `translate(${rh[0] - 190 * inv}px, ${rh[1] - 250 * inv}px) scale(${inv})`);
 
-    // "Buy more" and the world cursor; clicked at click1, again inside the rewind at click2
-    const bIn = p(t, T.buyIn, T.buyIn + 0.6, 'back'), bOut = p(t, T.crash[0] + 0.1, T.crash[0] + 0.5, 'io');
+    // "Buy more" and the cursor; clicked at click1, again inside the rewind at click2
+    const bIn = p(t, T.buyIn, T.buyIn + 0.7, 'back'), bOut = p(t, T.crash[0] + 0.1, T.crash[0] + 0.6, 'io');
     const bBack = p(t, T.rewind[1] - 0.7, T.rewind[1] - 0.2, 'expo'), bGone = p(t, T.intercept + 0.5, T.intercept + 1.0, 'io');
     const bS = Math.max(bIn * (1 - bOut), bBack * (1 - bGone));
-    set($('buy'), clamp(bS * 1.2), `translate(${BTN.x}px, ${BTN.y}px) translate(${BTN.w / 2}px, ${BTN.h / 2}px) scale(${(0.7 + 0.3 * bS) * press(t, T.click1 - 0.05) * press(t, T.click2 - 0.05)}) translate(${-BTN.w / 2}px, ${-BTN.h / 2}px)`);
+    set($('buy'), clamp(bS * 1.2), `translate(${BTN.x}px, ${BTN.y}px) translate(${BTN.w / 2}px, ${BTN.h / 2}px) scale(${(0.75 + 0.25 * bS) * press(t, T.click1 - 0.05) * press(t, T.click2 - 0.05)}) translate(${-BTN.w / 2}px, ${-BTN.h / 2}px)`);
     ripple($('buyRip'), t, t < T.rewind[0] ? T.click1 : T.click2, BTNC.x, BTNC.y);
     const from = { x: BTNC.x + 280, y: BTNC.y + 300 }, to = { x: BTNC.x + 18, y: BTNC.y + 4 };
-    const curIn = p(t, T.buyIn + 0.5, T.click1 - 0.2, 'io'), curRw = p(t, T.rewind[1] - 0.9, T.click2 - 0.1, 'io');
-    let cx = mix(from.x, to.x, curIn), cy = mix(from.y, to.y, curIn), co = win(t, T.buyIn + 0.45, T.crash[0] + 0.1, 0.3, 0.5);
+    const curIn = p(t, T.buyIn + 0.6, T.click1 - 0.2, 'io'), curRw = p(t, T.rewind[1] - 0.9, T.click2 - 0.1, 'io');
+    let cx = mix(from.x, to.x, curIn), cy = mix(from.y, to.y, curIn), co = win(t, T.buyIn + 0.55, T.crash[0] + 0.1, 0.3, 0.5);
     if (t > T.rewind[0]) { cx = mix(from.x, to.x, curRw); cy = mix(from.y, to.y, curRw); co = win(t, T.rewind[1] - 0.95, T.intercept + 0.3, 0.3, 0.4); }
     set($('cur1'), co, `translate(${cx - 10}px, ${cy - 6}px) scale(${press(t, T.click1) * press(t, T.click2) * inv})`);
 
@@ -564,121 +490,94 @@
     for (const k of CAPS) {
       kin(k.el, k.chars, t, k.a, k.b);
       if (k.s) {
-        const si = p(t, k.a + 0.45, k.a + 1.1, 'expo'), so = p(t, k.b, k.b + 0.35, 'in');
+        const si = p(t, k.a + 0.5, k.a + 1.2, 'expo'), so = p(t, k.b, k.b + 0.35, 'in');
         set(k.s, si * (1 - so), `translateY(${((1 - si) * 18 - so * 14).toFixed(1)}px)`);
       }
     }
-    // step counter
-    const stepI = clamp(Math.floor((t - T.steps) / T.step), 0, 5);
-    $('stepT').textContent = `0${stepI + 1} / 06`;
-    $('stepB').style.transform = `scaleX(${((stepI + p(t, S(stepI), S(stepI) + T.step)) / 6).toFixed(4)})`;
-    set($('stepNo'), win(t, T.steps + 0.1, T.proof - 0.45, 0.5, 0.4));
 
     // −83%
-    const sIn = p(t, T.slam, T.slam + 0.8, 'expo'), sOut = p(t, T.rewind[0], T.rewind[0] + 0.45, 'in');
-    set($('slam'), sIn * (1 - sOut), `translateY(${(1 - sIn) * 30}px) scale(${mix(1.25, 1, sIn)}, ${mix(1.25, 1, sIn) * (1 - 0.8 * sOut)})`, (1 - sIn) * 10 + sOut * 8);
-    $('slam').querySelector('span').style.opacity = p(t, T.slam + 0.6, T.slam + 1.2).toFixed(3);
+    const sIn = p(t, T.slam, T.slam + 1.0, 'expo'), sOut = p(t, T.rewind[0], T.rewind[0] + 0.5, 'in');
+    set($('slam'), sIn * (1 - sOut), `translateY(${(1 - sIn) * 30}px) scale(${mix(1.15, 1, sIn)}, ${mix(1.15, 1, sIn) * (1 - 0.8 * sOut)})`, (1 - sIn) * 8 + sOut * 8);
+    $('slam').querySelector('span').style.opacity = p(t, T.slam + 0.7, T.slam + 1.4).toFixed(3);
 
     // rewind
-    const rw = win(t, T.rewind[0], T.rewind[1] + 0.1, 0.2, 0.3);
-    set($('rw'), rw, `translateX(${(1 - p(t, T.rewind[0], T.rewind[0] + 0.4, 'expo')) * 30}px)`);
-    $('rwT').textContent = '00:0' + (4.21 + 2.0 * (1 - p(t, T.rewind[0], T.rewind[1], 'io'))).toFixed(2);
+    const rw = win(t, T.rewind[0], T.rewind[1] + 0.1, 0.25, 0.3);
+    set($('rw'), rw, `translateX(${(1 - p(t, T.rewind[0], T.rewind[0] + 0.5, 'expo')) * 24}px)`);
     $('scan').style.opacity = (rw * 0.8).toFixed(3);
 
-    // interception: the logo halves slide together, then the logo docks into the corner mark
-    const la = p(t, T.intercept, T.intercept + 0.7, 'expo'), lb = p(t, T.intercept + 0.08, T.intercept + 0.78, 'expo');
+    // the logo halves slide together over the button, then dock into the corner mark
+    const la = p(t, T.intercept, T.intercept + 0.8, 'expo'), lb = p(t, T.intercept + 0.08, T.intercept + 0.88, 'expo');
     $('lgA').style.transform = `translate(${(1 - la) * -800}px, ${(1 - la) * 80}px)`;
     $('lgB').style.transform = `translate(${(1 - lb) * 800}px, ${(1 - lb) * -40}px)`;
     const dock = p(t, T.steps - 0.9, T.steps + 0.1, 'expoIO');
     const WM = { x: 84 + 17, y: 952 + 14 };
     set($('lg'), Math.min(p(t, T.intercept - 0.02, T.intercept + 0.1), 1 - p(t, T.steps + 0.05, T.steps + 0.15)),
-      `translate(${mix(0, WM.x - 540, dock)}px, ${mix(0, WM.y - 540, dock)}px) scale(${mix(1, 34 / 260, dock) * (1 + 0.025 * Math.sin((t - T.intercept) * 2.4) * p(t, T.intercept + 0.8, T.intercept + 1.4) * (1 - dock))})`);
-    const rg = clamp((t - T.intercept - 0.6) / 1.0);
-    $('lgRing').style.opacity = (rg > 0 && rg < 1 ? (1 - rg) * 0.8 : 0).toFixed(3);
-    $('lgRing').style.transform = `scale(${0.6 + rg * 2.2})`;
+      `translate(${mix(0, WM.x - 540, dock)}px, ${mix(0, WM.y - 540, dock)}px) scale(${mix(1, 34 / 260, dock) * (1 + 0.02 * Math.sin((t - T.intercept) * 2.2) * p(t, T.intercept + 0.9, T.intercept + 1.5) * (1 - dock))})`);
+    const rg = clamp((t - T.intercept - 0.7) / 1.1);
+    $('lgRing').style.opacity = (rg > 0 && rg < 1 ? (1 - rg) * 0.7 : 0).toFixed(3);
+    $('lgRing').style.transform = `scale(${0.6 + rg * 2.0})`;
 
-    // ---------- the six steps on one track
+    // ---------- the four scenes on one track
     let tx = 0;
-    for (let i = 1; i < 6; i++) tx -= 1080 * p(t, S(i) - 0.5, S(i) + 0.55, 'expoIO');
-    const tIn = p(t, T.steps - 0.4, T.steps + 0.6, 'expo'), tOut = p(t, T.proof - 0.5, T.proof + 0.3, 'io');
-    let moving = 0; for (let i = 1; i < 6; i++) moving = Math.max(moving, Math.sin(Math.PI * clamp((t - S(i) + 0.5) / 1.05)));
-    set($('track'), tIn * (1 - tOut), `translateX(${tx + (1 - tIn) * 260}px) scale(${1 - 0.05 * moving - 0.08 * tOut})`, tOut * 8);
+    for (let i = 1; i < 4; i++) tx -= 1080 * p(t, S(i) - 0.55, S(i) + 0.6, 'expoIO');
+    const tIn = p(t, T.steps - 0.4, T.steps + 0.7, 'expo'), tOut = p(t, T.proof - 0.5, T.proof + 0.3, 'io');
+    let moving = 0; for (let i = 1; i < 4; i++) moving = Math.max(moving, Math.sin(Math.PI * clamp((t - S(i) + 0.55) / 1.15)));
+    set($('track'), tIn * (1 - tOut), `translateX(${tx + (1 - tIn) * 220}px) scale(${1 - 0.04 * moving - 0.08 * tOut})`, tOut * 8);
     $('track').style.transformOrigin = `${540 - tx}px 640px`;
 
-    // 1 history
-    stagger([$('hist')], t, S(0) + 0.1, 0, 40); stagger(HIST, t, S(0) + 0.5, 0.11);
-    // 2 check
-    stagger([$('tx'), $('pop'), $('gauge')], t, S(1) - 0.2, 0.18, 40); stagger(TX, t, S(1) + 0.4, 0.09);
-    const scanK = p(t, S(1) + 1.1, S(1) + 2.2, 'io');
-    $('scanBar').style.top = (70 + scanK * 220) + 'px';
-    $('scanBar').style.opacity = (Math.sin(Math.PI * scanK) * 0.9).toFixed(3);
-    const hitOn = t > S(1) + 1.8;
-    $('accHit').style.background = hitOn ? '' : 'transparent';
-    $('accHit').style.outlineColor = hitOn ? '' : 'transparent';
-    $('accHit').style.color = hitOn ? '' : 'var(--muted)';
-    const hc = p(t, S(1) + 1.8, S(1) + 2.2, 'back');
-    set($('accHit').querySelector('.chip'), clamp(hc), `scale(${0.6 + 0.4 * hc})`);
-    const gx = 1 + 1.4 * p(t, S(1) + 2.2, S(1) + 3.6, 'io');
-    $('gX').textContent = gx.toFixed(1) + '×'; $('gX').style.color = gx > 2 ? 'var(--red)' : gx > 1.1 ? 'var(--amber)' : 'var(--text)';
-    $('gNeedle').style.left = clamp((gx - 1) / 1.5, 0, 1) * 94 + '%';
-    $('spin').style.transform = `rotate(${(t * 360) % 360}deg)`;
-    // 3 card
-    const cu = p(t, S(2) - 0.15, S(2) + 0.75, 'expo'), cOut = p(t, S(2) + 3.0, S(2) + 3.45, 'inExpo');
-    set($('card'), cu * (1 - cOut), `perspective(1400px) translateY(${(1 - cu) * 60}px) rotateX(${(1 - cu) * 40}deg) scale(${mix(0.92, 1, cu) * (1 - 0.5 * cOut)})`, cOut * 12);
-    stagger(CARD, t, S(2) + 0.2, 0.08);
-    $('cNum').textContent = fmtPct(140 * p(t, S(2) + 0.3, S(2) + 1.3, 'expo'));
-    const c2 = p(t, S(2) + 1.7, S(2) + 2.7, 'io'), click3 = S(2) + 2.85;
-    set($('cur2'), win(t, S(2) + 1.6, click3 + 0.35, 0.3, 0.3), `translate(${mix(POS.cancel.x + 300, POS.cancel.x + 8, c2) - 10}px, ${mix(POS.cancel.y + 260, POS.cancel.y + 6, c2) - 6}px) scale(${press(t, click3)})`);
-    $('cCancel').style.transform = `scale(${press(t, click3)})`;
-    ripple($('cRip'), t, click3, POS.cancel.x, POS.cancel.y);
-    const dIn = p(t, S(2) + 3.3, S(2) + 3.9, 'back');
-    set($('doneDisc'), clamp(dIn * 1.5), `scale(${0.3 + 0.7 * dIn})`);
-    $('doneChk').style.strokeDashoffset = (100 * (1 - p(t, S(2) + 3.6, S(2) + 4.1, 'out'))).toFixed(1);
-    const dt = p(t, S(2) + 3.7, S(2) + 4.2, 'expo');
-    set($('doneTxt'), dt, `translateY(${(1 - dt) * 20}px)`);
-    // 4 habits: rows in, then two choices change
-    stagger([$('habits')], t, S(3) - 0.2, 0, 40); stagger(HAB, t, S(3) + 0.4, 0.09);
-    const jumpTo = p(t, S(3) + 2.3, S(3) + 2.65, 'expo'), longTo = p(t, S(3) + 3.6, S(3) + 3.95, 'expo');
-    segs.forEach((sg) => {
-      let v = +sg.dataset.v;
-      if (sg.id === 'segJump') v = mix(1, 2, jumpTo);
-      if (sg.id === 'segLong') v = mix(1, 0, longTo);
+    // 1 learn
+    stagger([$('hist')], t, S(0) + 0.1, 0, 40); stagger(HIST, t, S(0) + 0.5, 0.12);
+    // 2 diagnose: bars grow, amounts count
+    stagger([$('diag')], t, S(1) - 0.2, 0, 40); stagger(DIAG, t, S(1) + 0.4, 0.35);
+    bars.forEach((b, i) => { const k = p(t, S(1) + 0.9 + i * 0.35, S(1) + 2.1 + i * 0.35, 'out'); b.style.transform = `scaleX(${(k * +b.style.getPropertyValue('--w')).toFixed(4)})`; });
+    usds.forEach((u, i) => { const k = p(t, S(1) + 0.9 + i * 0.35, S(1) + 2.1 + i * 0.35, 'out'); u.textContent = fmtUsd(+u.dataset.v * k); });
+    // 3 suggest: suggestions light up, then "Use suggestions" applies them
+    stagger([$('sugg')], t, S(2) - 0.2, 0, 40); stagger(SUGG, t, S(2) + 0.4, 0.12);
+    const clickU = S(2) + 3.0, apply = p(t, clickU + 0.1, clickU + 0.8, 'expo');
+    segs.forEach((sg, i) => {
+      const a = +sg.dataset.a, b = +sg.dataset.b, v = mix(a, b, p(t, clickU + 0.1 + i * 0.12, clickU + 0.8 + i * 0.12, 'expo'));
       const th = sg.querySelector('i'); th.style.transform = `translateX(${(v * 96).toFixed(1)}px)`;
       const r = Math.round(v); th.style.background = r === 2 ? 'var(--red)' : r === 1 ? 'var(--amber)' : 'rgba(255,255,255,.22)';
-      [...sg.querySelectorAll('span')].forEach((s, i) => s.classList.toggle('on', i === r));
+      [...sg.querySelectorAll('span')].forEach((s, j) => s.classList.toggle('on', j === r));
+      const u = sg.querySelector('u');
+      u.style.left = (1 + b * 96) + 'px';
+      u.style.opacity = (a !== b ? (0.5 + 0.5 * Math.sin((t - S(2)) * 5)) * p(t, S(2) + 1.3 + i * 0.15, S(2) + 1.7 + i * 0.15) * (1 - apply) : 0).toFixed(3);
     });
-    const h1 = p(t, S(3) + 1.3, S(3) + 2.2, 'io'), h2 = p(t, S(3) + 2.7, S(3) + 3.5, 'io');
-    let hx = mix(POS.jumpBlock.x + 160, POS.jumpBlock.x + 8, h1), hy = mix(POS.jumpBlock.y + 300, POS.jumpBlock.y + 6, h1);
-    hx = mix(hx, POS.longOff.x + 8, h2); hy = mix(hy, POS.longOff.y + 6, h2);
-    set($('cur4'), win(t, S(3) + 1.2, S(3) + 4.2, 0.3, 0.4), `translate(${hx - 10}px, ${hy - 6}px) scale(${press(t, S(3) + 2.25) * press(t, S(3) + 3.55)})`);
-    // 5 log
-    stagger([$('log')], t, S(4) - 0.2, 0, 40); stagger(LOG, t, S(4) + 0.4, 0.5, 30);
-    $('o1').textContent = fmtPct(-41 * p(t, S(4) + 1.0, S(4) + 1.8, 'expo'));
-    $('o2').textContent = fmtPct(-36 * p(t, S(4) + 1.5, S(4) + 2.3, 'expo'));
-    $('o3').textContent = fmtPct(18 * p(t, S(4) + 2.0, S(4) + 2.8, 'expo'));
-    const wr = p(t, S(4) + 2.7, S(4) + 3.1, 'back');
-    set(document.querySelector('.wrong'), clamp(wr), `scale(${0.7 + 0.3 * wr})`);
-    // 6 watcher
-    stagger([$('term')], t, S(5) - 0.2, 0, 40);
-    $('tLine').setAttribute('d', pathD(partial(tPts, p(t, S(5) + 0.2, S(5) + 1.4, 'sine'))));
-    const bc = p(t, S(5) + 0.9, S(5) + 1.6, 'io'), click6 = S(5) + 1.7;
-    set($('cur6'), win(t, S(5) + 0.8, click6 + 0.5, 0.3, 0.3), `translate(${mix(POS.buy.x + 240, POS.buy.x + 8, bc) - 10}px, ${mix(POS.buy.y + 200, POS.buy.y + 6, bc) - 6}px) scale(${press(t, click6)})`);
-    $('tBuy').style.transform = `scale(${press(t, click6)})`;
-    const ts = p(t, click6 + 0.3, click6 + 0.8, 'back');
-    set($('toast'), win(t, click6 + 0.3, click6 + 2.0, 0.3, 0.4), `translateY(${(1 - ts) * 20}px)`);
-    const ni = p(t, click6 + 1.4, click6 + 2.2, 'expo');
-    set($('note'), ni, `translate(${(1 - ni) * 180}px, ${(1 - ni) * -20}px)`);
+    const cu3 = p(t, S(2) + 1.8, clickU - 0.15, 'io');
+    set($('cur3'), win(t, S(2) + 1.7, clickU + 0.6, 0.3, 0.4), `translate(${mix(POS.use.x + 120, POS.use.x + 6, cu3) - 10}px, ${mix(POS.use.y + 380, POS.use.y + 6, cu3) - 6}px) scale(${press(t, clickU)})`);
+    $('useBtn').style.transform = `scale(${press(t, clickU)})`;
+    ripple($('uRip'), t, clickU, POS.use.x, POS.use.y);
+    // 4 warn: a notice slides in and out, then a held buy, then the card and Cancel
+    const nIn = p(t, S(3) + 0.3, S(3) + 1.0, 'expo'), nOut = p(t, S(3) + 1.9, S(3) + 2.3, 'in');
+    set($('notice'), nIn * (1 - nOut), `translateX(${(1 - nIn) * -60 + nOut * -30}px)`);
+    const hIn = p(t, S(3) + 2.2, S(3) + 2.7, 'expo'), hOut = p(t, S(3) + 3.0, S(3) + 3.3, 'in');
+    set($('held'), hIn * (1 - hOut), `translateY(${(1 - hIn) * 14}px)`);
+    $('spin').style.transform = `rotate(${(t * 300) % 360}deg)`;
+    const cIn = p(t, S(3) + 2.7, S(3) + 3.6, 'expo'), cOut = p(t, S(3) + 5.0, S(3) + 5.4, 'inExpo');
+    // the card needs more room than one step: let the scene run long and the proof start late
+    set($('card'), cIn * (1 - cOut), `perspective(1400px) translateY(${(1 - cIn) * 60}px) rotateX(${(1 - cIn) * 36}deg) scale(${mix(0.93, 1, cIn) * (1 - 0.5 * cOut)})`, cOut * 12);
+    stagger(CARD, t, S(3) + 2.9, 0.08);
+    $('cNum').textContent = fmtPct(140 * p(t, S(3) + 3.0, S(3) + 4.0, 'expo'));
+    const click4 = S(3) + 4.75, c4 = p(t, S(3) + 3.9, click4 - 0.1, 'io');
+    set($('cur4'), win(t, S(3) + 3.8, click4 + 0.35, 0.3, 0.3), `translate(${mix(POS.cancel.x + 280, POS.cancel.x + 8, c4) - 10}px, ${mix(POS.cancel.y + 240, POS.cancel.y + 6, c4) - 6}px) scale(${press(t, click4)})`);
+    $('cCancel').style.transform = `scale(${press(t, click4)})`;
+    ripple($('cRip'), t, click4, POS.cancel.x, POS.cancel.y);
+    const dIn = p(t, S(3) + 5.3, S(3) + 5.9, 'back');
+    set($('doneDisc'), clamp(dIn * 1.5), `scale(${0.3 + 0.7 * dIn})`);
+    $('doneChk').style.strokeDashoffset = (100 * (1 - p(t, S(3) + 5.6, S(3) + 6.1, 'out'))).toFixed(1);
+    const dt = p(t, S(3) + 5.7, S(3) + 6.3, 'expo');
+    set($('doneTxt'), dt, `translateY(${(1 - dt) * 20}px)`);
 
     // proof
-    const pIn = p(t, T.proof - 0.2, T.proof + 0.6, 'expo'), pOut = p(t, T.claims - 0.4, T.claims + 0.1, 'inExpo');
+    const pIn = p(t, T.proof - 0.2, T.proof + 0.7, 'expo'), pOut = p(t, T.claims - 0.4, T.claims + 0.1, 'inExpo');
     drawDots(t, pIn * (1 - pOut), 1 + 1.2 * pOut);
     const circ = 2 * Math.PI * 200, ringK = 0.67 * p(t, T.proof + 0.9, T.proof + 2.8, 'out');
     $('dRing').style.strokeDasharray = `${(circ * ringK).toFixed(1)} ${circ.toFixed(1)}`;
     $('dRing').style.opacity = ringK > 0.001 ? '1' : '0';
     set($('done'), pIn * (1 - pOut), `scale(${(0.85 + 0.15 * pIn) * (1 + 1.4 * pOut)})`, pOut * 8);
-    $('done').style.transformOrigin = '540px 620px';
+    $('done').style.transformOrigin = '540px 540px';
     $('pctV').textContent = Math.round(67 * p(t, T.proof + 0.9, T.proof + 2.8, 'out')) + '%';
-    set($('pct'), pIn * (1 - pOut), `translateY(${(1 - pIn) * 24 - 60}px) scale(${1 + 1.1 * pOut})`, pOut * 10);
+    set($('pct'), pIn * (1 - pOut), `translateY(${(1 - pIn) * 24}px) scale(${1 + 1.1 * pOut})`, pOut * 10);
     $('pct').querySelector('span').style.opacity = p(t, T.proof + 1.6, T.proof + 2.2).toFixed(3);
 
     // three claims as a ticker
@@ -691,7 +590,7 @@
     });
 
     // outro
-    const oa = p(t, T.outro, T.outro + 0.7, 'expo'), ob = p(t, T.outro + 0.1, T.outro + 0.8, 'expo');
+    const oa = p(t, T.outro, T.outro + 0.8, 'expo'), ob = p(t, T.outro + 0.1, T.outro + 0.9, 'expo');
     $('oA').style.transform = `translate(${(1 - oa) * -700}px, 0)`;
     $('oB').style.transform = `translate(${(1 - ob) * 700}px, 0)`;
     const drift = 1 + 0.03 * p(t, T.outro + 0.5, DUR, 'out');
@@ -700,15 +599,15 @@
     outName.el.style.transform = `scale(${drift})`;
     kin(outTag.el, outTag.chars, t, T.outro + 0.9, null, 0.014);
     const pl = p(t, T.outro + 1.6, T.outro + 2.3, 'back');
-    set($('outPill'), clamp(pl), `translateX(-50%) translateY(${(1 - pl) * 20}px) scale(${0.88 + 0.12 * pl})`);
-    set($('wm'), Math.max(win(t, 1.0, T.intercept - 0.3, 0.6, 0.3), win(t, T.steps + 0.1, T.outro - 0.4, 0.05, 0.3)), '');
+    set($('outPill'), clamp(pl), `translateX(-50%) translateY(${(1 - pl) * 20}px) scale(${0.9 + 0.1 * pl})`);
+    set($('wm'), Math.max(win(t, 1.0, T.intercept - 0.3, 0.6, 0.3), win(t, T.steps + 0.1, T.proof - 0.5, 0.05, 0.4)), '');
     set($('fine'), win(t, 1.0, DUR + 1, 0.6, 0.1), '');
 
     // glow follows the action
-    let gx2 = 540, gy2 = 600;
-    if (t < T.steps) { const s = toScreen(head[0], head[1], c); gx2 = mix(s[0], 540, p(t, T.intercept, T.steps)); gy2 = mix(s[1], 600, p(t, T.intercept, T.steps)); }
-    $('glow').style.setProperty('--gx', gx2.toFixed(0) + 'px');
-    $('glow').style.setProperty('--gy', gy2.toFixed(0) + 'px');
+    let gx = 540, gy = 600;
+    if (t < T.steps) { const s = toScreen(head[0], head[1], c); gx = mix(s[0], 540, p(t, T.intercept, T.steps)); gy = mix(s[1], 600, p(t, T.intercept, T.steps)); }
+    $('glow').style.setProperty('--gx', gx.toFixed(0) + 'px');
+    $('glow').style.setProperty('--gy', gy.toFixed(0) + 'px');
   }
 
   // ---------- playback
