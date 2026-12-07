@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sophr: a made-up trading screen with the fake wallet</title>
+<!-- A generic trading screen (no real platform) with the fake wallet, to show the card and the notice in context.
+     ?chase=block shows the stop card, ?chase=notify the notice; the Buy button sends an add-on buy of a held token.
+     Serve the repo root and open /extension/test/trade-screen.html?chase=block -->
+<script src="../src/core.js"></script>
+<script src="../ui/stats.js"></script>
+<script src="../src/mind.js"></script>
+<script src="../ui/habits.js"></script>
+<script src="../ui/demo-data.js"></script>
+<script src="chrome-stub.js"></script>
+<script src="../src/inject.js"></script>
+<script src="../src/content.js"></script>
+<style>
+  :root { --bg: #0b0d12; --panel: #12151c; --line: #1f2430; --text: #e6e9ef; --muted: #7d8596; --up: #2fd17c; --down: #f0506e; --accent: #8b7bff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; height: 100vh; display: grid; grid-template-rows: 52px 1fr; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 28px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .brand { font-weight: 700; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+  .brand i { width: 18px; height: 18px; border-radius: 5px; background: linear-gradient(135deg, var(--accent), #4fc3ff); }
+  nav { display: flex; gap: 20px; color: var(--muted); } nav b { color: var(--text); font-weight: 500; }
+  .search { margin-left: auto; width: 280px; height: 32px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); display: flex; align-items: center; padding: 0 12px; }
+  .wal { height: 32px; padding: 0 12px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .wal::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--up); }
+  main { display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+  .left { display: grid; grid-template-rows: 64px 1fr 170px; border-right: 1px solid var(--line); min-height: 0; }
+  .tok { display: flex; align-items: center; gap: 28px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .tok .name { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
+  .tok .name i { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd36e, #e8892b); }
+  .tok .name small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .kv { display: grid; gap: 2px; } .kv span { color: var(--muted); font-size: 11px; } .kv b { font-weight: 500; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .chart { position: relative; min-height: 0; }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tf { position: absolute; top: 12px; left: 16px; display: flex; gap: 4px; z-index: 1; }
+  .tf span { padding: 3px 8px; border-radius: 6px; color: var(--muted); font-size: 12px; } .tf .on { background: var(--panel); color: var(--text); }
+  .pos { border-top: 1px solid var(--line); padding: 12px 20px; }
+  .pos h4 { margin: 0 0 10px; font-size: 12px; color: var(--muted); font-weight: 500; display: flex; gap: 18px; } .pos h4 b { color: var(--text); font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11px; padding: 6px 0; } td { padding: 8px 0; border-top: 1px solid var(--line); }
+  aside { padding: 16px; display: grid; align-content: start; gap: 14px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border-radius: 10px; padding: 4px; }
+  .seg span { text-align: center; padding: 8px; border-radius: 8px; color: var(--muted); font-weight: 600; } .seg .on { background: rgba(47, 209, 124, .14); color: var(--up); }
+  .field { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
+  .field span { color: var(--muted); font-size: 11px; } .field b { font-size: 22px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; } .field b small { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .chips span { text-align: center; padding: 6px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; } .chips .on { color: var(--text); border-color: #3a4150; }
+  .rows { display: grid; gap: 6px; color: var(--muted); font-size: 12px; } .rows div { display: flex; justify-content: space-between; } .rows b { color: var(--text); font-weight: 500; }
+  #wsAddon { height: 46px; border: 0; border-radius: 10px; background: var(--up); color: #04170c; font: 700 15px inherit; font-family: inherit; cursor: pointer; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>Tradebox</div>
+  <nav><b>Trade</b><span>Discover</span><span>Portfolio</span><span>Rewards</span></nav>
+  <div class="search">Search token or address</div>
+  <div class="wal">7xKp…q9Rf</div>
+</header>
+<main>
+  <section class="left">
+    <div class="tok">
+      <div class="name"><i></i><div>BONKE <small>/ SOL</small><br><small>Fake token on a made-up screen</small></div></div>
+      <div class="kv"><span>Price</span><b class="up">$0.002417</b></div>
+      <div class="kv"><span>24h</span><b class="up">+61.8%</b></div>
+      <div class="kv"><span>Liquidity</span><b>$412K</b></div>
+      <div class="kv"><span>Volume 24h</span><b>$3.1M</b></div>
+      <div class="kv"><span>Holders</span><b>8,904</b></div>
+    </div>
+    <div class="chart"><div class="tf"><span>1m</span><span class="on">5m</span><span>15m</span><span>1h</span><span>4h</span></div><svg id="chart" preserveAspectRatio="none"></svg></div>
+    <div class="pos">
+      <h4><b>Positions</b><span>Orders</span><span>History</span></h4>
+      <table><tr><th>Token</th><th>Amount</th><th>Avg entry</th><th>Price</th><th>PnL</th></tr>
+        <tr><td>BONKE</td><td>1.92M</td><td>$0.001215</td><td>$0.002417</td><td class="up">+$2,308 (+99%)</td></tr></table>
+    </div>
+  </section>
+  <aside>
+    <div class="seg"><span class="on">Buy</span><span>Sell</span></div>
+    <div class="field"><span>You pay</span><b>4.5 <small>SOL</small></b></div>
+    <div class="chips"><span>0.5</span><span>1</span><span>2</span><span class="on">4.5</span></div>
+    <div class="field"><span>You receive (est.)</span><b>412,800 <small>BONKE</small></b></div>
+    <div class="rows"><div>Slippage <b>15%</b></div><div>Priority fee <b>0.001 SOL</b></div><div>Route <b>BONKE / SOL pool</b></div></div>
+    <button id="wsAddon">Buy BONKE</button>
+    <div class="hide"><button id="wsFresh"></button><button id="legacyAddon"></button><div id="log"></div></div>
+  </aside>
+</main>
+<script src="fake-wallet.js"></script>
+<script>
+  // made-up candles: a quiet base around the first entry, then a run to about 2x, the price the card shows
+  (() => {
+    const svg = document.getElementById('chart'), W = svg.clientWidth, H = svg.clientHeight, n = 96;
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const c = []; let p = 1;
+    for (let i = 0; i < n; i++) {
+      const drift = i < 40 ? 0.002 : i < 70 ? 0.018 : 0.01;
+      const o = p; p = Math.max(0.6, p * (1 + drift + (rnd() - 0.5) * 0.06));
+      c.push({ o, c: p, h: Math.max(o, p) * (1 + rnd() * 0.025), l: Math.min(o, p) * (1 - rnd() * 0.025) });
+    }
+    const k = 1.99 / p; c.forEach((x) => { x.o *= k; x.c *= k; x.h *= k; x.l *= k; });
+    const lo = Math.min(...c.map((x) => x.l)) * 0.9, hi = Math.max(...c.map((x) => x.h)) * 1.05;
+    const y = (v) => 30 + (H - 60) * (1 - (v - lo) / (hi - lo)), cw = (W - 90) / n;
+    let s = '';
+    for (let g = 0; g < 5; g++) { const yy = 30 + g * (H - 60) / 4; s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#171b24"/>`; }
+    c.forEach((x, i) => {
+      const cx = 16 + i * cw + cw / 2, col = x.c >= x.o ? '#2fd17c' : '#f0506e';
+      s += `<line x1="${cx}" x2="${cx}" y1="${y(x.h)}" y2="${y(x.l)}" stroke="${col}"/>`;
+      s += `<rect x="${cx - cw * 0.32}" width="${cw * 0.64}" y="${y(Math.max(x.o, x.c))}" height="${Math.max(1, Math.abs(y(x.o) - y(x.c)))}" fill="${col}"/>`;
+    });
+    const ye = y(1.0);
+    s += `<line x1="0" x2="${W - 74}" y1="${ye}" y2="${ye}" stroke="#7d8596" stroke-dasharray="4 4"/><rect x="${W - 74}" y="${ye - 10}" width="70" height="20" rx="4" fill="#1f2430"/><text x="${W - 39}" y="${ye + 4}" fill="#aab1c0" font-size="11" text-anchor="middle">Avg entry</text>`;
+    const yl = y(c[n - 1].c);
+    s += `<line x1="0" x2="${W - 74}" y1="${yl}" y2="${yl}" stroke="#2fd17c" stroke-opacity=".5"/><rect x="${W - 74}" y="${yl - 10}" width="70" height="20" rx="4" fill="#2fd17c"/><text x="${W - 39}" y="${yl + 4}" fill="#04170c" font-size="11" font-weight="700" text-anchor="middle">0.002417</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
+  })();
+</script>
+</body>
+</html>

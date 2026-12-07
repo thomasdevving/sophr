@@ -4,8 +4,10 @@ const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const [base, out] = process.argv.slice(2);
-const SHOTS = [['1-card', 'card', 1280, 800], ['2-replay', 'replay', 1280, 800], ['3-your-game', 'game', 1280, 800],
-  ['4-log', 'log', 1280, 800], ['promo-small', 'small', 440, 280], ['promo-marquee', 'marquee', 1400, 560]];
+// the first two are the real card and notice on a made-up trading screen (extension/test/trade-screen.html)
+const SHOTS = [['1-stop', '/extension/test/trade-screen.html?w=miss&chase=block', 1280, 800], ['2-notice', '/extension/test/trade-screen.html?w=miss&chase=notify', 1280, 800],
+  ['3-replay', 'replay', 1280, 800], ['4-your-game', 'game', 1280, 800], ['5-log', 'log', 1280, 800],
+  ['promo-small', 'small', 440, 280], ['promo-marquee', 'marquee', 1400, 560]];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -26,8 +28,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await send('Page.enable');
   for (const [name, shot, w, h] of SHOTS) {
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
-    await send('Page.navigate', { url: `${base}/store/frame.html?shot=${shot}` });
-    await sleep(shot === 'card' ? 3500 : 2500);
+    const direct = shot.startsWith('/');
+    await send('Page.navigate', { url: direct ? base + shot : `${base}/store/frame.html?shot=${shot}` });
+    if (direct) { await sleep(1500); await send('Runtime.evaluate', { expression: "document.getElementById('wsAddon').click()" }); }
+    await sleep(direct ? 3000 : 2500);
     const r = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
     fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(r.result.data, 'base64'));
     console.log(path.join(out, name + '.png'));

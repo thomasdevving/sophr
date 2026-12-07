@@ -4,6 +4,7 @@
   "short_name": "Sophr",
   "version": "0.1.0",
   "description": "Stops a Solana buy before you sign when it adds to a token you already hold, far above your first entry. Read-only.",
+  "homepage_url": "https://sophr.vercel.app",
   "icons": {
     "16": "icons/16.png",
     "48": "icons/48.png",

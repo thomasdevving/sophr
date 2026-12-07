@@ -7,3 +7,5 @@ site/app/
 .env
 .env.local
 store/*.mp4
+dist/
+store/screens/

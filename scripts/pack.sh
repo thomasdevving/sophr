@@ -1,5 +1,6 @@
 #!/bin/sh
 # Builds the download: only what Chrome needs to load the extension (no tests, tools or data).
+# Also builds dist/sophr-webstore-<version>.zip for the Chrome Web Store, which wants manifest.json at the zip's root.
 set -e
 cd "$(dirname "$0")/.."
 out=site/download/sophr-extension.zip
@@ -11,5 +12,11 @@ cp -R extension/manifest.json extension/background.js extension/icons extension/
 cp extension/README.md "$tmp/sophr/README.md"
 if grep -rEq 'CG-[A-Za-z0-9]{10,}' "$tmp/sophr"; then echo "refusing to pack: looks like an API key" >&2; exit 1; fi
 (cd "$tmp" && zip -qr -X - sophr) > "$out"
+version=$(python3 -c "import json; print(json.load(open('extension/manifest.json'))['version'])")
+store=dist/sophr-webstore-$version.zip
+mkdir -p dist
+rm -f "$store"
+rm "$tmp/sophr/README.md"
+(cd "$tmp/sophr" && zip -qr -X - .) > "$store"
 rm -rf "$tmp"
-ls -l "$out"
+ls -l "$out" "$store"

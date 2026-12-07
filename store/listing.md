@@ -1,53 +1,79 @@
-# Chrome Web Store listing
+# Chrome Web Store submission
 
-These are the texts and answers for the Chrome Web Store developer dashboard. Each section matches a field in the dashboard, so it can be copied as it is. Upload `site/download/sophr-extension.zip` (built by `scripts/pack.sh`). The images are in `store/images/`, built by `store/make_images.sh`.
+Everything needed to submit Sophr to the Chrome Web Store. Each section matches a tab or field in the developer dashboard (https://chrome.google.com/webstore/devconsole), so the text can be copied as it is.
 
-## Store listing tab
+## 0. Before you start (once)
 
-**Name** (from the manifest, at most 75 characters)
+1. Sign in to the developer dashboard with the Google account that should own Sophr, and pay the one-time registration fee.
+2. Turn on 2-step verification for that Google account. The dashboard does not let you publish without it.
+3. **Account tab:** set the publisher name (for example `Sophr`) and verify the contact email. Without a verified email you cannot submit.
+4. **Trader status (EU):** declare whether you are a trader. A free hobby or hackathon project that earns nothing is usually "non-trader". If you declare trader, your address and phone number are shown on the listing.
+
+## 1. Build the package
+
+```bash
+sh scripts/pack.sh
+```
+
+This writes `dist/sophr-webstore-<version>.zip`, with `manifest.json` at the zip's root, which is what the store wants. It also writes `site/download/sophr-extension.zip`, the folder-style zip for the site. The script refuses to pack if it finds something that looks like an API key. For every new upload, raise `version` in `extension/manifest.json` first.
+
+Dashboard: **Items › New item › upload** `dist/sophr-webstore-0.1.0.zip`.
+
+## 2. Store listing tab
+
+**Name** (from the manifest)
 Sophr: stop chasing your own winners
 
 **Summary** (from the manifest, at most 132 characters)
 Stops a Solana buy before you sign when it adds to a token you already hold, far above your first entry. Read-only.
 
-**Category:** Productivity › Tools
+**Category:** Tools
 **Language:** English
 
 **Description**
 ```
 Sophr is for Solana memecoin traders who decide in seconds and give it back on the add-on.
 
-Before your wallet asks you to sign a buy, Sophr checks it against your own trading history. If you are about to add to a token you already hold, far above your first entry, Sophr stops you first. Cancel is the default. To buy anyway, you type the reason.
+Before your wallet asks you to sign a buy, Sophr checks it against your own trading history. If you are about to add to a token you already hold, far above your first entry, Sophr stops you first. Cancel is the default. To buy anyway, you say why.
 
 WHY THIS HABIT
 On independent wallets we never trained on, add-ons above 1.1× the first entry returned a median −53%. All other buys returned −6%. A rule that blocked those add-ons beat just trading smaller for 67% of 612 wallets, and for 67% of 778 fresh wallets checked later. The pre-registrations, scripts and results are public.
 
 WHAT YOU GET
-• The card. It shows how far above your entry you are, what add-ons at that level did, and how your own add-ons went.
-• Your game. It shows sizing up after a loss, jumping straight back in, long sessions and overtrading, each with your own record. For each habit you choose off, notice or block.
-• The Sophr log. For every time Sophr stepped in, it shows what the token did 24 hours after you cancelled, and what your buy did when you went ahead. When Sophr was wrong, the log says so.
+• The card. It opens before your wallet does, and shows how far above your entry you are, what add-ons at that level did, and how your own add-ons went.
+• Your game. Sizing up after a loss, jumping straight back in, long sessions, overtrading and more, each with your own record. For every habit you choose off, notice or block, or take Sophr's suggestions based on what each habit cost you.
+• Notices. A short note in the corner while your buy goes through, for habits you want to see but not stop.
+• The Sophr log. For every time Sophr stepped in, it shows what the token did after you cancelled, and what your buy did when you went ahead. When Sophr was wrong, the log says so.
 • The replay. It plays back a real, anonymized wallet's 90 days, with and without Sophr.
-• Axiom and other embedded wallets. A watcher notifies you seconds after a buy lands.
+• Axiom. An optional click guard checks a Buy click before the order is sent, and a watcher notifies you after a costly buy lands on platforms with embedded wallets.
 
 READ-ONLY
 Sophr never signs, never sees private keys and never changes a transaction. If it cannot decide within 8 seconds, your transaction goes through as normal. Your settings and log stay in your browser. No account, no analytics, no ads.
 
-Works with Phantom, Solflare, Backpack and other Wallet Standard wallets, on Jupiter, Raydium, pump.fun and other Solana dApps.
+Works with Phantom, Solflare, Backpack and other Wallet Standard wallets, on Jupiter, Raydium, pump.fun and other Solana dApps. On your phone, the Sophr Telegram bot runs the same check.
 
 Code and research: https://github.com/thomasdevving/sophr
-Not financial advice.
+Data provided by CoinGecko. Not financial advice.
 ```
 
-**Images** (in `store/images/`)
+**Images** (in `store/images/`, built by `sh store/make_images.sh`)
 - Store icon 128×128: `extension/icons/128.png`
-- Screenshots 1280×800: `1-card.png`, `2-replay.png`, `3-your-game.png`, `4-log.png`. The log shot uses sample entries and says so in the image. The other shots use the anonymized research wallets.
+- Screenshots 1280×800, in this order:
+  1. `1-stop.png`: the card stopping an add-on buy.
+  2. `2-notice.png`: a notice while the buy goes through.
+  3. `3-replay.png`
+  4. `4-your-game.png`
+  5. `5-log.png`
+
+  Shots 1 and 2 are the real card and notice on a made-up trading screen (`extension/test/trade-screen.html`), with the record of an anonymized research wallet. Shots 3 and 4 use anonymized research wallets, and shot 5 uses sample entries and says so in the image.
 - Small promo tile 440×280: `promo-small.png`
 - Marquee 1400×560 (optional): `promo-marquee.png`
+- Promo video (optional): a YouTube link to `store/sophr-promo.mp4`, if you upload it there.
 
 **Official URL / homepage:** https://sophr.vercel.app
 **Support URL:** https://github.com/thomasdevving/sophr/issues
 
-## Privacy tab
+## 3. Privacy tab
 
 **Single purpose**
 ```
@@ -59,18 +85,20 @@ Sophr warns Solana traders before they sign a buy that matches a costly trading 
 | Permission | Justification to paste |
 |---|---|
 | `storage` | Keeps the user's settings, wallet address, a cache of their public trade history and the Sophr log on their own device, so checks are fast and the log survives restarts. |
+| `unlimitedStorage` | The cached trade history of an active trader (90 days, often thousands of trades) plus the Sophr log can grow past the default 10 MB limit. Without it the cache is dropped and every check has to download the history again, which makes the check before signing too slow. All data stays on the device. |
 | `alarms` | Runs the trade watcher once a minute. On platforms with embedded wallets (such as Axiom), there is no signing popup to intercept, so Sophr notifies the user right after a costly buy lands. |
-| `notifications` | Shows the trade watcher's alert after such a buy, and notices the user turned on. |
+| `notifications` | Shows the trade watcher's alert after such a buy. |
 | Host permission `https://pro-api.coingecko.com/*` | Used only when the user adds their own Coingecko API key: it fetches their public trade history and token prices directly from Coingecko. |
-| Host permission `https://sophr.vercel.app/*` | Sophr's read-only proxy to the Coingecko on-chain API, so users need no API key. It returns public trade history and token prices. |
-| Content scripts on `https://*/*` | Solana dApps live on many domains, and new ones appear daily. To check a buy before the wallet popup opens, Sophr must wrap the signing methods of the wallet the page uses (Wallet Standard and `window.solana`) on whichever site the user trades. The script changes no transaction. It either lets the wallet's own popup open, or stops it when the user presses Cancel. On sites without a Solana wallet it does nothing. |
-| Web accessible resources (fonts) | The warning card is drawn inside a shadow root on the dApp page and loads Sophr's two fonts from the extension. |
+| Host permission `https://sophr.vercel.app/*` | Sophr's read-only proxy to the Coingecko on-chain API, so users need no API key. It returns public trade history and token prices as JSON. |
+| Content scripts on `https://*/*` | Solana dApps live on many domains, and new ones appear daily. To check a buy before the wallet popup opens, Sophr must wrap the signing methods of the wallet the page uses (Wallet Standard and window.solana) on whichever site the user trades. That script runs in the page's main world, because the wallet objects live there; it talks to the extension over a private message channel. It runs in all frames because many dApps load their swap widget in an iframe. The script changes no transaction: it either lets the wallet's own popup open, or stops it when the user presses Cancel. On sites without a Solana wallet it does nothing. |
+| Web accessible resources (fonts) | The warning card is drawn inside a closed shadow root on the dApp page and loads Sophr's two fonts from the extension. |
 
 **Remote code:** No, I am not using remote code. All JavaScript ships in the package. The proxy returns only JSON data.
 
 **Data usage.** Tick these:
 - **Financial and payment information:** the user's public wallet address, their public on-chain trade history, and the transaction they are about to sign.
 - **Website content:** the token address in the page URL on trading sites, used to start the price lookup early.
+- **User activity:** the label of a clicked button ("Buy", "Sell"), read to tell a sale from a buy. It stays in memory for 15 seconds and is never stored or sent.
 
 Then certify all three statements:
 - I do not sell or transfer user data to third parties, outside of the approved use cases.
@@ -79,12 +107,28 @@ Then certify all three statements:
 
 **Privacy policy URL:** https://sophr.vercel.app/privacy.html
 
-## Distribution tab
+## 4. Test instructions tab (for the reviewer)
+
+Username and password: leave empty (Sophr has no accounts).
+
+Additional instructions:
+```
+No account or API key is needed.
+
+1. After install, the settings page opens. The Replay and Your game tabs work right away with anonymized research wallets (no wallet needed).
+2. To see your own data, paste any public Solana wallet address that has made swaps in the last 90 days into "Your wallet" and save. Your game then shows that wallet's habits, and the suggestions button sets off / notice / block per habit.
+3. The warning card appears when a connected wallet that already holds a token is asked to sign a buy of that token far above its first entry. Sophr never signs or sends anything itself, so this needs a real wallet and a real trade; the card can be cancelled without any transaction being sent.
+4. If Sophr cannot decide within 8 seconds, or the network is down, the wallet opens as normal.
+
+Source code, including a local test page with a fake wallet (extension/test/harness.html), is public at https://github.com/thomasdevving/sophr
+```
+
+## 5. Distribution tab
 - Visibility: Public, or Unlisted for a first review round.
 - Regions: all.
 - Pricing: free.
 
-## Before submitting
-- Register a Chrome Web Store developer account (one-time fee) and verify the contact email.
-- Bump `version` in `extension/manifest.json` for every new upload.
-- Expect a longer review. Content scripts on all sites, plus a script in the page's main world, trigger an in-depth review. The justifications above are written for that review.
+## 6. Submit
+- Press **Submit for review**. Leave "publish automatically after review" on, or turn it off to publish by hand.
+- Expect an in-depth review that can take longer than a few days: content scripts on all sites, plus a script in the page's main world, always get one. The justifications above are written for that review.
+- If the review asks questions, answer in the dashboard; do not upload a new version while a review is running unless they ask for one.
