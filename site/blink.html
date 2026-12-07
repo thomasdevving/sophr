@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sophr Blink · check a buy, then sign it yourself</title>
+<meta name="description" content="The Sophr Blink checks a Solana buy against your own trade history, then hands you a Jupiter swap to sign in your own wallet.">
+<meta name="theme-color" content="#040706">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<!-- A small Blink client for the Sophr Action (api/action.js). It speaks the Solana Actions spec and talks to your
+     wallet through Wallet Standard: no library, no backend of its own. Any other Blink client can run the same Action. -->
+<style>
+  @font-face { font-family: "Unbounded"; src: url("fonts/unbounded.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+  @font-face { font-family: "Chivo"; src: url("fonts/chivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Chivo Mono"; src: url("fonts/chivo-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --bg: #040706; --edge: rgba(255,255,255,.1); --line: rgba(255,255,255,.07); --text: #eef3ef; --muted: #a1b2a9; --faint: #82948b; --sophr: #3ee08f; --amber: #f0a93e; --red: #f2625a;
+    --display: "Unbounded", "Chivo", -apple-system, sans-serif; --sans: "Chivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; --mono: "Chivo Mono", ui-monospace, "SF Mono", Menlo, monospace; --ease: cubic-bezier(.22, 1, .36, 1); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .bar { height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 9px; font: 600 16px var(--display); text-decoration: none; }
+  .brand svg { width: 15px; height: 19px; color: var(--sophr); }
+  .crumb { color: var(--faint); font-size: 14px; }
+  .wallet { margin-left: auto; font: 500 13px var(--mono); color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .wallet::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
+  .wallet.on::before { background: var(--sophr); }
+  main { max-width: 520px; margin: 40px auto 60px; padding: 0 20px; }
+  .card { border: 1px solid var(--edge); border-radius: 20px; background: linear-gradient(180deg, rgba(62,224,143,.06), rgba(255,255,255,.02) 40%); overflow: hidden; }
+  .head { display: flex; gap: 14px; align-items: center; padding: 20px 20px 0; }
+  .head img { width: 52px; height: 52px; border-radius: 12px; flex: none; }
+  .head .src { font: 500 12px var(--mono); color: var(--faint); }
+  .head h1 { margin: 2px 0 0; font: 600 20px/1.2 var(--display); letter-spacing: -.01em; }
+  .card.warn .head h1 { color: var(--amber); }
+  .body { padding: 16px 20px 20px; display: grid; gap: 14px; }
+  .desc p { margin: 0 0 6px; color: var(--muted); font-size: 14.5px; }
+  .desc p:first-child { color: var(--text); }
+  .desc p.credit { color: var(--faint); font-size: 12.5px; margin-top: 10px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acts .row { flex: 1 1 100%; display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(255,255,255,.04); color: var(--text); font: 400 14.5px var(--sans); padding: 0 14px; }
+  input:focus-visible { outline: 2px solid var(--sophr); outline-offset: 1px; border-color: transparent; }
+  button { height: 44px; border-radius: 12px; border: 1px solid var(--edge); background: rgba(255,255,255,.06); color: var(--text); font: 600 14.5px var(--sans); padding: 0 18px; cursor: pointer; transition: background .2s, border-color .2s; }
+  button:hover { background: rgba(255,255,255,.1); }
+  button.main { background: var(--sophr); color: #03140b; border-color: transparent; }
+  button.main:hover { background: #5be9a2; }
+  button:disabled { opacity: .55; cursor: progress; }
+  button:focus-visible { outline: 2px solid var(--sophr); outline-offset: 2px; }
+  .acts > button { flex: 1 1 0; }
+  .msg { font-size: 14px; color: var(--muted); min-height: 20px; }
+  .msg.err { color: var(--red); } .msg.ok { color: var(--sophr); }
+  .msg a { color: var(--text); }
+  .foot { margin-top: 18px; color: var(--faint); font-size: 13px; display: grid; gap: 6px; }
+  .foot p { margin: 0; }
+  .skel { height: 120px; border-radius: 12px; background: rgba(255,255,255,.04); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></symbol>
+</svg>
+<div class="bar">
+  <a class="brand" href="./"><svg><use href="#logo"/></svg>Sophr</a><span class="crumb">/ Blink</span>
+  <span class="wallet" id="wallet">No wallet</span>
+</div>
+<main>
+  <div class="card" id="card"><div class="body"><div class="skel"></div></div></div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <div class="foot">
+    <p>Sophr checks the buy against the connected wallet's own last 90 days of trades. Then Jupiter builds the swap, and you sign it in your own wallet. Sophr never signs and takes no fee.</p>
+    <p>This page is a Blink client for a standard Solana Action, <code>sophr.vercel.app/api/action</code>. <a href="https://github.com/thomasdevving/sophr/blob/main/api/action.js">Read the code</a>.</p>
+  </div>
+</main>
+<script>
+(() => {
+  const ORIGIN = location.origin.startsWith('http://localhost') || location.origin.startsWith('http://127.') ? 'https://sophr.vercel.app' : location.origin;
+  const $ = (id) => document.getElementById(id);
+  const card = $('card'), msg = $('msg');
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const say = (t, cls = '') => { msg.className = 'msg ' + cls; msg.innerHTML = t; };
+  const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  const b58 = (bytes) => { let n = 0n; for (const b of bytes) n = n * 256n + BigInt(b); let s = ''; while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; } for (const b of bytes) { if (b) break; s = '1' + s; } return s; };
+
+  // ---------- wallets (Wallet Standard: the app side of @wallet-standard/app)
+  const wallets = [];
+  const api = { register: (...ws) => { for (const w of ws) if (!wallets.includes(w)) wallets.push(w); return () => {}; } };
+  addEventListener('wallet-standard:register-wallet', ({ detail }) => { try { detail(api); } catch (e) { /* a broken wallet */ } });
+  dispatchEvent(new CustomEvent('wallet-standard:app-ready', { detail: api }));
+  const usable = () => wallets.filter((w) => w.features['solana:signAndSendTransaction'] && w.features['standard:connect'] && (w.chains || []).some((c) => c.startsWith('solana:')));
+  let account = null, wallet = null;
+  async function connect() {
+    if (account) return account;
+    const ws = usable();
+    if (!ws.length) {
+      const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+      const ph = 'https://phantom.app/ul/browse/' + encodeURIComponent(location.href) + '?ref=' + encodeURIComponent(location.origin);
+      throw new Error(mobile ? `No wallet in this browser. <a href="${ph}">Open this page in Phantom</a>, or in your wallet's own browser.` : 'No Solana wallet found in this browser. Install Phantom, Solflare or Backpack, then reload.');
+    }
+    wallet = ws.find((w) => /phantom/i.test(w.name)) || ws[0];
+    const r = await wallet.features['standard:connect'].connect();
+    const a = (r && r.accounts && r.accounts[0]) || wallet.accounts[0];
+    if (!a) throw new Error('The wallet shared no account.');
+    account = a;
+    $('wallet').textContent = `${wallet.name} · ${a.address.slice(0, 4)}…${a.address.slice(-4)}`; $('wallet').classList.add('on');
+    return a;
+  }
+
+  // ---------- the action
+  const fill = (href, vals) => href.replace(/\{(\w+)\}/g, (_, k) => encodeURIComponent(vals[k] ?? ''));
+  async function call(url, init) {
+    const r = await fetch(url, init);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(esc(j.message || `The action answered ${r.status}.`));
+    return j;
+  }
+  function render(a) {
+    card.className = 'card' + (/^Hold on/.test(a.title) ? ' warn' : '');
+    const lines = String(a.description || '').split('\n');
+    const credit = lines.length > 1 && /CoinGecko/.test(lines[lines.length - 1]) ? lines.pop() : null;
+    let h = `<div class="head"><img src="${esc(a.icon)}" alt=""><div><div class="src">sophr.vercel.app</div><h1>${esc(a.title)}</h1></div></div><div class="body">`;
+    h += `<div class="desc">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}${credit ? `<p class="credit">${esc(credit)}</p>` : ''}</div>`;
+    const acts = (a.links && a.links.actions) || [];
+    // the primary button: Cancel when there is one (Cancel is the default), else the only or the buying one
+    const hasCancel = acts.some((x) => /^Cancel/.test(x.label));
+    const main = (x) => (hasCancel ? /^Cancel/.test(x.label) : acts.length === 1 || (x.type === 'transaction' && x.parameters)) ? 'main' : '';
+    if (a.type !== 'completed') {
+      h += '<div class="acts">';
+      acts.forEach((x, i) => {
+        if (x.parameters && x.parameters.length) {
+          h += '<div class="row">' + x.parameters.map((p) => `<input data-act="${i}" name="${esc(p.name)}" type="${p.type === 'number' ? 'number' : 'text'}" placeholder="${esc(p.label)}" aria-label="${esc(p.label)}" ${p.required ? 'required' : ''} ${p.min != null ? `min="${p.min}"` : ''} ${p.max != null ? `max="${p.max}"` : ''} ${p.pattern ? `pattern="${esc(p.pattern)}" title="${esc(p.patternDescription || '')}"` : ''} step="any">`).join('') + `<button data-i="${i}" class="${main(x)}">${esc(x.label)}</button></div>`;
+        } else h += `<button data-i="${i}" class="${main(x)}">${esc(x.label)}</button>`;
+      });
+      h += '</div>';
+    }
+    card.innerHTML = h + '</div>';
+    card.querySelectorAll('button[data-i]').forEach((b) => b.onclick = () => run(acts[+b.dataset.i], +b.dataset.i, b));
+  }
+  async function run(x, i, btn) {
+    const inputs = [...card.querySelectorAll(`input[data-act="${i}"]`)], vals = {};
+    for (const el of inputs) { if (!el.checkValidity()) { el.reportValidity(); return; } vals[el.name] = el.value.trim(); }
+    const buttons = card.querySelectorAll('button'); buttons.forEach((b) => b.disabled = true);
+    try {
+      const a = await connect();
+      say(x.type === 'transaction' ? 'Getting the swap from Jupiter…' : 'Sophr is checking this buy against your trades…');
+      const res = await call(new URL(fill(x.href, vals), ORIGIN), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: a.address, data: vals }) });
+      if (res.transaction) {
+        say('Your wallet shows the swap. Sophr never signs: approve or reject it there.');
+        const tx = Uint8Array.from(atob(res.transaction), (c) => c.charCodeAt(0));
+        const out = await wallet.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: a, transaction: tx, chain: 'solana:mainnet' });
+        const sig = b58(out[0].signature);
+        say(`Sent. <a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">See it on Solscan</a>.`, 'ok');
+      } else say('');
+      const next = res.links && res.links.next;
+      if (next && next.type === 'inline') render(next.action);
+      else if (next && next.type === 'post') render(await call(new URL(next.href, ORIGIN), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account: a.address }) }));
+    } catch (e) {
+      say(e && e.code === 4001 ? 'You rejected it. Nothing was sent.' : (e && e.message) || 'Something went wrong.', 'err');
+    } finally { buttons.forEach((b) => b.disabled = false); }
+  }
+
+  const q = new URLSearchParams(location.search), token = q.get('token');
+  call(new URL('/api/action' + (token ? '?token=' + encodeURIComponent(token) : ''), ORIGIN)).then(render).catch((e) => { card.innerHTML = '<div class="body"></div>'; say(e.message, 'err'); });
+})();
+</script>
+</body>
+</html>

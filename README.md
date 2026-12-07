@@ -6,13 +6,13 @@
 
 - **Try it without installing:** [try the card](https://sophr.vercel.app/try.html) on a made-up trading screen, or [the replay](https://sophr.vercel.app/app/ui/replay.html), which plays back a real (anonymized) wallet's 90 days with and without Sophr.
 - **Site and download:** [sophr.vercel.app](https://sophr.vercel.app)
-- **Buy through a check:** [the Sophr Blink](https://dial.to/?action=solana-action:https%3A%2F%2Fsophr.vercel.app%2Fapi%2Faction), a Solana Action. It checks the buy against your own history, then hands you a Jupiter swap to sign.
+- **Buy through a check:** [the Sophr Blink](https://sophr.vercel.app/blink.html), a Solana Action. It checks the buy against your own history, then hands you a Jupiter swap to sign.
 - **On your phone:** a Telegram bot. Paste a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, and it answers with the same check ([how](#telegram-bot)).
 
 ## For judges
 **See it work, fastest first:**
 1. **[Try the card](https://sophr.vercel.app/try.html)** (1 minute, nothing to install). A made-up trading screen with a fake wallet. Press Buy: the extension's real card code stops the buy before the wallet opens. Pick another buy on the left to see a notice, a different habit, or no warning at all.
-2. **[The Sophr Blink](https://dial.to/?action=solana-action:https%3A%2F%2Fsophr.vercel.app%2Fapi%2Faction)** (needs a wallet; it never asks you to sign before you choose to buy). Connect a wallet, paste a token you hold and pick an amount. Sophr runs the check on that wallet's own 90 days of trades with live Coingecko data. Then Jupiter builds a swap for you to sign. If you buy past a warning, you have to type why, and the reason goes onchain with the buy, in a Memo.
+2. **[The Sophr Blink](https://sophr.vercel.app/blink.html)** (needs a wallet; it never asks you to sign before you choose to buy). Open it with a token in the link (`/blink.html?token=<mint>`, which is how the bot links it), or paste one. Pick an amount and connect a wallet. Sophr runs the check on that wallet's own 90 days of trades with live Coingecko data. Then Jupiter builds a swap for you to sign. If you buy past a warning, you have to type why, and the reason goes onchain with the buy, in a Memo.
 3. **[The replay](https://sophr.vercel.app/app/ui/replay.html)**: a real, anonymized wallet's 90 days, with and without Sophr.
 4. **The extension on a real dApp:** [download it](https://sophr.vercel.app/download/sophr-extension.zip) and load it unpacked ([steps](#setup)). Paste any public wallet into its settings to see that wallet's habits right away.
 
@@ -80,7 +80,7 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 - **Wallets.** The extension wraps the signing methods of Solana wallets on the page: Wallet Standard (Phantom, Solflare, Backpack and others) and the legacy `window.solana`. It reads the transaction's static account keys before the wallet popup opens. It then lets the wallet open, or rejects the request when you press Cancel. It never signs and never changes the transaction.
 - **On-chain history.** Your public Solana trade history is the input for every check. The address comes from the wallet you connect, from settings, or from `/wallet` in the bot.
 - **Trading bots and platforms (such as Axiom).** They sign server-side, with no wallet popup to wrap. For those, a watcher reads the trades of the wallet they give you every minute and alerts you right after a buy that looks like tilt.
-- **Actions and Blinks.** [`api/action.js`](api/action.js) is a Solana Action (spec 2.4, with `actions.json` at the site root). It chains three steps:
+- **Actions and Blinks.** [`api/action.js`](api/action.js) is a Solana Action (spec 2.4, with `actions.json` at the site root). [`site/blink.html`](site/blink.html) is a small Blink client for it, using Wallet Standard with no library. Any other Blink client can open `solana-action:https://sophr.vercel.app/api/action?token=<mint>`. The Action chains three steps:
   - pick an amount;
   - the check for the connected `account`, answered as an inline next action;
   - a mainnet swap transaction from Jupiter.
@@ -128,7 +128,7 @@ Sophr was called Tilt while the research ran. Files in `research/` keep that nam
 - `extension/`: the Chrome extension (Manifest V3). Install steps and how it works: [extension/README.md](extension/README.md).
 - `site/`: the landing page, hosted on Vercel. `scripts/build.sh` copies the extension's UI into `site/app/`, so the page and the replay run the same code as the extension.
 - `api/cg.js`: the read-only Coingecko proxy, so users need no API key.
-- `api/action.js`, `api/_lib/memo.js`, `site/actions.json`: the Sophr Blink.
+- `api/action.js`, `api/_lib/memo.js`, `site/actions.json`, `site/blink.html`: the Sophr Blink.
 - `site/try.html`: the card on a made-up trading screen. `scripts/build.sh` copies the extension's code next to it.
 - `api/tg.js`, `api/tg-watch.js`, `api/_lib/`: the Telegram bot. It uses the same core, signals and research numbers as the extension.
 - `research/`: pre-registrations, scripts and aggregate results. Wallet data is not committed. Results are aggregates or per anonymized wallet id.

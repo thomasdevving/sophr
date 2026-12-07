@@ -5,6 +5,7 @@
  *   GET  /api/action?token=<mint or pool>            the action: pick an amount
  *   POST /api/action?step=check&token=..&amount=..   runs the check for the wallet in the body, answers with the next action
  *   POST /api/action?step=buy&token=..&amount=..     the Jupiter swap (plus the memo when you bought anyway)
+ *   POST /api/action?step=cancel                     the end, when you cancel after a warning
  *
  * Spec: https://solana.com/docs/advanced/actions. Blink: https://dial.to/?action=solana-action:<this url> */
 const T = require('./_lib/sophr.js');
@@ -115,10 +116,12 @@ async function checkAction(account, addr, amount) {
     const ph = HB.personal.chase && HB.personal.chase.holdout;
     L.push(c.costYou && ph ? `For wallets whose history showed chasing cost them, blocking it helped ${Math.round(ph.beat * 100)}% of ${ph.n}.` : `Blocking these buys helped ${Math.round(S.beat * 100)}% of ${S.walletsEvaluated} tested wallets.`);
     L.push(...notes);
-    L.push('The safe choice is to close this. To buy anyway, say why: your reason is written onchain with the buy (public), so you can read it back later.', CREDIT);
+    L.push('Cancel is the default. To buy anyway, say why: your reason is written onchain with the buy (public), so you can read it back later.', CREDIT);
     return { next: { type: 'action', icon: ICON, title: `Hold on: this is chasing ${tok.symbol}`, label: 'Buy anyway', description: L.join('\n'),
-      links: { actions: [buy({ flag: `chase ${pct(r.rel - 1)}`, reason: '{reason}' }, `Buy ${amount} SOL anyway`,
-        [{ type: 'text', name: 'reason', label: 'Why buy anyway? (goes onchain, public)', required: true, pattern: '^.{3,80}$', patternDescription: '3 to 80 characters' }])] } } };
+      links: { actions: [
+        { type: 'post', label: 'Cancel buy', href: href({ step: 'cancel', token: tok.mint, amount: String(amount) }) },
+        buy({ flag: `chase ${pct(r.rel - 1)}`, reason: '{reason}' }, `Buy ${amount} SOL anyway`,
+          [{ type: 'text', name: 'reason', label: 'Why? (goes onchain, public)', required: true, pattern: '^.{3,80}$', patternDescription: '3 to 80 characters' }])] } } };
   }
   if (r.holding) L.push(`You hold ${tok.symbol}${Number.isFinite(r.rel) ? `, ${pct(r.rel - 1)} vs your first buy` : ''}. Not above 1.1×, so this is not chasing.`);
   else L.push(`You don't hold ${tok.symbol}, so this is not an add-on.`);
@@ -176,6 +179,10 @@ module.exports = async (req, res) => {
       const r = await checkAction(account, token, amount);
       if (r.error) return fail(res, 422, r.error);
       return send(res, 200, { type: 'post', links: { next: { type: 'inline', action: r.next } } });
+    }
+    if (q.step === 'cancel') {
+      return send(res, 200, { type: 'post', links: { next: { type: 'inline', action: { type: 'completed', icon: ICON, label: 'Cancelled', title: 'Cancelled',
+        description: 'Nothing was built, signed or sent. The token is still there tomorrow; the habit costs the same.' } } } });
     }
     if (q.step === 'buy') {
       if (QUOTE.has(token)) return fail(res, 400, 'That is SOL or a stablecoin, the side you pay with.');
