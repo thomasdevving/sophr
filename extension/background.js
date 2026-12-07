@@ -84,7 +84,10 @@ async function fetchMarket(mint) {
   return { price, vol24: NaN, pool: null };
 }
 
-const guardModes = async () => Mind.guards(await store.get('guards', null));
+// your thresholds (settings); every path that judges a buy loads them first, so a change counts from the next check
+const knobs = async () => Mind.setThresholds(await store.get('thresholds', null));
+const isChase = (l) => Mind.SIGNALS[0].test(l);   // a flagged add-on above your chase threshold
+const guardModes = async () => { await knobs(); return Mind.guards(await store.get('guards', null)); };
 const research = (id) => { const r = HB && HB.signals[id]; return r ? { beat: r.holdout && r.holdout.beat, wallets: HB.sets.holdout.wallets, fresh: r.fresh && r.fresh.beat } : null; };
 
 /** Notices are rate-limited per signal; blocks always show. */
@@ -118,7 +121,7 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null, side
     const mk = mks[i];
     if (!(mk.price > 0)) continue;
     const v = C.checkBuy(tradesAll, mint, mk.price, Date.now(), mk.vol24);
-    if (v.flagged && (!best || worse(v, best))) best = { ...v, mint, pool: mk.pool };
+    if (v.flagged && !(v.rel <= Mind.threshold('chase')) && (!best || worse(v, best))) best = { ...v, mint, pool: mk.pool };
   }
   // your own record per signal (closed buys), for the card, the notices and the settings page
   const prof = Mind.profile(trades, rp, Date.now(), best ? best.rel : NaN);
@@ -181,6 +184,7 @@ async function buildLog() {
   const log = await store.get('log', []);
   const installedAt = (await store.get('installedAt', null)) || (log.length ? log[log.length - 1].ts : Date.now());
   let trades = [], rp = null, prof = null;
+  await knobs();
   if (wallet) {
     try { trades = C.normalizeTrades((await history(wallet)).trades, []); rp = C.replay(trades, null, { eligibleOnly: false }); prof = Mind.profile(trades, rp, installedAt); }
     catch (e) { /* offline: show what is stored */ }
@@ -225,6 +229,7 @@ function personal(id) {
 async function profile() {
   const wallet = await store.get('wallet', null);
   if (!wallet) return { skip: 'no-wallet' };
+  await knobs();
   const h = await history(wallet);
   const trades = C.normalizeTrades(h.trades, []);
   const prof = Mind.profile(trades, C.replay(trades, null, { eligibleOnly: false }));
@@ -292,7 +297,7 @@ async function watchRun() {
   // a buy the user already confirmed on a Sophr card ("Buy anyway") gets no second alert
   const log = await store.get('log', []);
   const confirmed = (l) => log.some((e) => e.kind === 'card' && e.decision === 'proceed' && e.mint === l.token && l.ts >= e.ts - 60000 && l.ts <= e.ts + 10 * 60000);
-  const fresh = G.chase === 'off' ? [] : rp.buys.filter((l) => l.flagged && l.ts > since && !confirmed(l)).slice(-3);
+  const fresh = G.chase === 'off' ? [] : rp.buys.filter((l) => isChase(l) && l.ts > since && !confirmed(l)).slice(-3);
   for (const l of fresh) {
     const sym = await symbol(l.token);
     const pop = S.dose[l.rel > 2 ? 2 : l.rel > 1.5 ? 1 : 0];
@@ -326,13 +331,13 @@ async function watchRun() {
 }
 
 async function state() {
-  const [wallet, cgKey, watchOn, alerts, overrides, guards] = await Promise.all([store.get('wallet', null), store.get('cgKey', null),
+  const [wallet, watchOn, alerts, overrides, guards] = await Promise.all([store.get('wallet', null),
     store.get('watch', true), store.get('alerts', []), store.get('overrides', []), guardModes()]);
   let ov = { n: overrides.length, closed: 0, lost: 0, pnl: 0 };
   if (wallet && overrides.length) {
     try { const h = await history(wallet); ov = overrideSummary(overrides, C.replay(C.normalizeTrades(h.trades, []), null, { eligibleOnly: false }).buys); } catch (e) { /* offline */ }
   }
-  return { wallet, hasKey: !!cgKey, guards, watch: watchOn, alerts: alerts.slice(0, 6), overrides: ov, stats: S };
+  return { wallet, guards, watch: watchOn, alerts: alerts.slice(0, 6), overrides: ov, stats: S };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -374,8 +379,6 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       }
       if (msg.type === 'POOL_BASE') return reply(isAddr(msg.pool) ? { mint: await poolBase(msg.pool) } : { error: 'bad pool' });
       if (msg.type === 'WARM') return reply(await warm(msg));
-      if (msg.type === 'TEST_KEY') { await CG.get('/key', {}, { direct: true }); return reply({ ok: true }); }
-      if (msg.type === 'TEST_PROXY') { await CG.tokenPrice(C.SOL); return reply({ ok: true }); }
       reply({ error: 'unknown message' });
     } catch (e) { reply({ error: e.message || String(e) }); }
   })();
@@ -386,6 +389,8 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   chrome.alarms.create('tilt-watch', { periodInMinutes: 1 });
   if (d.reason === 'install') { await store.set('watchSince', Date.now()); await store.set('installedAt', Date.now()); chrome.runtime.openOptionsPage(); }
   else if (!(await store.get('installedAt', null))) await store.set('installedAt', Date.now());
+  // versions before 0.1.0 could hold an own Coingecko key; that option is gone, so the key is not kept around
+  await chrome.storage.local.remove(['cgKey', 'cgKeyError']);
 });
 /** Fetch or top up the wallet history ahead of time, so the first buy check of a session does not wait for it. */
 async function prefetch(wallet) {

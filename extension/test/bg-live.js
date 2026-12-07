@@ -1,11 +1,10 @@
 // Runs background.js in Node with a mocked chrome.* API against the real Coingecko API.
 // usage (from repo root): node extension/test/bg-live.js <wallet-file.json from data/tilt>
-// Reads COINGECKO_API_KEY from .env; prints aggregates only (no key, no address).
+// Talks to the live Sophr proxy; prints aggregates only (no address).
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const EXT = path.join(__dirname, '..');
-const key = (fs.readFileSync('.env', 'utf8').match(/COINGECKO_API_KEY=(.*)/) || [])[1].trim();
 const wallet = path.basename(process.argv[2], '.json');
-const storage = { cgKey: key, wallet, watch: true, watchSince: Date.now() - 7 * 86400000 };
+const storage = { wallet, watch: true, watchSince: Date.now() - 7 * 86400000 };
 let listener; const notes = [];
 const chrome = {
   storage: { onChanged: { addListener() {} }, local: { remove: async (k) => { for (const x of [].concat(k)) delete storage[x]; }, get: async (k) => (typeof k === 'string' ? { [k]: storage[k] } : Object.fromEntries((k || []).map((x) => [x, storage[x]]))), set: async (o) => Object.assign(storage, o) } },
@@ -22,7 +21,7 @@ const call = (msg) => new Promise((res) => listener(msg, {}, res));
 (async () => {
   let t = Date.now();
   const h = await (async () => { const r = await call({ type: 'STATE' }); return r; })();
-  console.log('STATE ok:', h.hasKey, 'wallet set:', !!h.wallet, `${Date.now() - t}ms`);
+  console.log('STATE wallet set:', !!h.wallet, `${Date.now() - t}ms`);
   const C = ctx.SophrCore;
   await call({ type: 'CHECK', wallet, candidates: [], keys: [] });          // fills the history cache
   const hist = JSON.parse(JSON.stringify(storage['hist:' + wallet] || { trades: [] }));

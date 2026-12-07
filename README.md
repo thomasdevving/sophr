@@ -6,14 +6,14 @@
 
 - **Try it without installing:** [the replay](https://sophr.vercel.app/app/ui/replay.html) plays back a real (anonymized) wallet's 90 days, with and without Sophr.
 - **Site and download:** [sophr.vercel.app](https://sophr.vercel.app)
-- **On your phone:** a Telegram bot. Paste a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, and it answers with the same check ([setup](#telegram-bot)).
+- **On your phone:** a Telegram bot. Paste a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, and it answers with the same check ([how](#telegram-bot)).
 
 ## The problem
 Adding to a winner feels like conviction. In our data it is the habit that costs the most. On independent holdout wallets, add-ons above 1.1× the first entry returned a median **−53%**, while every other buy returned **−6%**.
 
 The test: if a rule had blocked those buys, would the wallet have done better than just trading smaller with the same capital? That held for **67% of 612** holdout wallets. On 778 fresh wallets fetched later, it was 67% again. Every number is pre-registered and reproducible in [`research/`](research/).
 
-Sophr also tracks the rest of your game: how you trade after a loss, sizing up to win it back, long sessions and overtrading. By default these get a notice instead of a block, because blocking them did not beat trading smaller on either wallet set. Each warning is your call: off, notice or block.
+Sophr also tracks the rest of your game: how you trade after a loss, sizing up to win it back, long sessions and overtrading. By default these get a notice instead of a block, because blocking them did not beat trading smaller on either wallet set. Each warning is your call: off, notice or block, and every threshold can be changed (each starts at the recommended value the research tested).
 
 ## What you get
 | | |
@@ -73,7 +73,7 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
   - The check takes 3.6 s cold and 9 ms after warm-up.
   - The bot passed an end-to-end run with real Coingecko data and Telegram faked locally.
 - **Not yet:**
-  - The bot has not run on real Telegram. It needs a bot token, see below.
+  - The bot has not run on real Telegram yet. It goes live once its token is set, see [Telegram bot](#telegram-bot).
   - The Axiom click guard has not been tried on the live site.
   - The Chrome Web Store listing is ready ([store/listing.md](store/listing.md)) but not submitted yet.
 - **Users:** no outside users yet. Tell us what Sophr got wrong in [Issues](https://github.com/thomasdevving/sophr/issues/new?template=feedback.md). That feedback shapes the defaults.
@@ -98,13 +98,21 @@ Sophr was called Tilt while the research ran. Files in `research/` keep that nam
 - `scripts/pack.sh`: builds the download zip. `scripts/tg-test.js`: a local end-to-end test of the bot.
 
 ## Telegram bot
-The bot runs on the same Vercel project. To run your own:
-1. Create a bot with [@BotFather](https://t.me/BotFather).
+There is one Sophr bot for everyone, so traders do not make their own. Open it in Telegram and send a token, a link or `/check <wallet>`:
+- **Paste a token or a link** (Dexscreener, Photon, Axiom, pump.fun or Jupiter): the same check as the card, for the wallet you set with `/wallet`.
+- `/check <wallet>`: that wallet's habits and what each one cost.
+- `/watch`: an alert a few minutes after a buy that looks like tilt. `/stop` ends it.
+- `/forget`: deletes your wallet and watch from the bot.
+
+The bot runs in the same Vercel project as the site and the proxy, and it uses the same Coingecko budget.
+
+**Setting up the bot (maintainer, once)**
+1. Create the bot with [@BotFather](https://t.me/BotFather).
 2. In Vercel, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any random string) and `CRON_SECRET` (another random string). `COINGECKO_API_KEY` is already there for the proxy.
-3. Optional, for `/wallet` and `/watch`: add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, the bot still answers `/check <address>` and `<address> <token>`.
+3. Add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and it is where the bot keeps `/wallet` and `/watch` and where the proxy and the bot count the shared Coingecko budget. Without it, the bot still answers `/check <wallet>` and `<wallet> <token>`, and the budget is counted per instance.
 4. Redeploy, then run once: `curl -X POST -H "x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>" https://<your-domain>/api/tg`. This registers the webhook and the command menu (the secret goes in a header, so it stays out of request logs).
 5. For `/watch` alerts, add the repository secret `SOPHR_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
-6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many proxy calls reach Coingecko in total (defaults 400 and 15000; set them to your plan), and `SOPHR_MAX_WATCHERS` caps `/watch` chats (default 200). The proxy counts in the same Upstash store as the bot; without it, it limits per instance.
+6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many calls reach Coingecko in total, from the proxy and the bot together (defaults 400 and 15000; keep them below your plan). `SOPHR_MAX_WATCHERS` caps `/watch` chats (default 200).
 
 ## Setup
 **Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `sophr` folder. Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the replay](https://sophr.vercel.app/app/ui/replay.html).

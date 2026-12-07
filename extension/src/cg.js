@@ -1,37 +1,19 @@
-/* Coingecko Pro client used by the background worker and the replay page.
- * By default requests go through the Sophr proxy (site/api/cg.js on Vercel), which holds the key server-side
- * and only forwards the few read-only endpoints Sophr needs. A user who adds their own key in settings
- * talks to pro-api.coingecko.com directly. No key is ever bundled with the extension.
+/* Coingecko on-chain client used by the background worker and the replay page. Every request goes through the
+ * Sophr proxy (api/cg.js on Vercel), which holds the key server-side and forwards only the few read-only endpoints
+ * Sophr needs. The extension never holds or sends an API key.
  */
 (function (root) {
   'use strict';
-  const BASE = 'https://pro-api.coingecko.com/api/v3';
   const PROXY = 'https://sophr.vercel.app/api/cg';
   const DAY = 86400000;
 
-  // an own key that Coingecko refused (typo, expired, out of credits) is set aside, so Sophr keeps guarding
-  // through its own server instead of failing every check; settings shows why
-  let badKey = null;
-  async function ownKey() {
-    const { cgKey } = await chrome.storage.local.get('cgKey');
-    return cgKey && cgKey !== badKey ? cgKey : null;
-  }
-
-  async function get(path, params = {}, { direct = false } = {}) {
-    const key = direct ? (await chrome.storage.local.get('cgKey')).cgKey || null : await ownKey();
-    if (direct && !key) throw new Error('No own Coingecko key set.');
+  async function get(path, params = {}) {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
-    const url = `${key ? BASE : PROXY}${path}${qs.toString() ? '?' + qs : ''}`;
-    const headers = key ? { 'x-cg-pro-api-key': key, accept: 'application/json' } : { accept: 'application/json' };
+    const url = `${PROXY}${path}${qs.toString() ? '?' + qs : ''}`;
     for (let attempt = 0; attempt < 5; attempt++) {
       let r;
-      try { r = await fetch(url, { headers, signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }); }
+      try { r = await fetch(url, { headers: { accept: 'application/json' }, signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }); }
       catch (e) { await sleep(1500 * (attempt + 1)); continue; }
-      if (key && !direct && (r.status === 401 || r.status === 403)) {
-        badKey = key;
-        try { await chrome.storage.local.set({ cgKeyError: `Coingecko refused your key (${r.status}). Sophr uses its own server until you replace it.` }); } catch (e) { /* page without storage */ }
-        return get(path, params);
-      }
       if (r.status === 429) { const ra = +r.headers.get('retry-after'); await sleep(Math.min(8000, (ra > 0 ? ra * 1000 : 3000) + Math.random() * 1000)); continue; }
       if (!r.ok) {
         let detail = '';

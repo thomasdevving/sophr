@@ -2,30 +2,80 @@
   const $ = (id) => document.getElementById(id);
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   const M = window.SophrMind, HB = window.SOPHR_HABITS, G = window.SophrGuards;
-  const s = await chrome.storage.local.get(['cgKey', 'cgKeyError', 'wallet', 'autoWallet', 'watch', 'axiomGuard']);
+  const s = await chrome.storage.local.get(['wallet', 'autoWallet', 'watch', 'axiomGuard', 'thresholds']);
+  let thresholds = M.setThresholds(s.thresholds);   // starts at the recommended values (what the research tested)
   const msg = (id, text, cls = '') => { $(id).textContent = text; $(id).className = 'msg ' + cls; };
 
-  // ---------- what Sophr does, per signal
+  // ---------- what Sophr does, per signal. Each row: name and tags, then what the habit is and your record;
+  // the research and the reasoning behind a suggestion sit behind "Why?"
   const pct = (x) => Math.round(x * 100) + '%';
   function hint(sig) {
     const r = HB && HB.signals[sig.id], b = r && r.holdout;
     const res = b ? `Blocking it helped ${pct(b.beat)} of ${b.touched} tested wallets` : '';
     if (sig.blocked) return `${res}. Blocked by default.`;
-    const when = sig.presign ? '' : ' Seen after the buy lands, since Sophr needs its size.';
+    const when = sig.presign ? '' : ' Sophr sees it after the buy lands, since it needs the buy\'s size, so it can only be a notice.';
     return `${res}, below the 60% bar, so a notice by default.${when}`;
   }
+  // the threshold sits in the sentence as a small number field; it starts at the recommended value
+  const val = (id, x) => `${x}${M.KNOBS[id].unit}`;
+  function noteWithKnob(el, sig) {
+    const K = M.KNOBS[sig.id], [a, b] = sig.tmpl.split('{v}');
+    el.textContent = '';
+    if (!K || b === undefined) { el.textContent = sig.note; return; }
+    const inp = document.createElement('input');
+    // a text field, so a decimal comma (1,5) works as well as a point, whatever the browser's language
+    inp.type = 'text'; inp.inputMode = 'decimal'; inp.className = 'knob' + (a ? '' : ' lead'); inp.value = M.threshold(sig.id);
+    inp.autocomplete = 'off'; inp.spellcheck = false;
+    inp.setAttribute('aria-label', `${sig.label}: threshold, recommended ${val(sig.id, K.def)}`);
+    inp.style.width = (String(K.max).length + 2.6) + 'ch';
+    inp.onkeydown = (e) => {
+      if (e.key === 'Enter') inp.blur();
+      else if (e.key === 'Escape') { inp.value = M.threshold(sig.id); inp.blur(); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {   // arrows step like a number field
+        e.preventDefault();
+        const cur = parseFloat(inp.value.replace(',', '.')), n = (Number.isFinite(cur) ? cur : K.def) + (e.key === 'ArrowUp' ? K.step : -K.step);
+        inp.value = Math.round(Math.min(K.max, Math.max(K.min, n)) * 100) / 100;
+      }
+    };
+    inp.onchange = async () => {
+      const t = inp.value.trim().replace(',', '.'), x = /^\d+(\.\d+)?$/.test(t) ? Math.round(+t * 100) / 100 : NaN;
+      if (!(x >= K.min && x <= K.max)) { inp.value = M.threshold(sig.id); return msg('guardMsg', `${sig.label}: pick a value from ${val(sig.id, K.min)} to ${val(sig.id, K.max)}.`, 'err'); }
+      await setKnob(sig, x);
+    };
+    el.append(a, inp, b);
+    if (M.threshold(sig.id) !== K.def) {
+      const r = document.createElement('button');
+      r.type = 'button'; r.className = 'recBtn'; r.textContent = `Recommended: ${val(sig.id, K.def)}`;
+      r.title = 'Back to the recommended value';
+      r.onclick = () => setKnob(sig, K.def);
+      el.append(' ', r);
+    }
+  }
+  async function setKnob(sig, x) {
+    const next = { ...thresholds, [sig.id]: x };
+    thresholds = M.setThresholds(next);   // drops the value again when it equals the recommended one
+    await chrome.storage.local.set({ thresholds });
+    await renderGuards();
+    msg('guardMsg', `${sig.label}: ${sig.note.charAt(0).toLowerCase() + sig.note.slice(1)}. Saved.`, 'ok');
+  }
+  const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; return p; };
   async function renderGuards() {
     const g = await G.load(), list = $('guards');
     list.innerHTML = '';
     for (const sig of M.SIGNALS) {
       const li = document.createElement('li');
       li.className = 'guard ' + sig.group;
-      li.innerHTML = '<i class="gdot"></i><span class="gtxt"><b></b><span class="muted"></span><span class="faint gh"></span></span>';
-      li.querySelector('b').textContent = sig.label;
-      li.querySelector('.muted').textContent = sig.note;
-      li.querySelector('.gh').textContent = hint(sig);
-      li.appendChild(G.control(sig, g[sig.id], (m) => msg('guardMsg', `${sig.label}: ${G.LABEL[m].toLowerCase()}. Saved.`, 'ok')));
       li.dataset.sig = sig.id;
+      li.innerHTML = '<i class="gdot"></i><div class="gtxt"><div class="gl1"><b></b><button type="button" class="whyBtn" aria-expanded="false">Why?</button></div><p class="gl2 muted gnote"></p><div class="gwhy" hidden></div></div>';
+      li.querySelector('b').textContent = sig.label;
+      noteWithKnob(li.querySelector('.gnote'), sig);
+      const why = li.querySelector('.gwhy'), wb = li.querySelector('.whyBtn');
+      why.id = 'why-' + sig.id; wb.setAttribute('aria-controls', why.id);
+      wb.onclick = () => { const open = why.hidden; why.hidden = !open; wb.setAttribute('aria-expanded', String(open)); wb.textContent = open ? 'Hide' : 'Why?'; };
+      why.appendChild(line('gh', hint(sig)));
+      const K = M.KNOBS[sig.id];
+      if (K && M.threshold(sig.id) !== K.def) why.appendChild(line('gh', `You set ${val(sig.id, M.threshold(sig.id))}; the research tested ${val(sig.id, K.def)}, so these numbers are for ${val(sig.id, K.def)}.`));
+      li.appendChild(G.control(sig, g[sig.id], (m) => { msg('guardMsg', `${sig.label}: ${G.LABEL[m].toLowerCase()}. Saved.`, 'ok'); showProfile(); }));
       list.appendChild(li);
     }
     showProfile();
@@ -35,42 +85,53 @@
   let todo = [], sugg = [], gen = 0;   // suggestions; gen drops answers from an older render
   async function showProfile() {
     const my = ++gen;
-    $('useSugg').hidden = true; todo = []; sugg = [];
+    $('useSugg').hidden = true; $('gsum').hidden = true; todo = []; sugg = [];
     let r = null;
     try { r = await chrome.runtime.sendMessage({ type: 'PROFILE' }); } catch (e) { /* no wallet or offline */ }
     if (my !== gen || !r || !r.profile) return;
+    const g = await G.load();
+    if (my !== gen) return;
+    const costly = [];
     for (const sig of M.SIGNALS) {
-      const p = r.profile[sig.id], row = document.querySelector(`.guard[data-sig="${sig.id}"] .gtxt`);
-      if (!p || !row) continue;
-      const el = document.createElement('span');
-      el.className = 'gmine';
-      el.textContent = p.closed ? `Your history: ${p.lost} of ${p.closed} closed buys like this lost, ${usd(p.usd)} in total.` : 'Your history: no closed buys like this yet.';
-      const P = r.personal && r.personal[sig.id];
-      if (p.costYou) {
-        const tag = document.createElement('i'); tag.textContent = 'Cost you'; el.prepend(tag, ' ');
-        if (P) el.append(` For wallets with a history like this, blocking it afterwards helped ${pct(P.beat)} of ${P.n}${P.beat < 0.6 ? ', below the 60% bar' : ''}.`);
+      const li = document.querySelector(`.guard[data-sig="${sig.id}"]`);
+      if (!li) continue;
+      for (const x of li.querySelectorAll('.gme, .gtag, .gchip, .gwhy .mine')) x.remove();
+      for (const b of li.querySelectorAll('.mode button.sug')) b.classList.remove('sug');
+      const p = r.profile[sig.id], P = r.personal && r.personal[sig.id], why = li.querySelector('.gwhy');
+      if (p) {
+        const me = document.createElement('p');
+        me.className = 'gme';
+        me.textContent = p.closed ? `You: ${p.lost} of ${p.closed} lost, ${usd(p.usd)}` : 'You: no closed buys like this yet';
+        li.querySelector('.gnote').after(me);
+      }
+      if (p && p.costYou) {
+        costly.push(`${sig.label} (${usd(p.usd)})`);
+        const tag = document.createElement('span'); tag.className = 'gtag'; tag.textContent = 'Cost you';
+        li.querySelector('.whyBtn').before(tag);
+        if (P) why.appendChild(line('mine', `For wallets with a history like this, blocking it afterwards helped ${pct(P.beat)} of ${P.n}${P.beat < 0.6 ? ', below the 60% bar' : ''}.`));
       }
       // calm chase history: tested as a reason to default to Notice and it missed the bar (research/results/calm_chase.md),
       // so the default stays Block; the result is shown so the user can decide
-      if (sig.id === 'chase' && p.calm && !p.costYou && HB && HB.calm)
-        el.append(` Chasing has not cost you so far. For wallets like that, blocking it afterwards helped ${pct(HB.calm.beat)} of ${HB.calm.n} new wallets. Notice is your call.`);
-      row.appendChild(el);
-    }
-    const g = await G.load();
-    for (const sig of M.SIGNALS) {
-      const sg = G.suggest(sig, r.profile[sig.id], r.personal && r.personal[sig.id]), li = document.querySelector(`.guard[data-sig="${sig.id}"]`);
-      if (!sg || !li) continue;
+      if (sig.id === 'chase' && p && p.calm && !p.costYou && HB && HB.calm)
+        why.appendChild(line('mine', `Chasing has not cost you so far. For wallets like that, blocking it afterwards helped ${pct(HB.calm.beat)} of ${HB.calm.n} new wallets. Notice is your call.`));
+      const sg = G.suggest(sig, p, P);
+      if (!sg) continue;
+      sugg.push([sig, sg.mode]);
+      why.appendChild(line('mine', `Suggested: ${G.LABEL[sg.mode]}, because ${sg.why}.`));
+      if (g[sig.id] === sg.mode) continue;
+      todo.push([sig, sg.mode]);
       const btn = li.querySelector(`.mode button[data-mode="${sg.mode}"]`);
       if (btn) btn.classList.add('sug');
-      const el = document.createElement('span');
-      el.className = 'gsug';
-      el.innerHTML = '<b></b><span></span>';
-      el.querySelector('b').textContent = `Suggested: ${G.LABEL[sg.mode]}`;
-      el.querySelector('span').textContent = (g[sig.id] === sg.mode ? ' · already set. ' : ' · ') + sg.why[0].toUpperCase() + sg.why.slice(1) + '.';
-      li.querySelector('.gtxt').appendChild(el);
-      sugg.push([sig, sg.mode]);
-      if (g[sig.id] !== sg.mode) todo.push([sig, sg.mode]);
+      // a suggestion that differs from your setting shows as a chip; one click takes it
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.className = 'gchip'; chip.textContent = `Suggested: ${G.LABEL[sg.mode]}`;
+      chip.title = `Set to ${G.LABEL[sg.mode]}`;
+      chip.onclick = async () => { await G.save(sig.id, sg.mode); await renderGuards(); msg('guardMsg', `${sig.label}: ${G.LABEL[sg.mode].toLowerCase()}. Saved.`, 'ok'); };
+      li.querySelector('.whyBtn').before(chip);
     }
+    $('gsum').hidden = false;
+    $('gsum').textContent = costly.length ? `Costing you money in the last 90 days: ${costly.join(', ')}.` : 'None of your habits cost you money in the last 90 days.';
+    $('gsum').className = 'gsum' + (costly.length ? ' bad' : ' good');
     $('useSugg').hidden = !todo.length;
     $('useSugg').textContent = `Use suggestions (${todo.length})`;
   }
@@ -82,42 +143,45 @@
     await renderGuards();
     msg('guardMsg', `Applied ${n} suggestion${n === 1 ? '' : 's'}. Change any of them whenever you like.`, 'ok');
   };
-  $('resetGuards').onclick = async () => { await G.reset(); await renderGuards(); msg('guardMsg', 'Back to the defaults.', 'ok'); };
+  $('resetGuards').onclick = async () => {
+    await G.reset(); thresholds = M.setThresholds({}); await chrome.storage.local.set({ thresholds });
+    await renderGuards(); msg('guardMsg', 'Back to the recommended settings and values.', 'ok');
+  };
 
   // ---------- wallet and platforms
-  $('wallet').value = s.wallet || '';
+  // a saved wallet is shown locked (grey, not editable) with Edit next to it; Edit opens it with Save and Cancel
+  let savedWallet = s.wallet || '';
+  function walletMode(editing) {
+    const lock = !editing && !!savedWallet, inp = $('wallet');
+    inp.readOnly = lock; inp.tabIndex = lock ? -1 : 0;
+    inp.classList.toggle('locked', lock);
+    $('saveWallet').hidden = lock; $('editWallet').hidden = !lock;
+    $('cancelWallet').hidden = lock || !savedWallet;
+  }
+  $('wallet').value = savedWallet;
+  walletMode(false);
+  if (savedWallet) msg('walletMsg', s.watch === false ? 'Sophr checks your buys for this wallet.' : 'Sophr checks your buys for this wallet, and the watcher is on.', 'ok');
+  $('editWallet').onclick = () => { walletMode(true); msg('walletMsg', ''); $('wallet').focus(); $('wallet').select(); };
+  $('cancelWallet').onclick = () => { $('wallet').value = savedWallet; walletMode(false); msg('walletMsg', ''); };
+  $('wallet').onkeydown = (e) => { if (e.key === 'Enter') $('saveWallet').click(); else if (e.key === 'Escape' && savedWallet) $('cancelWallet').click(); };
+  // the wallet can also change from a dApp (Follow connected wallet): show that one
+  if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((c, area) => {
+    if (area !== 'local' || !c.wallet || (c.wallet.newValue || '') === savedWallet || ($('wallet').readOnly === false && savedWallet)) return;
+    savedWallet = c.wallet.newValue || ''; $('wallet').value = savedWallet; walletMode(false);
+    if (savedWallet) { msg('walletMsg', 'Picked up from the wallet you connected.', 'ok'); renderGuards(); }
+  });
   $('autoWallet').checked = s.autoWallet !== false;
   $('watch').checked = s.watch !== false;
   $('axiomGuard').checked = s.axiomGuard !== false;
   $('saveWallet').onclick = async () => {
     const w = $('wallet').value.trim();
     if (w && !B58.test(w)) return msg('walletMsg', 'That does not look like a Solana address.', 'err');
+    savedWallet = w;
     await chrome.storage.local.set({ wallet: w || null, watchSince: Date.now() });
-    msg('walletMsg', w ? 'Saved. The watcher starts from now.' : 'Cleared.', 'ok');
+    walletMode(false);
+    msg('walletMsg', w ? 'Saved. Sophr now checks your buys for this wallet; the watcher starts from now.' : 'Cleared. Connect a wallet on a dApp or paste one here.', 'ok');
     await renderGuards();   // history and suggestions for this wallet
   };
   for (const id of ['autoWallet', 'watch', 'axiomGuard']) $(id).onchange = () => chrome.storage.local.set({ [id]: $(id).checked });
 
-  // ---------- optional own key
-  const keySet = (on) => {
-    $('keyState').textContent = on ? 'Own key' : 'Not needed';
-    $('keyState').className = 'tag ok';
-    $('key').placeholder = on ? 'Saved (hidden). Paste a new key to replace it.' : 'CG-…';
-    $('clearKey').hidden = !on;
-  };
-  keySet(!!s.cgKey);
-  if (s.cgKey && s.cgKeyError) { msg('keyMsg', s.cgKeyError, 'err'); $('keyState').textContent = 'Key refused'; $('keyState').className = 'tag red'; }
-  $('saveKey').onclick = async () => {
-    const k = $('key').value.trim();
-    if (!k) return msg('keyMsg', 'Paste a key first.', 'err');
-    await chrome.storage.local.set({ cgKey: k }); await chrome.storage.local.remove('cgKeyError'); $('key').value = ''; keySet(true);
-    msg('keyMsg', 'Saved. Sophr now uses your key.', 'ok');
-  };
-  $('clearKey').onclick = async () => { await chrome.storage.local.remove(['cgKey', 'cgKeyError']); keySet(false); msg('keyMsg', 'Removed. Sophr uses its own server again.', 'ok'); };
-  $('testKey').onclick = async () => {
-    msg('keyMsg', 'Testing…');
-    const own = !!(await chrome.storage.local.get('cgKey')).cgKey;
-    const r = await chrome.runtime.sendMessage({ type: own ? 'TEST_KEY' : 'TEST_PROXY' });
-    r && r.ok ? msg('keyMsg', own ? 'Your key works.' : 'The Sophr server works.', 'ok') : msg('keyMsg', (r && r.error) || 'Failed.', 'err');
-  };
 })();

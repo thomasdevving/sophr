@@ -12,13 +12,14 @@
     <section class="sec">
       <div class="secHead"><h2>Wallet</h2></div>
       <p class="muted">Picked up when you connect on a dApp. For Axiom, paste the address it shows.</p>
-      <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button></div>
+      <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button><button class="btn" id="editWallet" hidden>Edit</button><button class="btn" id="cancelWallet" hidden>Cancel</button></div>
       <p class="msg" id="walletMsg" role="status"></p>
     </section>
 
     <section class="sec">
-      <div class="secHead"><h2>What Sophr does</h2><span class="acts"><button class="btn primary sm" id="useSugg" hidden>Use suggestions</button><button class="linkBtn" id="resetGuards">Reset to defaults</button></span></div>
-      <p class="muted">Every warning is your call. <b>Block</b> shows a card before you sign, <b>Notice</b> shows a note and lets the buy through, <b>Off</b> does nothing. With a wallet loaded, Sophr suggests a setting per habit from your own closed buys. Nothing changes until you use them.</p>
+      <div class="secHead"><h2>What Sophr does</h2><span class="acts"><button class="btn primary sm" id="useSugg" hidden>Use suggestions</button><button class="linkBtn" id="resetGuards">Reset to recommended</button></span></div>
+      <p class="muted"><b>Block</b> shows a card before you sign, <b>Notice</b> a note while the buy goes through, <b>Off</b> nothing. Every number starts at the recommended value and can be changed. With a wallet saved, Sophr suggests a setting from your own closed buys; nothing changes until you take it.</p>
+      <p class="gsum" id="gsum" role="status" hidden></p>
       <ol class="guards" id="guards"></ol>
       <p class="msg" id="guardMsg" role="status"></p>
     </section>
@@ -30,12 +31,6 @@
       <label class="tog"><span class="txt"><b>Axiom click guard <span class="tag amber">Experimental</span></b><span class="muted">Checks Buy clicks on axiom.trade before the order is sent.</span></span><input type="checkbox" class="switch" id="axiomGuard"></label>
     </section>
 
-    <section class="sec">
-      <div class="secHead"><h2>Own Coingecko key</h2><span class="tag ok" id="keyState">Not needed</span></div>
-      <p class="muted">Optional. Sophr works out of the box through the Sophr server. With your own key (Analyst plan or higher) Sophr talks to Coingecko directly. It stays in this browser.</p>
-      <div class="row"><input type="password" id="key" autocomplete="off" placeholder="CG-…" aria-label="Coingecko API key"><button class="btn primary" id="saveKey">Save</button><button class="btn" id="testKey">Test</button><button class="btn" id="clearKey" hidden>Remove</button></div>
-      <p class="msg" id="keyMsg" role="status"></p>
-    </section>
   </div>
   <p class="faint note">Read-only: Sophr never signs and never holds keys.</p>
   <script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}}};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>

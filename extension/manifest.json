@@ -28,7 +28,6 @@
     "unlimitedStorage"
   ],
   "host_permissions": [
-    "https://pro-api.coingecko.com/*",
     "https://sophr.vercel.app/*"
   ],
   "content_scripts": [

@@ -73,18 +73,46 @@
     return buys;
   }
 
-  const M = (f) => (l) => !!l.m && f(l.m, l);
   /** What Sophr recognises. `blocked` marks the one habit Sophr stops; the rest are shown, not blocked. */
+  /** Thresholds you can change in settings (chrome.storage `thresholds`). The research ran with the defaults, so its
+   * numbers hold for those; setThresholds() is only called by the extension's background and settings page. */
+  const KNOBS = {
+    chase: { def: 1.1, min: 1.1, max: 10, step: 0.1, unit: '×' },
+    revengeSize: { def: 1.5, min: 1.1, max: 10, step: 0.1, unit: '×' },
+    revengeFast: { def: 3, min: 1, max: 120, step: 1, unit: ' min' },
+    getEven: { def: 60, min: 5, max: 1440, step: 5, unit: ' min' },
+    martingale: { def: 2, min: 2, max: 10, step: 1, unit: '' },
+    tiltSessionDeep: { def: 3, min: 1, max: 50, step: 0.5, unit: '×' },
+    longSession: { def: 3, min: 0.5, max: 24, step: 0.5, unit: ' h' },
+    overtradeDay: { def: 3, min: 1.5, max: 20, step: 0.5, unit: '×' },
+    hotHand: { def: 2, min: 1.1, max: 10, step: 0.1, unit: '×' },
+  };
+  let knob = {};
+  const k = (id) => (id in knob ? knob[id] : KNOBS[id].def);
+  /** Sets your thresholds; values outside a knob's range, or equal to its default, are dropped. */
+  function setThresholds(t) {
+    knob = {};
+    for (const [id, v] of Object.entries(t || {})) {
+      const K = KNOBS[id], x = Math.round(+v * 100) / 100;
+      if (K && Number.isFinite(x) && x >= K.min && x <= K.max && x !== K.def) knob[id] = x;
+    }
+    return { ...knob };
+  }
+  const fmt = (x) => String(Math.round(x * 100) / 100);
+  // `tmpl` has {v} where the threshold goes; `note` is the sentence with the current value
+  const sig = (o) => Object.defineProperty(o, 'note', { enumerable: true, get() { return o.tmpl.replace('{v}', fmt(k(o.id))); } });
+  const M = (f) => (l) => !!l.m && f(l.m, l);
   const SIGNALS = [
-    { id: 'chase', group: 'greed', blocked: true, label: 'Adding to a winner', note: 'More of a token you hold, above 1.1× your first buy', test: (l) => !!l.flagged },
-    { id: 'revengeSize', group: 'loss', label: 'Sizing up after a loss', note: '1.5× your usual buy, within 30 min of a real loss', test: M((m) => m.sinceLoss <= 30 * MIN && m.lossRel >= 0.5 && m.sizeX >= 1.5) },
-    { id: 'revengeFast', presign: true, group: 'loss', label: 'Jumping straight back in', note: 'A new token within 3 min of a real loss', test: M((m, l) => m.sinceLoss <= 3 * MIN && m.lossRel >= 0.5 && m.lossTok !== l.token) },
-    { id: 'getEven', presign: true, group: 'loss', label: 'Trying to win it back', note: 'Re-buying a token you just sold at a loss', test: M((m) => m.sameTokSell && m.sameTokSell.loss && m.sameTokSell.since <= HOUR) },
-    { id: 'martingale', group: 'loss', label: 'Doubling down on a losing streak', note: 'Bigger and bigger buys after 2+ losses', test: M((m) => m.lossStreak >= 2 && m.rising && m.sizeX >= 1.5) },
-    { id: 'tiltSessionDeep', presign: true, group: 'session', label: 'Trading deep in the red', note: 'Session down 3× your usual buy', test: M((m) => m.sessPnlX <= -3) },
-    { id: 'longSession', presign: true, group: 'session', label: 'Marathon session', note: '3 h or more without a 30 min break', test: M((m) => m.sessHours >= 3) },
-    { id: 'overtradeDay', presign: true, group: 'session', label: 'Overtrading', note: '3× as many buys as your usual day', test: M((m) => m.last24 >= 3 * m.medDay) },
-    { id: 'hotHand', group: 'win', label: 'Hot hand', note: '2× your usual size after 3+ wins', test: M((m) => m.winStreak >= 3 && m.sizeX >= 2) },
+    // a flagged buy is an add-on above 1.1x the first entry (core.js); a higher threshold of your own narrows it
+    sig({ id: 'chase', group: 'greed', blocked: true, label: 'Adding to a winner', tmpl: 'More of a token you hold, above {v}× your first buy', test: (l) => !!l.flagged && (k('chase') <= KNOBS.chase.def || l.rel > k('chase')) }),
+    sig({ id: 'revengeSize', group: 'loss', label: 'Sizing up after a loss', tmpl: '{v}× your usual buy, within 30 min of a real loss', test: M((m) => m.sinceLoss <= 30 * MIN && m.lossRel >= 0.5 && m.sizeX >= k('revengeSize')) }),
+    sig({ id: 'revengeFast', presign: true, group: 'loss', label: 'Jumping straight back in', tmpl: 'A new token within {v} min of a real loss', test: M((m, l) => m.sinceLoss <= k('revengeFast') * MIN && m.lossRel >= 0.5 && m.lossTok !== l.token) }),
+    sig({ id: 'getEven', presign: true, group: 'loss', label: 'Trying to win it back', tmpl: 'Re-buying a token within {v} min of selling it at a loss', test: M((m) => m.sameTokSell && m.sameTokSell.loss && m.sameTokSell.since <= k('getEven') * MIN) }),
+    sig({ id: 'martingale', group: 'loss', label: 'Doubling down on a losing streak', tmpl: 'Bigger and bigger buys after {v}+ losses', test: M((m) => m.lossStreak >= k('martingale') && m.rising && m.sizeX >= 1.5) }),
+    sig({ id: 'tiltSessionDeep', presign: true, group: 'session', label: 'Trading deep in the red', tmpl: 'Session down {v}× your usual buy', test: M((m) => m.sessPnlX <= -k('tiltSessionDeep')) }),
+    sig({ id: 'longSession', presign: true, group: 'session', label: 'Marathon session', tmpl: '{v} h or more without a 30 min break', test: M((m) => m.sessHours >= k('longSession')) }),
+    sig({ id: 'overtradeDay', presign: true, group: 'session', label: 'Overtrading', tmpl: '{v}× as many buys as your usual day', test: M((m) => m.last24 >= k('overtradeDay') * m.medDay) }),
+    sig({ id: 'hotHand', group: 'win', label: 'Hot hand', tmpl: '{v}× your usual size after 3+ wins', test: M((m) => m.winStreak >= 3 && m.sizeX >= k('hotHand')) }),
   ];
   const MIN_N = 5;
   /** Default mode per signal. 'block' = card before you sign, 'notify' = a notice, 'off' = nothing. */
@@ -178,7 +206,7 @@
     return out;
   }
 
-  const api = { wilson, median, annotate, SIGNALS, MIN_N, mirror, GUARD_DEFAULTS, modesOf, guards, pending, landed, profile };
+  const api = { wilson, median, annotate, SIGNALS, KNOBS, setThresholds, threshold: k, MIN_N, mirror, GUARD_DEFAULTS, modesOf, guards, pending, landed, profile };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SophrMind = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
