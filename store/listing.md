@@ -77,17 +77,17 @@ Data provided by CoinGecko. Not financial advice.
 
 **Single purpose**
 ```
-Sophr warns Solana traders before they sign a buy that matches a costly trading habit, mainly adding to a token they already hold far above their first entry. It does this by checking the transaction against the wallet's public trade history.
+Sophr helps Solana traders catch their own costly trading habits before they trade. It reads the wallet's public trade history, learns which habits have cost the user money (such as adding to a token far above the first entry, buying back in right after a loss, or overtrading), and checks each buy against them before the wallet asks the user to sign. Depending on the user's settings, it shows a notice or holds the buy until the user decides. It is read-only: it never signs, never sees private keys and never changes a transaction.
 ```
 
-**Permission justifications**
+**Permission justifications** (the dashboard has one field for host permissions: paste the host permission and the content scripts rows together, as in the reply below)
 
 | Permission | Justification to paste |
 |---|---|
 | `storage` | Keeps the user's settings, wallet address, a cache of their public trade history and the Sophr log on their own device, so checks are fast and the log survives restarts. |
 | `unlimitedStorage` | The cached trade history of an active trader (90 days, often thousands of trades) plus the Sophr log can grow past the default 10 MB limit. Without it the cache is dropped and every check has to download the history again, which makes the check before signing too slow. All data stays on the device. |
 | `alarms` | Runs the trade watcher once a minute. On trading bots and platforms without a wallet popup (such as Axiom), there is no signing popup to intercept, so Sophr notifies the user right after a costly buy lands. |
-| `notifications` | Shows the trade watcher's alert after such a buy. |
+| `notifications` | Shows the trade watcher's alert right after a buy that matches one of the user's costly habits lands, on trading bots and platforms (such as Axiom) where Sophr cannot show its card before signing. Only habits the user has not turned off send an alert. |
 | Host permission `https://sophr.vercel.app/*` | Sophr's read-only proxy to the Coingecko on-chain API, so users need no API key. It returns public trade history and token prices as JSON. |
 | Content scripts on `https://*/*` | Solana dApps live on many domains, and new ones appear daily. To check a buy before the wallet popup opens, Sophr must wrap the signing methods of the wallet the page uses (Wallet Standard and window.solana) on whichever site the user trades. That script runs in the page's main world, because the wallet objects live there; it talks to the extension over a private message channel. It runs in all frames because many dApps load their swap widget in an iframe. The script changes no transaction: it either lets the wallet's own popup open, or stops it when the user presses Cancel. On sites without a Solana wallet it does nothing. |
 | Web accessible resources (fonts) | The warning card is drawn inside a closed shadow root on the dApp page and loads Sophr's two fonts from the extension. |
