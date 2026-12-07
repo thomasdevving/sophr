@@ -31,7 +31,7 @@
 </header>
 <main>
   <h1>Privacy</h1>
-  <p class="faint">Last updated 5 December 2026. Applies to the Sophr Chrome extension and the Sophr Telegram bot.</p>
+  <p class="faint">Last updated 7 December 2026. Applies to the Sophr Chrome extension and the Sophr Telegram bot.</p>
 
   <div class="short"><p><b>In short:</b> Sophr reads your public wallet address and the buy you are about to sign. It looks up your public trade history and token prices, and keeps the results in your browser. It never sees private keys, never signs and never moves funds. It has no accounts, no analytics and no ads, and sells nothing.</p></div>
 
@@ -39,7 +39,8 @@
   <ul>
     <li><b>Your public wallet address.</b> Sophr picks it up when you connect a wallet on a site, or when you paste it into settings.</li>
     <li><b>The transaction you are about to sign.</b> Before your wallet's popup opens, Sophr reads which token the transaction buys, from the transaction's account keys and the page address. It does not change the transaction. It either lets the wallet open, or stops it when you press Cancel.</li>
-    <li><b>The page address on trading sites.</b> On sites such as Jupiter, Raydium or Axiom, Sophr reads the address of the token you are looking at, to start fetching its price early. It does not read or store anything else on the page, and keeps no browsing history.</li>
+    <li><b>The page address on trading sites.</b> On sites such as Jupiter, Raydium or Axiom, Sophr reads the address of the token you are looking at, to start fetching its price early. It does not store the page or keep any browsing history.</li>
+    <li><b>The label of the button you click.</b> When you click a button, Sophr reads its label (such as "Buy" or "Sell") to tell a sale from a buy, so a sale never gets a warning. On axiom.trade, with the click guard on, a click on "Buy" is held until the check is done. The label stays in memory for 15 seconds and is never stored or sent anywhere.</li>
   </ul>
 
   <h2>Where it goes</h2>
