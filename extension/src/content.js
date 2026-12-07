@@ -10,6 +10,20 @@
   const send = (msg) => new Promise((res) => { try { chrome.runtime.sendMessage(msg, (r) => res(chrome.runtime.lastError ? { error: chrome.runtime.lastError.message } : r)); } catch (e) { res({ error: String(e) }); } });
   const withTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r({ error: 'timeout' }), ms))]);
 
+  // ---------- private channel to the page hook (inject.js): a MessagePort handed over before any page script runs
+  const chan = new MessageChannel(), port = chan.port1;
+  window.postMessage({ [TAG]: 'port' }, '*', [chan.port2]);
+
+  // ---------- was the last thing the user clicked a Sell button? Then the signature is a sale, not a buy.
+  let lastSide = null, lastSideAt = 0;
+  addEventListener('pointerdown', (e) => {
+    const el = e.target && e.target.closest && e.target.closest('button, [role="button"], a');
+    const t = el ? (el.textContent || '').trim() : '';
+    lastSide = /^(sell|close|exit|take profit)\b/i.test(t) ? 'sell' : /^(buy|swap|ape|snipe)\b/i.test(t) ? 'buy' : null;
+    lastSideAt = Date.now();
+  }, { capture: true, passive: true });
+  const sideNow = () => (Date.now() - lastSideAt < 15000 ? lastSide : null);
+
   // ---------- which token does this page want to buy?
   const PAIR_SITES = [/axiom\.trade$/, /photon-sol\.tinyastro\.io$/, /dexscreener\.com$/, /bullx\.io$/];
   async function pageHints() {
@@ -65,19 +79,28 @@
 
   async function runCheck(payload) {
     const hints = await hintsNow();
-    return withTimeout(send({ type: 'CHECK', wallet: payload.wallet, keys: payload.keys || [], candidates: hints.candidates, sellHint: hints.sellHint }), CHECK_TIMEOUT);
+    const wallet = typeof payload.wallet === 'string' && B58.test(payload.wallet) ? payload.wallet : undefined;
+    const keys = Array.isArray(payload.keys) ? payload.keys.filter((k) => typeof k === 'string' && B58.test(k)).slice(0, 64) : [];
+    return withTimeout(send({ type: 'CHECK', wallet, keys, candidates: hints.candidates, sellHint: hints.sellHint, side: sideNow() }), CHECK_TIMEOUT);
   }
 
-  // ---------- page hook bridge
-  window.addEventListener('message', async (e) => {
-    if (e.source !== window || !e.data || !e.data[TAG]) return;
-    const d = e.data;
-    if (d[TAG] === 'wallet') { send({ type: 'WALLET', wallet: d.wallet }); walletSeen = true; startWarm(); warmUp(true); return; }
-    if (d[TAG] !== 'check') return;
+  // ---------- page hook bridge (only the hook holds the other end of this port)
+  port.onmessage = async (m) => {
+    const d = m.data || {};
+    if (d.type === 'wallet') {
+      if (typeof d.wallet !== 'string' || !B58.test(d.wallet)) return;
+      send({ type: 'WALLET', wallet: d.wallet }); walletSeen = true; startWarm(); warmUp(true); return;
+    }
+    if (d.type !== 'check' || typeof d.id !== 'string') return;
+    // keep beating while this check or its card is open: the hook lets the buy through only if we go quiet
+    const beat = () => port.postMessage({ type: 'alive', id: d.id });
+    beat();
+    const hb = setInterval(beat, 2000);
     let allow = true;
-    try { allow = await present(await runCheck(d.payload)); } catch (err) { allow = true; }
-    window.postMessage({ [TAG]: 'result', id: d.id, allow }, '*');
-  });
+    try { allow = await present(await runCheck(d.payload || {})); } catch (err) { allow = true; }
+    clearInterval(hb);
+    port.postMessage({ type: 'result', id: d.id, allow });
+  };
 
   // ---------- the Sophr card
   const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100)) + '%';
@@ -98,7 +121,15 @@
 
   /** Decide what to show for a check result. Returns whether the buy may go ahead. */
   let currentLogId = null;     // the log entry this card belongs to (background `log`), sent back with the decision
-  async function present(r) {
+  // one card at a time: two sign requests at once (or a double click) queue instead of stacking two cards,
+  // and currentLogId always belongs to the card on screen
+  let queue = Promise.resolve();
+  function present(r) {
+    const run = queue.then(() => presentNow(r), () => presentNow(r));
+    queue = run.catch(() => true);
+    return run;
+  }
+  async function presentNow(r) {
     if (!r || r.error || r.skip) return true;
     currentLogId = r.logId || null;
     const sigs = r.signals || [];
@@ -259,12 +290,28 @@
   function wire(root, host, resolve, msgFor) {
     const $ = (id) => root.getElementById(id);
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false, 'cancel'); } };
-    const done = (allow, decision) => {
+    let closed = false;
+    let done = (allow, decision) => {
+      if (closed) return; closed = true;
       host.remove(); document.removeEventListener('keydown', onKey, true);
       send({ ...msgFor(decision), reason: $('reason') ? $('reason').value : '', logId: currentLogId });
       resolve(allow);
     };
     document.addEventListener('keydown', onKey, true);
+    // keys typed on the card stay on the card (page hotkeys do not fire, the page cannot read the reason),
+    // and Tab cycles inside it instead of reaching the page behind
+    for (const t of ['keydown', 'keyup', 'keypress']) host.addEventListener(t, (e) => e.stopPropagation());
+    root.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const f = [...root.querySelectorAll('button:not([disabled]), textarea, a[href]')].filter((x) => x.offsetParent !== null);
+      if (!f.length) return;
+      const i = f.indexOf(root.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length;
+      e.preventDefault(); f[n].focus();
+    });
+    // a page that removes the card does not get the buy through: that counts as cancel
+    const gone = setInterval(() => { if (!host.isConnected) { clearInterval(gone); done(false, 'cancel'); } }, 500);
+    const done0 = done;
+    done = (a, d) => { clearInterval(gone); done0(a, d); };
     $('cancel').onclick = () => done(false, 'cancel');
     $('anyway').onclick = () => { $('why').classList.add('on'); $('anyway').disabled = true; $('reason').focus(); };
     $('reason').oninput = () => { $('confirm').disabled = $('reason').value.trim().length < 3; };
@@ -341,6 +388,21 @@
     });
   }
 
+  /** A small status line at the bottom of the page (Axiom guard), in its own closed shadow root. */
+  let flashHost = null, flashTimer = 0;
+  function flash(text, ms = 2500) {
+    if (!flashHost) {
+      flashHost = document.createElement('div');
+      flashHost.style.cssText = 'all:initial;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;';
+      const r = flashHost.attachShadow({ mode: 'closed' });
+      r.innerHTML = '<style>p{margin:0;padding:10px 16px;border-radius:12px;background:#0d1a14;border:1px solid rgba(62,224,143,.4);color:#eef3ef;font:500 13px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}</style><p role="status"></p>';
+      flashHost.msg = r.querySelector('p');
+    }
+    flashHost.msg.textContent = text;
+    document.documentElement.appendChild(flashHost);
+    clearTimeout(flashTimer); flashTimer = setTimeout(() => flashHost.remove(), ms);
+  }
+
   // ---------- experimental: axiom.trade click guard (no wallet popup there to hook)
   if (/(^|\.)axiom\.trade$/.test(location.hostname)) {
     // The click has to be stopped synchronously: after any await the event has already reached Axiom.
@@ -350,16 +412,21 @@
     chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.axiomGuard) enabled = c.axiomGuard.newValue !== false; });
     document.addEventListener('click', (e) => {
       if (bypass || !enabled) return;
-      const btn = e.target.closest && e.target.closest('button');
+      const btn = e.target.closest && e.target.closest('button, [role="button"]');
       if (!btn || !/^\s*buy\b/i.test(btn.textContent || '')) return;
+      // a Buy/Sell switch is not an order
+      if (btn.getAttribute('role') === 'tab' || btn.closest('[role="tablist"]') || btn.hasAttribute('aria-selected') || btn.hasAttribute('aria-pressed')) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (busy) return;
+      if (busy) { flash('Sophr is still checking your last Buy click.'); return; }
       busy = true;
+      const wait = setTimeout(() => flash('Sophr is checking this buy…'), 600);
       (async () => {
         let allow = true;
         try { allow = await present(await runCheck({})); } catch (err) { allow = true; }
-        busy = false;
-        if (allow && btn.isConnected) { bypass = true; try { btn.click(); } finally { bypass = false; } }
+        clearTimeout(wait); busy = false; if (flashHost) flashHost.remove();
+        if (!allow) return;
+        if (btn.isConnected) { bypass = true; try { btn.click(); } finally { bypass = false; } }
+        else flash('The Buy button changed while Sophr checked, so the order was not sent. Click Buy again.', 6000);
       })();
     }, true);
   }

@@ -11,7 +11,8 @@
   window.__log = [];
   const handlers = {
     CHECK: (m) => {
-      window.__log.push({ type: 'CHECK', keys: m.keys.length, candidates: m.candidates });
+      window.__log.push({ type: 'CHECK', keys: m.keys.length, candidates: m.candidates, side: m.side });
+      if (m.side === 'sell') return { ok: true, side: 'sell' };   // as background.js: a sale is not a buy
       // ?chase=block|notify|off and ?sig=none|notify|block pick what the stub returns (guard modes)
       const q = new URLSearchParams(location.search), chase = q.get('chase') || 'block', sig = q.get('sig') || 'none';
       const signals = sig === 'none' ? [] : [
