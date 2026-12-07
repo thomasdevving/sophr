@@ -42,9 +42,12 @@
   .c { display: inline-block; will-change: transform; }
   .sub { position: absolute; left: 84px; width: 880px; font: 400 27px/1.42 var(--sans); color: var(--muted); }
   .sub b { color: var(--text); font-weight: 600; }
-  #slam { position: absolute; left: 0; right: 0; top: 400px; text-align: center; }
-  #slam b { display: block; font: 700 280px/1 var(--display); letter-spacing: -.06em; color: var(--red); }
-  #slam span { display: block; margin-top: 18px; font: 500 26px/1.4 var(--sans); color: var(--muted); }
+  #slam { position: absolute; left: 84px; right: 84px; top: 360px; padding: 40px 44px 38px; border-radius: 28px; background: rgba(6, 10, 8, .82); border: 1px solid rgba(255, 255, 255, .08); backdrop-filter: blur(14px); }
+  #slam .hab { display: flex; align-items: center; gap: 24px; font: 600 54px/1.12 var(--display); letter-spacing: -.035em; color: var(--text); white-space: nowrap; }
+  #slam .hab + .hab { margin-top: 14px; }
+  #slam .hab i { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--red); }
+  #slam span { display: block; margin-top: 30px; font: 500 28px/1.4 var(--sans); color: var(--muted); }
+  #slam span b { color: var(--text); font-weight: 600; }
   #rw { position: absolute; right: 84px; top: 946px; width: 46px; height: 30px; color: var(--amber); }
   #scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 6px); opacity: 0; }
   .logo { position: absolute; color: var(--sophr); overflow: visible; }
@@ -219,7 +222,7 @@
         <div class="tr k"><span class="s sell">SELL</span><b>WIF</b><span class="v" style="color:var(--red)">−$21</span><span class="d">14 Nov</span></div>
         <div class="tr k"><span class="s">BUY</span><b>POPCAT</b><span class="v">$52</span><span class="d">18 Nov</span></div>
         <div class="tr k"><span class="s sell">SELL</span><b>POPCAT</b><span class="v" style="color:var(--sophr)">+$12</span><span class="d">21 Nov</span></div>
-        <div class="learn" style="padding-bottom:6px"><span class="k">Usual buy <b>$45</b></span><span class="k">Usual pace <b>1 per 40 min</b></span><span class="k">First entry on <b>every token</b></span></div>
+        <div class="learn" style="padding-bottom:6px"><span class="k">Usual buy <b>$45</b></span><span class="k">Usual pace <b>1 per 40 min</b></span><span class="k">After a loss <b>5.2× faster</b></span></div>
         <div class="boxFoot">Public trade history via CoinGecko. No keys, no account.</div>
       </div>
     </section>
@@ -270,7 +273,7 @@
 
   <div id="caps"></div>
   <div id="subs"></div>
-  <div id="slam"><b>−83%</b><span>Median add-on bought above 2× your entry.<br>Sophr's research, on wallets it never trained on.</span></div>
+  <div id="slam"><div class="hab"><i></i>Adding to a winner.</div><div class="hab"><i></i>Buying back after a loss.</div><div class="hab"><i></i>Three hours, no break.</div><span>Every trader has a few. <b>Most never see their own.</b></span></div>
   <svg id="rw" viewBox="0 0 40 26"><path d="M18 2 L2 13 L18 24 Z M38 2 L22 13 L38 24 Z" fill="currentColor"/></svg>
 
   <i id="lgRing"></i>
@@ -282,7 +285,7 @@
 
   <svg id="outLogo" class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path id="oA" d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path id="oB" d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path id="oC" d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>
   <div id="outName">Sophr</div>
-  <div id="outTag">Stop chasing your own winners.</div>
+  <div id="outTag">Your worst habits, caught before the trade.</div>
   <div id="outEnd"><i id="outRule"></i><div id="outUrl">sophr.vercel.app</div><div id="outSub">Free for Chrome</div></div>
 
   <div id="wm"><svg class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr</div>
@@ -359,11 +362,11 @@
   const CAPS = [
     ['You caught a <em>winner.</em>', 0.5, 6.4],
     ['Now you want <em>more.</em>', 6.8, 9.4],
-    ['This is where the gains <span class="neg">go back.</span>', 10.3, 14.7],
+    ['And the gains <span class="neg">go back.</span>', 10.3, 14.7],
     ['Rewind.', 15.05, 16.6],
     ['This time, <em>Sophr</em> is watching.', 17.2, 19.15],
     ['Sophr is a <em>Chrome extension.</em>', S(0) + 0.35, S(1) - 0.55, 'It sits in your browser, next to your wallet. Works on Jupiter, Raydium, pump.fun, Axiom and <b>any Solana dApp</b>.'],
-    ['It learns <em>how you trade.</em>', S(1) + 0.35, S(2) - 0.55, 'From your public wallet history: what you buy, your usual size and pace, and your <b>first entry on every token</b>.'],
+    ['It learns <em>how you trade.</em>', S(1) + 0.35, S(2) - 0.55, 'From your public wallet history: what you buy, your usual size and pace, and <b>what you do after a loss</b>.'],
     ['It finds <span class="neg">where you lose money.</span>', S(2) + 0.35, S(3) - 0.55, 'Every habit gets your own record: how often it lost, and <b>what it cost you</b>.'],
     ['It tells you <em>what to guard.</em>', S(3) + 0.35, S(4) - 0.55, 'Habits that cost you get a warning or a block. <b>Every one is your call:</b> off, notice or block.'],
     ['It warns you, <em>or stops you.</em>', S(4) + 0.35, T.proof - 0.55, 'A notice for small slips. For the costly ones, a card <b>before your wallet even opens</b>.'],
@@ -455,6 +458,7 @@
     const k = p(t, a + i * gap, a + i * gap + 0.8, 'expo');
     el.style.opacity = k.toFixed(3); el.style.transform = `translateY(${((1 - k) * dy).toFixed(1)}px)`;
   });
+  const HABS = [...document.querySelectorAll('#slam .hab')];
   const XROWS = kids('xpop'), HIST = kids('hist'), DIAG = kids('diag'), SUGG = kids('sugg'), CARD = kids('card');
   const bars = [...document.querySelectorAll('#diag .bar i')], usds = [...document.querySelectorAll('#diag .usd')];
   const segs = [...document.querySelectorAll('#sugg .seg')];
@@ -514,10 +518,11 @@
       }
     }
 
-    // −83%
-    const sIn = p(t, T.slam, T.slam + 1.0, 'expo'), sOut = p(t, T.rewind[0], T.rewind[0] + 0.5, 'in');
-    set($('slam'), sIn * (1 - sOut), `translateY(${(1 - sIn) * 30}px) scale(${mix(1.15, 1, sIn)}, ${mix(1.15, 1, sIn) * (1 - 0.8 * sOut)})`, (1 - sIn) * 8 + sOut * 8);
-    $('slam').querySelector('span').style.opacity = p(t, T.slam + 0.7, T.slam + 1.4).toFixed(3);
+    // the habits behind it: one example on the chart, but every trader has a few
+    const sIn = p(t, T.slam, T.slam + 0.7, 'expo'), sOut = p(t, T.rewind[0], T.rewind[0] + 0.5, 'in');
+    set($('slam'), sIn * (1 - sOut), `translateY(${((1 - sIn) * 24).toFixed(1)}px) scale(${mix(1.04, 1, sIn) * (1 - 0.04 * sOut)})`, sOut * 8);
+    HABS.forEach((el, i) => { const k = p(t, T.slam + 0.15 + i * 0.42, T.slam + 0.95 + i * 0.42, 'expo'); el.style.opacity = k.toFixed(3); el.style.transform = `translateX(${((1 - k) * -36).toFixed(1)}px)`; });
+    $('slam').querySelector('span').style.opacity = p(t, T.slam + 1.6, T.slam + 2.2).toFixed(3);
 
     // rewind
     const rw = win(t, T.rewind[0], T.rewind[1] + 0.1, 0.25, 0.3);

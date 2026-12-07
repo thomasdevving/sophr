@@ -22,21 +22,21 @@ Dashboard: **Items › New item › upload** `dist/sophr-webstore-0.1.0.zip`.
 ## 2. Store listing tab
 
 **Name** (from the manifest)
-Sophr: stop chasing your own winners
+Sophr: your worst habits, caught before the trade
 
 **Summary** (from the manifest, at most 132 characters)
-Stops a Solana buy before you sign when it adds to a token you already hold, far above your first entry. Read-only.
+Reads your trading history, learns your bad habits, and catches them before you sign. Read-only.
 
 **Category:** Tools
 **Language:** English
 
 **Description**
 ```
-Sophr is for Solana memecoin traders who decide in seconds and give it back on the add-on.
+Sophr is for Solana memecoin traders who decide in seconds and know their PnL better than their habits.
 
-Before your wallet asks you to sign a buy, Sophr checks it against your own trading history. If you are about to add to a token you already hold, far above your first entry, Sophr stops you first. Cancel is the default. To buy anyway, you say why.
+Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you, and the costliest is stopped before you sign. When Sophr stops a buy, Cancel is the default. To buy anyway, you say why.
 
-WHY THIS HABIT
+WHY ADDING TO A WINNER IS STOPPED
 On independent wallets we never trained on, add-ons above 1.1× the first entry returned a median −53%. All other buys returned −6%. A rule that blocked those add-ons beat just trading smaller for 67% of 612 wallets, and for 67% of 778 fresh wallets checked later. The pre-registrations, scripts and results are public.
 
 WHAT YOU GET

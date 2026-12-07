@@ -31,11 +31,11 @@
   body.tile .win, body.tile .note, body.tile .sub { display: none; }
   body.small { width: 440px; height: 280px; }
   body.small .copy { left: 36px; width: 370px; gap: 16px; }
-  body.small h1 { font-size: 30px; }
+  body.small h1 { font-size: 24px; }
   body.small .brand { font-size: 16px; }
   body.marquee { width: 1400px; height: 560px; }
-  body.marquee .copy { left: 96px; width: 760px; }
-  body.marquee h1 { font-size: 60px; }
+  body.marquee .copy { left: 96px; width: 840px; }
+  body.marquee h1 { font-size: 56px; }
   body.marquee .sub { display: block; font-size: 22px; max-width: 40ch; }
   .mark { position: absolute; color: var(--sophr); opacity: .9; }
   body:not(.tile) .mark { display: none; }
@@ -63,8 +63,8 @@
       n: 'Anonymized holdout wallet from the research.', u: 'Sophr · Your game', src: '../extension/test/replay-preview.html?view=mind&src=miss' },
     log: { h: 'See what happened <em>after</em> every card', s: 'What the token did 24 h after you cancelled, and what your buy did when you went ahead. Including when Sophr was wrong.',
       n: 'Sample entries.', u: 'Sophr · Log', src: '../extension/test/log-preview.html' },
-    small: { h: 'Stop chasing your <em>own winners</em>' },
-    marquee: { h: 'Stop chasing your <em>own winners</em>', s: 'Sophr checks every Solana buy before you sign. Read-only.' },
+    small: { h: 'Your worst habits,<br><em>caught before the trade</em>' },
+    marquee: { h: 'Your worst habits,<br><em>caught before the trade</em>', s: 'Sophr learns your bad habits from your own trading history. Read-only.' },
   };
   const k = new URLSearchParams(location.search).get('shot') || 'card', c = SHOTS[k];
   if (k === 'small' || k === 'marquee') document.body.classList.add('tile', k);

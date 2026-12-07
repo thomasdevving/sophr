@@ -2,7 +2,7 @@
 
 *Sophr* comes from *sophrosyne*, the Greek word for self-restraint.
 
-**For Solana memecoin traders who buy in seconds and lose it back on the add-on.** Sophr checks every buy before your wallet asks you to sign. When you are about to add to a token you already hold, far above your first entry, it stops you first.
+**Your worst habits, caught before the trade.** Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you, and the costliest is stopped before you sign. Read-only.
 
 - **Try it without installing:** [the replay](https://sophr.vercel.app/app/ui/replay.html) plays back a real (anonymized) wallet's 90 days, with and without Sophr.
 - **Site and download:** [sophr.vercel.app](https://sophr.vercel.app)

@@ -8,7 +8,7 @@
   const DUR = 30;
   const CHAPTERS = [
     { t: 0, end: 3.6, label: 'Connect', h: 'Connect your wallet', s: 'Sophr picks up your public address. No keys, no account.' },
-    { t: 3.6, end: 9, label: 'History', h: 'It reads your history', s: 'Your last 90 days of trades, from CoinGecko. It knows your first entry on every token you hold.' },
+    { t: 3.6, end: 9, label: 'History', h: 'It reads your history', s: 'Your last 90 days of trades, from CoinGecko. It learns your habits: your size, your pace, your first entries.' },
     { t: 9, end: 11.2, label: 'Swap', h: 'You hit Swap', s: 'More BONKE. It is up 140% since your first buy.' },
     { t: 11.2, end: 15.2, label: 'Check', h: 'Checked before your wallet opens', s: 'Sophr reads which token the buy touches and holds the wallet popup back.' },
     { t: 15.2, end: 20.6, label: 'Decide', h: 'You decide', s: 'Cancel is the default. Buying anyway takes a reason.' },
@@ -138,7 +138,7 @@
 
   <div class="fOutro">
     <span class="fOutroMark">${LOGO}</span>
-    <h3>Stop chasing your own winners.</h3>
+    <h3>Your worst habits,<br>caught before the trade.</h3>
     <p>Read-only. Never signs. Fails open.</p>
     <span class="fOutroUrl">sophr.vercel.app</span>
   </div>
@@ -299,7 +299,7 @@
       if (E.mob.el.dataset.k !== key) {
         E.mob.el.dataset.k = key;
         E.mob.ch.textContent = c ? c.label : 'Sophr';
-        E.mob.h.textContent = c ? c.h : 'Stop chasing your own winners.';
+        E.mob.h.textContent = c ? c.h : 'Your worst habits, caught before the trade.';
         E.mob.s.textContent = c ? c.s : 'Read-only. Never signs. Fails open.';
         E.mob.el.classList.remove('swap'); void E.mob.el.offsetWidth; E.mob.el.classList.add('swap');
       }

@@ -67,8 +67,8 @@ a { color: inherit; }
     radial-gradient(30% 30% at 12% 62%, rgba(40, 190, 140, .12), transparent 70%); }
 .arcs { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); z-index: -1; pointer-events: none; fill: none; stroke: rgba(160, 255, 200, .1); stroke-width: 1; }
 .heroText { text-align: center; max-width: 1100px; will-change: filter, opacity, transform; }
-.hero h1 { margin: 0; font: 600 clamp(40px, 6.6vw, 96px)/1.04 var(--display); letter-spacing: -.035em; text-wrap: balance; }
-.lede { margin: 26px auto 0; max-width: 560px; color: var(--muted); font-size: 18px; line-height: 1.55; text-wrap: pretty; }
+.hero h1 { margin: 0; font: 600 clamp(38px, 5.4vw, 76px)/1.04 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+.lede { margin: 26px auto 0; max-width: 660px; color: var(--muted); font-size: 18px; line-height: 1.55; text-wrap: pretty; }
 .ctaRow { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 34px; flex-wrap: wrap; }
 .ctaRow.left { justify-content: flex-start; }
 /* the three promises, right under the download: what a trader checks before letting anything near the wallet */
