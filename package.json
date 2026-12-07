@@ -1,0 +1,9 @@
+{
+  "name": "sophr",
+  "private": true,
+  "description": "Sophr: the site, the Coingecko proxy, the Sophr Blink and the Telegram bot. The extension itself has no dependencies.",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "tweetnacl": "1.0.3"
+  }
+}

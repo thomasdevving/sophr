@@ -37,4 +37,4 @@ async function firstTime(id, ttl = 900) { return enabled ? (await cmd('SET', `so
 async function forget(chat) { await cmd('DEL', key(chat)); await cmd('SREM', 'sophr:tg:watchers', String(chat)); }
 async function watchers() { return (await cmd('SMEMBERS', 'sophr:tg:watchers')) || []; }
 
-module.exports = { enabled, pipeline, getChat, setChat, saveWatchState, countWatchers, firstTime, forget, watchers };
+module.exports = { enabled, cmd, pipeline, getChat, setChat, saveWatchState, countWatchers, firstTime, forget, watchers };

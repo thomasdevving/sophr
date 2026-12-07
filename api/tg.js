@@ -1,5 +1,6 @@
 /* Sophr Telegram bot webhook. Telegram posts each message here with the secret set at setWebhook
- * (TELEGRAM_WEBHOOK_SECRET); anything else is refused. The bot never signs or sees keys; its buy links go to the Sophr Blink (api/action.js), where you sign.
+ * (TELEGRAM_WEBHOOK_SECRET); anything else is refused. The bot never signs or sees keys: its buy buttons open Phantom
+ * with a Jupiter swap for you to approve (api/wallet.js), or the Sophr Blink (api/action.js) on a computer.
  * Setup (once, by the owner): POST /api/tg with header `x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>` registers this
  * URL with Telegram (a header, so the secret does not end up in request logs or browser history). */
 const crypto = require('crypto');
@@ -24,17 +25,30 @@ module.exports = async (req, res) => {
   if (req.method === 'POST' && req.headers['x-sophr-setup'] !== undefined) {
     if (!same(req.headers['x-sophr-setup'], secret)) return done(res, 401, { error: 'Unauthorized' });
     const host = req.headers['x-forwarded-host'] || req.headers.host;
-    const r = await tg.call('setWebhook', { url: `https://${host}/api/tg`, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true });
+    const r = await tg.call('setWebhook', { url: `https://${host}/api/tg`, secret_token: secret, allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
     await tg.call('setMyCommands', { commands: [
-      { command: 'wallet', description: 'Set your wallet' }, { command: 'check', description: 'Your habits from the last 90 days' },
+      { command: 'wallet', description: 'Set your wallet' }, { command: 'connect', description: 'Link Phantom to buy here' }, { command: 'check', description: 'Your habits from the last 90 days' },
       { command: 'watch', description: 'Alerts after buys that look like tilt' }, { command: 'stop', description: 'Stop the alerts' },
-      { command: 'forget', description: 'Delete your wallet from the bot' }, { command: 'help', description: 'How Sophr works' } ] });
+      { command: 'disconnect', description: 'Drop the Phantom session' }, { command: 'forget', description: 'Delete your wallet from the bot' }, { command: 'help', description: 'How Sophr works' } ] });
     return done(res, 200, { ok: !!r.ok, description: r.description });
   }
   if (req.method !== 'POST') return done(res, 405, { error: 'POST only' });
   if (!same(req.headers['x-telegram-bot-api-secret-token'], secret)) return done(res, 401, { error: 'Unauthorized' });
   let update = req.body;
   if (!update || typeof update !== 'object') { try { update = JSON.parse(await new Promise((r) => { let s = ''; req.on('data', (d) => (s += d)); req.on('end', () => r(s)); })); } catch (e) { return done(res); } }
+  const cb = update.callback_query;
+  if (cb && cb.message && cb.message.chat) {
+    const chat = cb.message.chat.id;
+    if (limited(chat)) return done(res);
+    try { if (Number.isFinite(update.update_id) && !(await KV.firstTime(update.update_id))) return done(res); } catch (e) { /* store down: answer anyway */ }
+    try {
+      const r = await bot.callback(chat, cb.data);
+      await tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: r.answer || undefined }).catch(() => {});
+      if (r.clear) await tg.call('editMessageReplyMarkup', { chat_id: chat, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+      for (const t of r.replies) await tg.send(chat, t);
+    } catch (e) { await tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: 'Something went wrong. Try again.' }).catch(() => {}); }
+    return done(res);
+  }
   const msg = update.message;
   if (!msg || typeof msg.text !== 'string' || !msg.chat) return done(res);
   const chat = msg.chat.id;

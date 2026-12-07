@@ -253,15 +253,16 @@
     <div class="tgGrid">
       <div class="tgL" data-reveal>
         <span class="kicker">Telegram bot</span>
-        <h2>The same check, from your phone</h2>
+        <h2>The same check, and the buy, from your phone</h2>
         <p class="tgSub">Before you buy, paste a token address or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link. The bot tells you if you already hold it, how far above your first buy you are, and what your own add-ons did.</p>
         <ul class="tgCmds">
           <li><code>/wallet</code><span>Your address, sent once.</span></li>
+          <li><code>/connect</code><span>Links Phantom, to buy right in the chat.</span></li>
           <li><code>/check</code><span>Your habits from the last 90 days.</span></li>
           <li><code>/watch</code><span>A message after a buy that matches a habit.</span></li>
           <li><code>/forget</code><span>Deletes your wallet from the bot.</span></li>
         </ul>
-        <p class="tgSub">Every check ends with a link to the <b>Sophr Blink</b>, a Solana Action: the same check for the wallet you connect, then a Jupiter swap you sign yourself. Buy past a warning and your reason goes onchain with the buy, in a memo.</p>
+        <p class="tgSub">With Phantom connected, <b>buy buttons come with the check</b>. When Sophr would stop the buy, Cancel comes first. To buy anyway you say why, and your reason goes onchain with the buy, in a memo. Each tap opens Phantom with a Jupiter swap, and you sign it there. On a computer, the check links to the <a href="blink.html">Sophr Blink</a> instead.</p>
         <p class="faint small">Launching soon. Same rules as the extension: no keys, and Sophr never signs.</p>
       </div>
       <figure class="tgPhone glass" data-reveal style="--d:1">
@@ -272,13 +273,15 @@
             <b><i class="dot red"></i>You already hold BONKE, +140% vs your first buy.</b>
             <span>Adding now buys it at a worse price. Add-ons &gt; 2× above entry lost a median −83% in our holdout.</span>
             <span>Your add-ons: 12/21 closed lost, <b>−$214</b></span>
-            <span><a href="blink.html">Buy anyway through the Sophr Blink</a>: you sign the Jupiter swap in your own wallet.</span>
+            <span>Cancel is the default. To buy anyway, you say why first.</span>
             <em>Your call. <a href="https://www.coingecko.com/">Data provided by CoinGecko</a></em>
+            <span class="tgKb" aria-label="Buttons under the message"><span class="first">Cancel</span><span>Buy anyway…</span></span>
           </div>
-          <p class="tgMsg out" style="--i:2">/watch</p>
-          <p class="tgMsg in" style="--i:3">Watching. After a buy that looks like tilt, you get a note here (at most one per habit per 30 min).</p>
+          <p class="tgMsg in" style="--i:2"><b>Why do you buy anyway?</b> A few words, 3 to 80 characters.</p>
+          <p class="tgMsg out" style="--i:3">FOMO, it is running</p>
+          <p class="tgMsg in" style="--i:4">✅ <b>Bought</b> 0.5 SOL of BONKE. <a href="https://solscan.io/">Solscan</a><br>Your reason is onchain with it: “FOMO, it is running”</p>
         </div>
-        <figcaption class="faint">Example chat. The bot's replies are its real wording.</figcaption>
+        <figcaption class="faint">Example chat. Before the last message you pick an amount and sign the swap in Phantom. The bot's replies are its real wording.</figcaption>
       </figure>
     </div>
   </section>

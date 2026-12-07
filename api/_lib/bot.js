@@ -1,13 +1,20 @@
-/* What the Sophr bot says. handle(chat, text) returns the replies (Telegram HTML); watchOne(chat) returns the
- * alerts for buys that landed since the last look. No network calls to Telegram here, so it can be tested. */
+/* What the Sophr bot says. handle(chat, text) returns the replies (Telegram HTML, or { text, reply_markup } with
+ * buttons); callback(chat, data) answers a tap on a button; watchOne(chat) returns the alerts for buys that landed
+ * since the last look. No network calls to Telegram here, so it can be tested. */
 const T = require('./sophr.js');
 const KV = require('./kv.js');
+const P = require('./phantom.js');
 const { S, HB, Mind } = T;
 
 const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100)) + '%';
 const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
 const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
+const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const MIN = 60000;
+const AMOUNTS = ['0.1', '0.5', '1'];
+/** Buy buttons: each opens api/wallet.js, which has Jupiter build a fresh swap and hands it to Phantom to sign. */
+const amountRow = (chat, mint, flag, reason) => AMOUNTS.map((a) => ({ text: `${flag ? 'Anyway: ' : 'Buy '}${a} SOL`, url: P.buyLink(chat, mint, a, flag, reason) }));
 const SITE = 'https://sophr.vercel.app';
 const NOTICE_GAP = 30 * 60000;
 const MAX_WATCHERS = Number(process.env.SOPHR_MAX_WATCHERS) || 200;   // each watcher costs Coingecko calls every run
@@ -23,11 +30,12 @@ const HELP = [
   '2. Before you buy, paste the token address or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link.',
   'Sophr tells you if it would be chasing a winner you already hold, and what your own record says.',
   '',
+  '/connect: link Phantom, to buy right here after the check (you sign each buy in Phantom)',
   '/check: your habits from the last 90 days',
   '/watch: alerts here after buys that look like tilt (/stop to end)',
   '/forget: delete your wallet from the bot',
   '',
-  'Each check ends with a link to buy through the Sophr Blink: the same check for the wallet you connect, then a Jupiter swap you sign yourself.',
+  'With Phantom connected, buy buttons come with each check. When Sophr would stop the buy, Cancel comes first, and to buy anyway you say why: your reason goes onchain with the buy. On a computer, each check links to the Sophr Blink instead.',
   '',
   `Sophr never sees keys and never signs. Research and code: ${SITE}`,
 ].join('\n');
@@ -77,7 +85,7 @@ async function report(wallet) {
   return lines.join('\n');
 }
 
-async function tokenReply(wallet, addr) {
+async function tokenReply(wallet, addr, buttons = false) {
   if (QUOTE.has(addr)) return 'That is SOL or a stablecoin, the side you pay with. Paste the token you want to buy.';
   const w = await T.load(wallet);
   const r = await T.checkToken(w, addr);
@@ -101,9 +109,10 @@ async function tokenReply(wallet, addr) {
     L.push('', `<b>${esc(f.label)}</b>: ${esc(f.note)}.` + (mine ? `\n${mine}` : '') + (f.holdout ? `\nBlocking it helped ${Math.round(f.holdout.beat * 100)}% of tested wallets, below the 60% bar.` : ''));
   }
   if (!r.flagged && !r.signals.length) L.push('Nothing from Sophr for this buy.');
-  L.push('', `<a href="${blink(r.mint)}">${r.flagged ? 'Buy anyway through the Sophr Blink' : 'Buy through the Sophr Blink'}</a>: you sign the Jupiter swap in your own wallet.`);
+  if (!buttons) L.push('', `<a href="${blink(r.mint)}">${r.flagged ? 'Buy anyway through the Sophr Blink' : 'Buy through the Sophr Blink'}</a>: you sign the Jupiter swap in your own wallet.`);
+  else if (r.flagged) L.push('', 'Cancel is the default. To buy anyway, you say why first.');
   L.push('', `<i>Your call. ${CREDIT}</i>`);
-  return L.join('\n');
+  return { text: L.join('\n'), mint: r.mint, flagged: !!r.flagged, flag: r.flagged ? `chase ${pct(r.rel - 1)}` : null };
 }
 
 async function handle(chat, text) {
@@ -114,10 +123,33 @@ async function handle(chat, text) {
   if (c === '/wallet') {
     if (!arg || !T.B58.test(arg)) return ['Send it like this: <code>/wallet &lt;your Solana address&gt;</code>'];
     if (!KV.enabled) return [`This bot runs without storage, so it cannot remember wallets. Use <code>/check ${esc(arg)}</code>, or paste <code>${esc(short(arg))}</code> and a token together.`];
-    await KV.setChat(chat, { ...(saved || {}), wallet: arg, since: Date.now() });
-    return [`Saved <code>${short(arg)}</code>. Paste a token address or link before you buy. /check shows your habits.`];
+    const drop = saved && saved.phantom && saved.phantom.wallet !== arg;
+    await KV.setChat(chat, { ...(saved || {}), wallet: arg, since: Date.now(), ...(drop ? { phantom: null, check: null, ask: null } : {}) });
+    return [`Saved <code>${short(arg)}</code>. Paste a token address or link before you buy. /check shows your habits.` +
+      (drop ? '\nThat is not the wallet you connected in Phantom, so the bot dropped that session. /connect links Phantom again.' : '')];
   }
-  if (c === '/forget') { if (KV.enabled) await KV.forget(chat); return ['Deleted. The bot keeps nothing about this chat now.']; }
+  if (c === '/forget') { if (KV.enabled) await KV.forget(chat); return ['Deleted. The bot keeps nothing about this chat now, Phantom session included.']; }
+  if (c === '/connect') {
+    if (!KV.enabled) return ['Buying from the chat needs storage, which this bot does not have yet. Each check links to the Sophr Blink instead.'];
+    const on = saved && saved.phantom;
+    return [{ text: (on ? `Phantom is connected: <code>${short(on.wallet)}</code>. Tap below to connect again or switch wallets.\n\n` : '') +
+      '<b>Connect Phantom</b> on this phone. The bot gets your public address and a session to <i>ask</i> Phantom to sign a swap. Every buy opens Phantom, where you approve or reject it. Sophr never sees your keys and cannot sign.',
+      reply_markup: { inline_keyboard: [[{ text: 'Connect Phantom', url: P.connectLink(chat) }]] } }];
+  }
+  if (c === '/disconnect') {
+    if (!saved || !saved.phantom) return ['No Phantom session to drop.'];
+    await KV.setChat(chat, { ...saved, phantom: null, check: null, ask: null });
+    return ['Disconnected. The bot dropped its Phantom session and can no longer ask Phantom for anything. Checks still work.'];
+  }
+  // the answer to "why do you buy anyway?"
+  const ask = saved && saved.ask;
+  if (ask && !text.trim().startsWith('/') && Date.now() - ask.at < 10 * MIN && !addresses(text).length) {
+    const reason = clean(text, 200);
+    if (reason.length < 3 || reason.length > 80) return ['Between 3 and 80 characters, please. Why do you buy anyway?'];
+    await KV.setChat(chat, { ...saved, ask: null });
+    return [{ text: `Noted: “${esc(reason)}”\nIt goes onchain with the buy, in a memo anyone can read, so you can read it back later.\n\nPick an amount. Phantom opens with the swap; nothing is sent until you approve it there.`,
+      reply_markup: { inline_keyboard: [amountRow(chat, ask.mint, ask.flag, reason)] } }];
+  }
   if (c === '/check') {
     const wallet = arg && T.B58.test(arg) ? arg : saved && saved.wallet;
     if (!wallet) return ['Send <code>/wallet &lt;address&gt;</code> first, or <code>/check &lt;address&gt;</code>.'];
@@ -135,8 +167,33 @@ async function handle(chat, text) {
   if (!addrs.length) return ['Paste a token address or link, or send /help.'];
   let wallet = saved && saved.wallet, token = addrs[0];
   if (addrs.length >= 2) { wallet = addrs[0]; token = addrs[1]; }
-  if (!wallet) return ['Which wallet is yours? Send <code>/wallet &lt;address&gt;</code> once, then paste the token again.'];
-  return [await tokenReply(wallet, token)];
+  if (!wallet) return ['Which wallet is yours? Send <code>/wallet &lt;address&gt;</code> once, or /connect Phantom, then paste the token again.'];
+  const connected = !!(KV.enabled && saved && saved.phantom && saved.phantom.wallet === wallet);
+  const t = await tokenReply(wallet, token, connected);
+  if (typeof t === 'string') return [t];
+  if (!KV.enabled) return [t.text];
+  if (!connected) return [{ text: t.text, reply_markup: { inline_keyboard: [[{ text: 'Connect Phantom to buy here', url: P.connectLink(chat) }]] } }];
+  if (!t.flagged) return [{ text: t.text, reply_markup: { inline_keyboard: [amountRow(chat, t.mint)] } }];
+  await KV.setChat(chat, { ...saved, check: { mint: t.mint, flag: t.flag, at: Date.now() }, ask: null });
+  return [{ text: t.text, reply_markup: { inline_keyboard: [[{ text: 'Cancel', callback_data: `no:${t.mint}` }], [{ text: 'Buy anyway…', callback_data: `yes:${t.mint}` }]] } }];
+}
+
+/** A tap on Cancel or Buy anyway under a check. { answer, clear (remove the buttons), replies } */
+async function callback(chat, data) {
+  const [k, mint] = String(data || '').split(':');
+  const saved = KV.enabled ? await KV.getChat(chat) : null;
+  const ck = saved && saved.check;
+  if (k === 'no') {
+    if (ck || (saved && saved.ask)) await KV.setChat(chat, { ...saved, check: null, ask: null });
+    return { answer: 'Cancelled', clear: true, replies: ['Cancelled. Nothing was built or signed. The token is still there tomorrow; the habit costs the same.'] };
+  }
+  if (k === 'yes') {
+    if (!ck || ck.mint !== mint || Date.now() - ck.at > 15 * MIN) return { answer: 'This check is old', clear: true, replies: ['That check is old. Paste the token again for a fresh one.'] };
+    await KV.setChat(chat, { ...saved, ask: { mint, flag: ck.flag, at: Date.now() } });
+    return { answer: '', clear: true, replies: [{ text: '<b>Why do you buy anyway?</b> A few words, 3 to 80 characters.\nYour reason goes onchain with the buy, where anyone can read it.',
+      reply_markup: { force_reply: true, input_field_placeholder: 'I buy anyway because…' } }] };
+  }
+  return { answer: '', clear: false, replies: [] };
 }
 
 /** Alerts for one watched chat: buys since the last look that Sophr would have flagged. Updates the chat's state. */
@@ -165,4 +222,4 @@ async function watchOne(chat) {
   return out;
 }
 
-module.exports = { handle, watchOne, addresses, blink, HELP, QUOTE };
+module.exports = { handle, callback, watchOne, addresses, blink, HELP, QUOTE };

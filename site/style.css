@@ -218,9 +218,12 @@ a { color: inherit; }
 .tgMsg.out { align-self: flex-end; background: rgba(62, 224, 143, .16); color: var(--text); border-bottom-right-radius: 5px; font-family: var(--mono); font-size: 13px; }
 .tgMsg.in { align-self: flex-start; background: rgba(255, 255, 255, .06); border: 1px solid var(--edge); color: var(--muted); border-bottom-left-radius: 5px; }
 div.tgMsg { display: grid; gap: 6px; }
+.tgKb { display: grid; gap: 4px; margin-top: 4px; }
+.tgKb > span { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .07); text-align: center; font-size: 13px; font-weight: 600; color: var(--text); }
+.tgKb > .first { background: var(--sophr-soft); color: var(--sophr); }
 .tgMsg b { color: var(--text); font-weight: 600; }
-.tgMsg > b { display: flex; gap: 8px; align-items: baseline; }
-.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
+div.tgMsg > b { display: flex; gap: 8px; align-items: baseline; }
+div.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
 .tgMsg em { font-style: italic; font-size: 12px; color: var(--faint); }
 .tgMsg a { color: inherit; }
 .tgPhone figcaption { font-size: 12px; padding: 0 20px 16px; }

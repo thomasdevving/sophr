@@ -10,6 +10,7 @@
  * Spec: https://solana.com/docs/advanced/actions. Blink: https://dial.to/?action=solana-action:<this url> */
 const T = require('./_lib/sophr.js');
 const { addMemo } = require('./_lib/memo.js');
+const { swap, clean } = require('./_lib/jup.js');
 const { S, HB } = T;
 
 const SITE = 'https://sophr.vercel.app';
@@ -19,9 +20,6 @@ const QUOTE = new Set([SOL, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9
 const AMOUNTS = ['0.1', '0.5', '1'];
 const MAX_SOL = 50;
 const CREDIT = 'Data provided by CoinGecko. Swap by Jupiter. Not financial advice.';
-// Jupiter's swap API: the keyed host when JUPITER_API_KEY is set, the free one otherwise
-const JUP = process.env.JUPITER_API_KEY ? 'https://api.jup.ag/swap/v1' : 'https://lite-api.jup.ag/swap/v1';
-const JUP_HEADERS = process.env.JUPITER_API_KEY ? { 'x-api-key': process.env.JUPITER_API_KEY } : {};
 
 const HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -44,7 +42,6 @@ function limited(ip, now = Date.now()) {
 }
 const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(Math.round(x * 100)) + '%';
 const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
-const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 function amountOf(v) {
   const a = Number(v);
   return Number.isFinite(a) && a >= 0.001 && a <= MAX_SOL ? Math.round(a * 1000) / 1000 : null;
@@ -130,20 +127,6 @@ async function checkAction(account, addr, amount) {
   L.push(CREDIT);
   return { next: { type: 'action', icon: ICON, title: notes.length ? `${tok.symbol}: worth knowing first` : `Nothing from Sophr for ${tok.symbol}`, label: 'Buy',
     description: L.join('\n'), links: { actions: [buy({}, `Buy ${amount} SOL of ${tok.symbol}`)] } } };
-}
-
-/** Jupiter's unsigned swap from SOL to the token for this wallet. */
-async function swap(account, mint, amount) {
-  const q = new URLSearchParams({ inputMint: SOL, outputMint: mint, amount: String(Math.round(amount * 1e9)), slippageBps: '500', restrictIntermediateTokens: 'true', maxAccounts: '54' });
-  const qr = await fetch(`${JUP}/quote?${q}`, { headers: JUP_HEADERS, signal: AbortSignal.timeout(8000) });
-  const quote = await qr.json().catch(() => ({}));
-  if (!qr.ok || !quote.outAmount) return { error: quote.error ? `Jupiter: ${clean(quote.error, 120)}` : 'Jupiter found no route for this token.' };
-  const sr = await fetch(`${JUP}/swap`, { method: 'POST', headers: { ...JUP_HEADERS, 'content-type': 'application/json' }, signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ quoteResponse: quote, userPublicKey: account, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, dynamicSlippage: true,
-      prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 1000000, priorityLevel: 'high' } } }) });
-  const s = await sr.json().catch(() => ({}));
-  if (!sr.ok || !s.swapTransaction) return { error: 'Jupiter could not build the swap. Try again in a moment.' };
-  return { tx: s.swapTransaction };
 }
 
 async function body(req) {

@@ -49,6 +49,9 @@
     },
     "api/action.js": {
       "maxDuration": 30
+    },
+    "api/wallet.js": {
+      "maxDuration": 30
     }
   }
 }

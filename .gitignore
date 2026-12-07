@@ -9,3 +9,4 @@ site/app/
 store/*.mp4
 dist/
 store/screens/
+node_modules/

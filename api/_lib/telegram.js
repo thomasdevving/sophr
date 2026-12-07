@@ -7,6 +7,7 @@ async function call(method, body) {
 }
 /** Telegram says this chat is gone for good: the user blocked the bot, left or deleted the chat. */
 const gone = (r) => !!(r && r.ok === false && (r.error_code === 403 || (r.error_code === 400 && /chat not found/i.test(r.description || ''))));
-const send = (chat, text) => call('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true });
+/** A message: plain text, or { text, reply_markup } for buttons under it. */
+const send = (chat, m) => call('sendMessage', { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, ...(typeof m === 'string' ? { text: m } : m) });
 const typing = (chat) => call('sendChatAction', { chat_id: chat, action: 'typing' }).catch(() => {});
 module.exports = { call, send, typing, gone };
