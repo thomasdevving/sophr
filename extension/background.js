@@ -387,9 +387,24 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   if (d.reason === 'install') { await store.set('watchSince', Date.now()); await store.set('installedAt', Date.now()); chrome.runtime.openOptionsPage(); }
   else if (!(await store.get('installedAt', null))) await store.set('installedAt', Date.now());
 });
-chrome.runtime.onStartup.addListener(async () => { chrome.alarms.create('tilt-watch', { periodInMinutes: 1 }); await dropOtherHistories(await store.get('wallet', null)); });
-// the settings page saves the wallet straight to storage: clean up there too
-chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.wallet && c.wallet.newValue !== c.wallet.oldValue) { mem.hist.clear(); dropOtherHistories(c.wallet.newValue).catch(() => {}); } });
+/** Fetch or top up the wallet history ahead of time, so the first buy check of a session does not wait for it. */
+async function prefetch(wallet) {
+  if (!isAddr(wallet)) return;
+  try { await history(wallet); } catch (e) { /* offline: the check tries again */ }
+}
+chrome.runtime.onStartup.addListener(async () => {
+  chrome.alarms.create('tilt-watch', { periodInMinutes: 1 });
+  const w = await store.get('wallet', null);
+  await dropOtherHistories(w);
+  await prefetch(w);
+});
+// the settings page saves the wallet straight to storage: clean up there too, and start loading the new history
+chrome.storage.onChanged.addListener((c, area) => {
+  if (area === 'local' && c.wallet && c.wallet.newValue !== c.wallet.oldValue) {
+    mem.hist.clear();
+    dropOtherHistories(c.wallet.newValue).catch(() => {}).then(() => prefetch(c.wallet.newValue));
+  }
+});
 
 /** Cached histories of wallets that are not the current one (a few MB each) are removed. */
 async function dropOtherHistories(keep) {

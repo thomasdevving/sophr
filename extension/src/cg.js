@@ -48,22 +48,38 @@
   const minDown = (ms) => Math.floor(ms / 60000) * 60, minUp = (ms) => Math.ceil(ms / 60000) * 60;
   const redact = (p) => p.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, '…');
 
-  /** Wallet trades between fromMs and toMs (30-day windows, cursor pagination). Returns API attributes. */
+  /** Wallet trades between fromMs and toMs. Returns API attributes, oldest window first, newest first inside one.
+   * Pages follow a cursor, so one window is fetched page after page; the range is therefore cut into 10-day windows
+   * that are fetched side by side (at most 6 at a time). A 90-day history takes about as long as its busiest 10 days. */
   async function walletTrades(wallet, fromMs, toMs = Date.now(), maxPagesPerWindow = 25) {
-    const out = [];
     toMs = Math.min(toMs, Date.now() - 5000);   // 'to' may not be in the future
-    for (let start = fromMs; start < toMs; start += 30 * DAY) {
-      const end = Math.min(start + 30 * DAY, toMs);
+    const wins = [];
+    for (let start = fromMs; start < toMs; start += WINDOW) wins.push([start, Math.min(start + WINDOW, toMs)]);
+    const one = async ([start, end]) => {
+      const part = [];
       let cursor;
       for (let page = 0; page < maxPagesPerWindow; page++) {
         const j = await get(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: minDown(start), to: minDown(end), per_page: 300, cursor });
-        for (const x of j.data || []) out.push(x.attributes);
+        for (const x of j.data || []) part.push(x.attributes);
         cursor = j.meta && j.meta.next_cursor;
         if (!cursor) break;
       }
+      return part;
+    };
+    const parts = new Array(wins.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(6, wins.length) }, async () => {
+      while (next < wins.length) { const i = next++; parts[i] = await one(wins[i]); }
+    }));
+    // a trade on the second where two windows meet comes back in both
+    const seen = new Set(), out = [];
+    for (const t of parts.flat()) {
+      const k = `${t.tx_hash}|${t.kind}|${t.from_token_address}|${t.to_token_address}`;
+      if (!seen.has(k)) { seen.add(k); out.push(t); }
     }
     return out;
   }
+  const WINDOW = 10 * DAY;
 
   async function walletPnl(wallet, maxPages = 5) {
     const out = [];
