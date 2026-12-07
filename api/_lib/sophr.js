@@ -13,14 +13,21 @@ const DAY = 86400000, HISTORY_DAYS = 90;
 const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// a deadline for the whole request (the function has maxDuration): calls past it fail fast instead of being killed
+let deadline = Infinity;
+const setDeadline = (ms) => { deadline = Date.now() + ms; };
+class OutOfTime extends Error {}
+
 async function cg(path, params = {}) {
   const key = process.env.COINGECKO_API_KEY;
   if (!key) throw new Error('COINGECKO_API_KEY is not set');
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
   const url = `${BASE}${path}${qs.toString() ? '?' + qs : ''}`;
   for (let i = 0; i < 4; i++) {
-    const r = await fetch(url, { headers: { 'x-cg-pro-api-key': key, accept: 'application/json' } });
-    if (r.status === 429) { await sleep(2000 * (i + 1)); continue; }
+    const left = deadline - Date.now();
+    if (left < 500) throw new OutOfTime('out of time');
+    const r = await fetch(url, { headers: { 'x-cg-pro-api-key': key, accept: 'application/json' }, signal: AbortSignal.timeout(Math.min(10000, left)) });
+    if (r.status === 429) { if (deadline - Date.now() < 2000 * (i + 1) + 500) throw new OutOfTime('rate limited'); await sleep(2000 * (i + 1)); continue; }
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`Coingecko ${r.status}`);
     return r.json();
@@ -115,4 +122,4 @@ async function chasing(w, max = 5) {
   return rows.slice(0, max);
 }
 
-module.exports = { C, Mind, S, HB, B58, cg, walletTrades, market, resolveMint, symbol, prices, load, checkToken, chasing };
+module.exports = { C, Mind, S, HB, B58, cg, setDeadline, OutOfTime, walletTrades, market, resolveMint, symbol, prices, load, checkToken, chasing };

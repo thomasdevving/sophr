@@ -10,6 +10,7 @@ const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x)
 const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
 const SITE = 'https://sophr.vercel.app';
 const NOTICE_GAP = 30 * 60000;
+const MAX_WATCHERS = Number(process.env.SOPHR_MAX_WATCHERS) || 200;   // each watcher costs Coingecko calls every run
 const CREDIT = '<a href="https://www.coingecko.com/">Data provided by CoinGecko</a>';
 
 const HELP = [
@@ -26,13 +27,23 @@ const HELP = [
   `Read-only: Sophr never sees keys and never trades. Research and code: ${SITE}`,
 ].join('\n');
 
-/** Addresses in a message, from plain text or from links (last path segments first, as trading sites put the token or pool there). */
+// the quote side of a trade, never the token being bought
+const QUOTE = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
+/** The token (or pool) a link points at: the buy side of a swap link, else the last address in its path. */
+function fromLink(u) {
+  for (const k of ['buy', 'outputMint', 'outputCurrency', 'token', 'address']) { const v = u.searchParams.get(k); if (v && T.B58.test(v)) return v; }
+  const m = u.pathname.match(/\/swap\/([^/?#-]+)-([^/?#]+)/);          // jup.ag/swap/SOL-<mint>
+  if (m && T.B58.test(m[2])) return m[2];
+  return u.pathname.split(/[/_]/).filter((p) => T.B58.test(p) && !QUOTE.has(p)).pop() || null;
+}
+/** One address per word of the message: a plain address, or the token a link points at. */
 function addresses(text) {
   const out = [];
   for (const w of text.split(/\s+/)) {
-    let parts = [w];
-    try { const u = new URL(w); parts = u.pathname.split(/[/_-]/).reverse().concat([...u.searchParams.values()]); } catch (e) { /* not a link */ }
-    for (const p of parts) if (T.B58.test(p) && !out.includes(p)) out.push(p);
+    let a = null;
+    if (T.B58.test(w)) a = w;
+    else { try { a = fromLink(new URL(w)); } catch (e) { /* not a link */ } }
+    if (a && !out.includes(a)) out.push(a);
   }
   return out;
 }
@@ -49,7 +60,7 @@ async function report(wallet) {
   if (recs.length) { lines.push('<b>Your habits</b> (closed buys)'); for (const x of recs) lines.push('• ' + record(x.s.label, x.r)); }
   else lines.push('No closed buys that match a Sophr habit yet.');
   const a = w.mirror.after;
-  if (Number.isFinite(a.pace)) lines.push('', `After a real loss you buy <b>${a.pace.toFixed(1)}× faster</b>${a.size >= 1.05 ? ` and ${a.size.toFixed(1)}× bigger` : ''} (${a.n} buys).`);
+  if (Number.isFinite(a.pace) && a.pace >= 1.2) lines.push('', `After a real loss you buy <b>${a.pace.toFixed(1)}× faster</b>${a.size >= 1.05 ? ` and ${a.size.toFixed(1)}× bigger` : ''} (${a.n} buys).`);
   const ch = await T.chasing(w);
   if (ch.length) {
     lines.push('', '<b>Buying more of these now would be chasing</b>');
@@ -62,9 +73,11 @@ async function report(wallet) {
 }
 
 async function tokenReply(wallet, addr) {
+  if (QUOTE.has(addr)) return 'That is SOL or a stablecoin, the side you pay with. Paste the token you want to buy.';
   const w = await T.load(wallet);
   const r = await T.checkToken(w, addr);
   if (!r.found) return 'Coingecko knows no Solana token or pool at that address.';
+  if (QUOTE.has(r.mint)) return 'That pool trades SOL or a stablecoin as its main token. Paste the token you want to buy.';
   const L = [];
   if (r.flagged) {
     const red = r.level === 'red';
@@ -107,6 +120,7 @@ async function handle(chat, text) {
   if (c === '/watch' || c === '/stop') {
     if (!KV.enabled) return ['Watching needs storage, which this bot does not have yet. Checks work without it.'];
     if (!saved || !saved.wallet) return ['Send <code>/wallet &lt;address&gt;</code> first.'];
+    if (c === '/watch' && !saved.watch && (await KV.countWatchers()) >= MAX_WATCHERS) return ['The watcher is full right now. Checks still work: paste a token before you buy.'];
     await KV.setChat(chat, { ...saved, watch: c === '/watch', since: Date.now() });
     return [c === '/watch' ? 'Watching. After a buy that looks like tilt, you get a note here (at most one per habit per 30 min).' : 'Stopped watching.'];
   }
@@ -140,8 +154,9 @@ async function watchOne(chat) {
     out.push(`🟡 <b>${esc(f.label)}</b>\n$${f.usd.toFixed(2)} into ${esc(await T.symbol(f.token))}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${esc(f.note)}.` + (m && m.closed ? `\nYour past buys like this: ${m.lost}/${m.closed} lost.` : '') + `\n<i>${CREDIT}</i>`);
   }
   const last = w.rp.buys.length ? w.rp.buys[w.rp.buys.length - 1].ts : since;
-  await KV.setChat(chat, { ...s, since: Math.max(since, last), noticeAt });
+  // a /stop or /forget during this run wins: then nothing is written and nothing is sent
+  if (!(await KV.saveWatchState(chat, s.wallet, { since: Math.max(since, last), noticeAt }))) return [];
   return out;
 }
 
-module.exports = { handle, watchOne, addresses, HELP };
+module.exports = { handle, watchOne, addresses, HELP, QUOTE };

@@ -44,7 +44,7 @@
 
   <h2>Where it goes</h2>
   <ul>
-    <li><b>The Sophr proxy</b> (<code>sophr.vercel.app/api/cg</code>) receives your wallet address and token addresses. It forwards them to the Coingecko on-chain API to get your public trade history and current prices. The proxy only allows read-only Coingecko endpoints and stores nothing. The host, Vercel, keeps standard request logs for a limited time.</li>
+    <li><b>The Sophr proxy</b> (<code>sophr.vercel.app/api/cg</code>) receives your wallet address and token addresses. It forwards them to the Coingecko on-chain API to get your public trade history and current prices. The proxy only allows read-only Coingecko endpoints. It keeps no database of requests; Vercel's edge cache holds the public Coingecko answers for a short while (seconds for trades and prices, up to a day for token and pool details), and the proxy counts requests per minute and per day under a one-way hash of your IP address for rate limiting; those counters expire within a day. The host, Vercel, keeps standard request logs for a limited time.</li>
     <li><b>Coingecko</b> receives the same public addresses as part of those requests. Its own privacy policy applies. If you add your own Coingecko API key in settings, the extension talks to Coingecko directly and skips the proxy.</li>
     <li><b>Nobody else.</b> Sophr shares no data with any other party and does not sell it.</li>
   </ul>

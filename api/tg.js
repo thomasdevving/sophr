@@ -1,6 +1,11 @@
 /* Sophr Telegram bot webhook. Telegram posts each message here with the secret set at setWebhook
  * (TELEGRAM_WEBHOOK_SECRET); anything else is refused. Read-only: the bot never trades or sees keys.
- * Setup (once, by the owner): GET /api/tg?setup=<TELEGRAM_WEBHOOK_SECRET> registers this URL with Telegram. */
+ * Setup (once, by the owner): POST /api/tg with header `x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>` registers this
+ * URL with Telegram (a header, so the secret does not end up in request logs or browser history). */
+const crypto = require('crypto');
+const KV = require('./_lib/kv.js');
+const T = require('./_lib/sophr.js');
+const same = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const bot = require('./_lib/bot.js');
 const tg = require('./_lib/telegram.js');
 
@@ -16,7 +21,8 @@ module.exports = async (req, res) => {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
   if (!secret || !process.env.TELEGRAM_BOT_TOKEN) return done(res, 503, { error: 'Bot not configured' });
   const url = new URL(req.url, 'http://x');
-  if (req.method === 'GET' && url.searchParams.get('setup') === secret) {
+  if (req.method === 'POST' && req.headers['x-sophr-setup'] !== undefined) {
+    if (!same(req.headers['x-sophr-setup'], secret)) return done(res, 401, { error: 'Unauthorized' });
     const host = req.headers['x-forwarded-host'] || req.headers.host;
     const r = await tg.call('setWebhook', { url: `https://${host}/api/tg`, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true });
     await tg.call('setMyCommands', { commands: [
@@ -26,18 +32,23 @@ module.exports = async (req, res) => {
     return done(res, 200, { ok: !!r.ok, description: r.description });
   }
   if (req.method !== 'POST') return done(res, 405, { error: 'POST only' });
-  if (req.headers['x-telegram-bot-api-secret-token'] !== secret) return done(res, 401, { error: 'Unauthorized' });
+  if (!same(req.headers['x-telegram-bot-api-secret-token'], secret)) return done(res, 401, { error: 'Unauthorized' });
   let update = req.body;
   if (!update || typeof update !== 'object') { try { update = JSON.parse(await new Promise((r) => { let s = ''; req.on('data', (d) => (s += d)); req.on('end', () => r(s)); })); } catch (e) { return done(res); } }
   const msg = update.message;
   if (!msg || typeof msg.text !== 'string' || !msg.chat) return done(res);
   const chat = msg.chat.id;
   if (limited(chat)) return done(res);
+  // Telegram resends an update it got no 200 for; answer each one once
+  try { if (Number.isFinite(update.update_id) && !(await KV.firstTime(update.update_id))) return done(res); } catch (e) { /* store down: answer anyway */ }
+  T.setDeadline(22000);   // maxDuration is 30 s: leave room to send the reply
   try {
     tg.typing(chat);
     for (const t of await bot.handle(chat, msg.text.slice(0, 1000))) await tg.send(chat, t);
   } catch (e) {
-    await tg.send(chat, 'Sophr could not finish that check (Coingecko did not answer). Try again in a minute.').catch(() => {});
+    const slow = e instanceof T.OutOfTime;
+    await tg.send(chat, slow ? 'That wallet has a lot of history and the check ran out of time. Try again in a minute: the data is warmer then.'
+      : 'Sophr could not finish that check (Coingecko did not answer). Try again in a minute.').catch(() => {});
   }
   return done(res);   // always 200, so Telegram does not resend
 };

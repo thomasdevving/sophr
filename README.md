@@ -102,8 +102,9 @@ The bot runs on the same Vercel project. To run your own:
 1. Create a bot with [@BotFather](https://t.me/BotFather).
 2. In Vercel, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any random string) and `CRON_SECRET` (another random string). `COINGECKO_API_KEY` is already there for the proxy.
 3. Optional, for `/wallet` and `/watch`: add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Without it, the bot still answers `/check <address>` and `<address> <token>`.
-4. Redeploy, then open `https://<your-domain>/api/tg?setup=<TELEGRAM_WEBHOOK_SECRET>` once. This registers the webhook and the command menu.
+4. Redeploy, then run once: `curl -X POST -H "x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>" https://<your-domain>/api/tg`. This registers the webhook and the command menu (the secret goes in a header, so it stays out of request logs).
 5. For `/watch` alerts, add the repository secret `SOPHR_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
+6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many proxy calls reach Coingecko in total (defaults 400 and 15000; set them to your plan), and `SOPHR_MAX_WATCHERS` caps `/watch` chats (default 200). The proxy counts in the same Upstash store as the bot; without it, it limits per instance.
 
 ## Setup
 **Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `sophr` folder. Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the replay](https://sophr.vercel.app/app/ui/replay.html).
