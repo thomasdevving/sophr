@@ -17,7 +17,11 @@
     get features() {
       return {
         'standard:connect': { version: '1.0.0', connect: async () => ({ accounts: this.#accounts }) },
-        'solana:signAndSendTransaction': { version: '1.0.0', supportedTransactionVersions: ['legacy', 0], signAndSendTransaction: async (...inputs) => inputs.map(() => ({ signature: new Uint8Array(64).fill(7) })) },
+        'solana:signAndSendTransaction': { version: '1.0.0', supportedTransactionVersions: ['legacy', 0], signAndSendTransaction: async (...inputs) => {
+          // a page can set window.__walletPopup to draw the wallet's own approve dialog (site/try.html does)
+          if (window.__walletPopup && !(await window.__walletPopup())) { const e = new Error('User rejected the request'); e.code = 4001; throw e; }
+          return inputs.map(() => ({ signature: new Uint8Array(64).fill(7) }));
+        } },
       };
     }
   }

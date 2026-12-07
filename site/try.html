@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try the Sophr card · no install, no wallet</title>
+<meta name="description" content="A made-up trading screen with a fake wallet. Press Buy and see the real Sophr card stop the buy before the wallet opens. No install, no wallet, nothing is sent.">
+<meta name="theme-color" content="#040706">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<!-- The card below is the extension's own code (app/src/inject.js and content.js, copied by scripts/build.sh).
+     app/test/chrome-stub.js stands in for the extension's background, answering with an anonymized research wallet's
+     record; app/test/fake-wallet.js is a Wallet Standard wallet that signs nothing real. -->
+<script>window.SOPHR_EXT_BASE = 'app/';</script>
+<script src="app/src/core.js"></script>
+<script src="app/ui/stats.js"></script>
+<script src="app/src/mind.js"></script>
+<script src="app/ui/habits.js"></script>
+<script src="app/ui/demo-data.js"></script>
+<script src="app/test/chrome-stub.js"></script>
+<script src="app/src/inject.js"></script>
+<script src="app/src/content.js"></script>
+<style>
+  @font-face { font-family: "Unbounded"; src: url("fonts/unbounded.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+  @font-face { font-family: "Chivo"; src: url("fonts/chivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Chivo Mono"; src: url("fonts/chivo-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root {
+    --bg: #040706; --panel: #0a110e; --edge: rgba(255,255,255,.1); --line: rgba(255,255,255,.07);
+    --text: #eef3ef; --muted: #a1b2a9; --faint: #82948b; --sophr: #3ee08f; --amber: #f0a93e; --red: #f2625a;
+    --display: "Unbounded", "Chivo", -apple-system, sans-serif; --sans: "Chivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "Chivo Mono", ui-monospace, "SF Mono", Menlo, monospace; --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .bar { height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 9px; font: 600 16px var(--display); text-decoration: none; letter-spacing: -.01em; }
+  .brand svg { width: 15px; height: 19px; color: var(--sophr); }
+  .bar .crumb { color: var(--faint); font-size: 14px; }
+  .bar nav { margin-left: auto; display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
+  .bar nav a { text-decoration: none; } .bar nav a:hover { color: var(--text); }
+
+  .page { display: grid; grid-template-columns: 380px 1fr; min-height: calc(100vh - 60px); }
+  .guide { padding: 28px 28px 24px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 20px; }
+  .guide h1 { margin: 0; font: 600 25px/1.15 var(--display); letter-spacing: -.02em; }
+  .guide h1 em { font-style: normal; color: var(--sophr); }
+  .guide .lede { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  .step { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 0 0 10px; display: flex; gap: 10px; align-items: center; }
+  .step b { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--edge); display: grid; place-items: center; color: var(--text); font-weight: 500; letter-spacing: 0; }
+  .scen { display: grid; gap: 8px; }
+  .scen label { display: grid; grid-template-columns: 18px 1fr; gap: 2px 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: border-color .2s, background .2s; }
+  .scen label:hover { border-color: var(--edge); }
+  .scen input { appearance: none; margin: 3px 0 0; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--faint); display: grid; place-items: center; }
+  .scen input:checked { border-color: var(--sophr); }
+  .scen input:checked::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--sophr); }
+  .scen input:focus-visible { outline: 2px solid var(--sophr); outline-offset: 2px; }
+  .scen label:has(input:checked) { border-color: rgba(62,224,143,.45); background: rgba(62,224,143,.05); }
+  .scen .t { font-weight: 600; font-size: 14.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .scen .s { grid-column: 2; color: var(--muted); font-size: 13px; }
+  .mode { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 6px; }
+  .mode.block { color: var(--red); background: rgba(242,98,90,.12); } .mode.notice { color: var(--amber); background: rgba(240,169,62,.12); } .mode.none { color: var(--faint); background: rgba(255,255,255,.06); }
+  .out { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 70px; font-size: 14px; color: var(--muted); }
+  .out b { color: var(--text); font-weight: 600; }
+  .out.good { border-color: rgba(62,224,143,.4); } .out.warn { border-color: rgba(240,169,62,.4); }
+  .out p { margin: 0; } .out p + p { margin-top: 6px; }
+  .fine { margin-top: auto; color: var(--faint); font-size: 13px; display: grid; gap: 8px; }
+  .fine p { margin: 0; }
+  .fine a { color: var(--muted); }
+
+  /* the made-up trading screen: deliberately not Sophr's look, so the card stands out as the extension */
+  .screen { --s-bg: #0b0d12; --s-panel: #12151c; --s-line: #1f2430; --s-text: #e6e9ef; --s-muted: #7d8596; --up: #2fd17c; --down: #f0506e; --accent: #8b7bff;
+    background: var(--s-bg); color: var(--s-text); font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; display: grid; grid-template-rows: 52px 1fr; min-height: 0; position: relative; }
+  .screen header { display: flex; align-items: center; gap: 28px; padding: 0 20px; border-bottom: 1px solid var(--s-line); }
+  .sbrand { font-weight: 700; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+  .sbrand i { width: 18px; height: 18px; border-radius: 5px; background: linear-gradient(135deg, var(--accent), #4fc3ff); }
+  .screen nav { display: flex; gap: 20px; color: var(--s-muted); } .screen nav b { color: var(--s-text); font-weight: 500; }
+  .wal { margin-left: auto; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--s-panel); border: 1px solid var(--s-line); display: flex; align-items: center; gap: 8px; }
+  .wal::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--up); }
+  .smain { display: grid; grid-template-columns: 1fr 320px; min-height: 0; }
+  .left { display: grid; grid-template-rows: 64px minmax(240px, 1fr) auto; border-right: 1px solid var(--s-line); min-height: 0; }
+  .tok { display: flex; align-items: center; gap: 26px; padding: 0 20px; border-bottom: 1px solid var(--s-line); overflow: hidden; }
+  .tok .name { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+  .tok .name i { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd36e, #e8892b); }
+  .tok .name small { color: var(--s-muted); font-weight: 400; font-size: 12px; }
+  .kv { display: grid; gap: 2px; white-space: nowrap; } .kv span { color: var(--s-muted); font-size: 11px; } .kv b { font-weight: 500; }
+  .up { color: var(--up); }
+  .chart { position: relative; min-height: 0; }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pos { border-top: 1px solid var(--s-line); padding: 12px 20px; }
+  .pos h4 { margin: 0 0 10px; font-size: 12px; color: var(--s-muted); font-weight: 500; display: flex; gap: 18px; } .pos h4 b { color: var(--s-text); font-weight: 500; }
+  table { width: 100%; border-collapse: collapse; } th { text-align: left; color: var(--s-muted); font-weight: 400; font-size: 11px; padding: 6px 0; } td { padding: 8px 0; border-top: 1px solid var(--s-line); }
+  aside { padding: 16px; display: grid; align-content: start; gap: 14px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--s-panel); border-radius: 10px; padding: 4px; }
+  .seg span { text-align: center; padding: 8px; border-radius: 8px; color: var(--s-muted); font-weight: 600; } .seg .on { background: rgba(47,209,124,.14); color: var(--up); }
+  .field { background: var(--s-panel); border: 1px solid var(--s-line); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
+  .field span { color: var(--s-muted); font-size: 11px; } .field b { font-size: 22px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; } .field b small { font-size: 12px; color: var(--s-muted); font-weight: 500; }
+  .rows { display: grid; gap: 6px; color: var(--s-muted); font-size: 12px; } .rows div { display: flex; justify-content: space-between; } .rows b { color: var(--s-text); font-weight: 500; }
+  #buy { height: 46px; border: 0; border-radius: 10px; background: var(--up); color: #04170c; font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; cursor: pointer; position: relative; }
+  #buy:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #buy:disabled { opacity: .6; cursor: progress; }
+  #buy.hint::after { content: ''; position: absolute; inset: -5px; border-radius: 14px; border: 2px solid var(--up); animation: hint 1.6s var(--ease) infinite; pointer-events: none; }
+  @keyframes hint { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
+  .hide { display: none; }
+
+  /* the fake wallet's own approve dialog: opens only when Sophr lets the buy through */
+  .wpop { position: fixed; top: 150px; right: 24px; width: 340px; background: #1c1c22; color: #f2f2f5; border: 1px solid #2e2e38; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.55); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 18px; z-index: 50; animation: pop .25s var(--ease); }
+  @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .wpop h3 { margin: 0 0 2px; font-size: 16px; } .wpop .site { color: #9a9aa6; font-size: 12.5px; }
+  .wpop .row { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #2e2e38; margin-top: 12px; }
+  .wpop .row span { color: #9a9aa6; }
+  .wpop .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .wpop button { height: 42px; border-radius: 10px; border: 0; font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+  .wpop .no { background: #2e2e38; color: #f2f2f5; } .wpop .yes { background: #ab9ff2; color: #17142b; }
+  .wpop .tag { display: inline-block; font-size: 11px; color: #17142b; background: #ab9ff2; border-radius: 5px; padding: 1px 6px; margin-bottom: 10px; font-weight: 700; }
+
+  @media (max-width: 1100px) { .smain { grid-template-columns: 1fr 280px; } .tok .kv:nth-of-type(n+4) { display: none; } }
+  @media (max-width: 900px) {
+    .page { grid-template-columns: 1fr; } .guide { border-right: 0; border-bottom: 1px solid var(--line); }
+    .smain { grid-template-columns: 1fr; } .left { grid-template-rows: 64px 220px auto; border-right: 0; }
+    .bar nav a:not(:last-child) { display: none; } .wpop { left: 16px; right: 16px; width: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { #buy.hint::after, .wpop { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></symbol>
+</svg>
+<div class="bar">
+  <a class="brand" href="./"><svg><use href="#logo"/></svg>Sophr</a><span class="crumb">/ Try the card</span>
+  <nav><a href="app/ui/replay.html">Replay</a><a href="https://github.com/thomasdevving/sophr">GitHub</a><a href="./#install">Install</a></nav>
+</div>
+<div class="page">
+  <section class="guide" aria-label="How to try it">
+    <div>
+      <h1>Press Buy. <em>See Sophr step in.</em></h1>
+      <p class="lede">A made-up trading screen with a fake wallet. The card is the extension's real code, judging the buy against an anonymized trader's record from the research. Nothing is signed or sent.</p>
+    </div>
+    <div>
+      <p class="step"><b>1</b>Pick the buy</p>
+      <div class="scen" role="radiogroup" aria-label="Which buy">
+        <label><input type="radio" name="sc" value="chase" checked><span class="t">Add to a winner <span class="mode block">Block</span></span><span class="s">You already hold BONKE, and it is far above your first buy.</span></label>
+        <label><input type="radio" name="sc" value="chaseN"><span class="t">Same buy, set to notice <span class="mode notice">Notice</span></span><span class="s">The buy goes through with a note in the corner.</span></label>
+        <label><input type="radio" name="sc" value="revenge"><span class="t">Win it back after a loss <span class="mode block">Block</span></span><span class="s">Minutes after a losing sale, three hours into the session.</span></label>
+        <label><input type="radio" name="sc" value="fresh"><span class="t">A token you don't hold <span class="mode none">Nothing</span></span><span class="s">No habit matches, so the wallet opens straight away.</span></label>
+      </div>
+    </div>
+    <div>
+      <p class="step"><b>2</b>Press Buy, then see what happened</p>
+      <div class="out" id="out" role="status" aria-live="polite"><p>Nothing yet. Press <b>Buy BONKE</b>.</p></div>
+    </div>
+    <div class="fine">
+      <p>Each habit can be set to off, notice or block in the extension, with your own threshold. With your own wallet, the record on the card is yours.</p>
+      <p><a href="./#install">Install Sophr</a> · <a href="app/ui/replay.html">Replay a real wallet</a> · <a href="https://github.com/thomasdevving/sophr/tree/main/extension/src">Read the card's code</a></p>
+    </div>
+  </section>
+
+  <section class="screen" aria-label="A made-up trading screen">
+    <header>
+      <div class="sbrand"><i></i>Tradebox</div>
+      <nav><b>Trade</b><span>Discover</span><span>Portfolio</span></nav>
+      <div class="wal">FakeWallet</div>
+    </header>
+    <div class="smain">
+      <div class="left">
+        <div class="tok">
+          <div class="name"><i></i><div>BONKE <small>/ SOL</small><br><small>Fake token</small></div></div>
+          <div class="kv"><span>Price</span><b class="up">$0.002417</b></div>
+          <div class="kv"><span>24h</span><b class="up">+61.8%</b></div>
+          <div class="kv"><span>Liquidity</span><b>$412K</b></div>
+          <div class="kv"><span>Volume 24h</span><b>$3.1M</b></div>
+        </div>
+        <div class="chart"><svg id="chart" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="pos">
+          <h4><b>Positions</b><span>Orders</span><span>History</span></h4>
+          <table><tr><th>Token</th><th>Amount</th><th>Avg entry</th><th>PnL</th></tr>
+            <tr><td>BONKE</td><td>1.92M</td><td>$0.001215</td><td class="up">+$2,308 (+99%)</td></tr></table>
+        </div>
+      </div>
+      <aside>
+        <div class="seg"><span class="on">Buy</span><span>Sell</span></div>
+        <div class="field"><span>You pay</span><b>4.5 <small>SOL</small></b></div>
+        <div class="field"><span>You receive (est.)</span><b>412,800 <small>BONKE</small></b></div>
+        <div class="rows"><div>Slippage <b>15%</b></div><div>Priority fee <b>0.001 SOL</b></div></div>
+        <button id="buy" class="hint">Buy BONKE</button>
+      </aside>
+    </div>
+  </section>
+</div>
+<div class="hide"><button id="wsAddon"></button><button id="wsFresh"></button><button id="legacyAddon"></button><div id="log"></div></div>
+<div id="wpop" class="wpop hide" role="dialog" aria-modal="false" aria-labelledby="wpopT">
+  <span class="tag">FakeWallet</span>
+  <h3 id="wpopT">Approve transaction</h3>
+  <div class="site">tradebox.example wants you to sign</div>
+  <div class="row"><span>Swap</span><b id="wpopSwap">4.5 SOL → BONKE</b></div>
+  <div class="btns"><button class="no" id="wpopNo">Reject</button><button class="yes" id="wpopYes">Approve</button></div>
+</div>
+<script src="app/test/fake-wallet.js"></script>
+<script>
+(() => {
+  // which buy: the stub reads ?chase= and ?sig= at every check, so switching needs no reload
+  const SC = {
+    chase: { chase: 'block', sig: 'none', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE' },
+    chaseN: { chase: 'notify', sig: 'none', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE' },
+    revenge: { chase: 'off', sig: 'block', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE' },
+    fresh: { chase: 'block', sig: 'none', btn: 'wsFresh', label: 'Buy NEWCOIN', swap: '4.5 SOL → NEWCOIN' },
+  };
+  const $ = (id) => document.getElementById(id), out = $('out'), buy = $('buy');
+  let sc = SC.chase, run = null;
+  const say = (cls, html) => { out.className = 'out ' + (cls || ''); out.innerHTML = html; };
+  const pick = (v) => {
+    sc = SC[v];
+    history.replaceState(null, '', `?chase=${sc.chase}&sig=${sc.sig}`);
+    buy.textContent = sc.label; $('wpopSwap').textContent = sc.swap;
+    say('', `<p>Nothing yet. Press <b>${sc.label}</b>.</p>`);
+  };
+  document.querySelectorAll('input[name=sc]').forEach((r) => r.addEventListener('change', () => r.checked && pick(r.value)));
+  pick(document.querySelector('input[name=sc]:checked').value);
+
+  // the fake wallet's popup: it only opens when Sophr let the buy through
+  window.__walletPopup = () => new Promise((resolve) => {
+    run.walletOpened = true;
+    const pop = $('wpop'); pop.classList.remove('hide'); $('wpopYes').focus();
+    const end = (ok) => { pop.classList.add('hide'); $('wpopYes').onclick = $('wpopNo').onclick = null; resolve(ok); };
+    $('wpopYes').onclick = () => end(true); $('wpopNo').onclick = () => end(false);
+  });
+
+  buy.addEventListener('click', () => {
+    buy.classList.remove('hint'); buy.disabled = true;
+    run = { walletOpened: false, decisions: window.__log.length, lines: $('log').textContent.length };
+    say('', '<p>Sophr is checking this buy against the trader\'s record, before the wallet opens…</p>');
+    $(sc.btn).click();
+  });
+  // fake-wallet.js writes one line per buy: SIGNED or REJECTED
+  new MutationObserver(() => {
+    if (!run) return;
+    const line = $('log').textContent.slice(run.lines).trim();
+    if (!line) return;
+    const d = window.__log.slice(run.decisions).find((x) => x.type === 'DECISION');
+    const signed = /SIGNED/.test(line);
+    if (signed && d && d.decision === 'proceed') say('warn', `<p><b>You bought anyway</b>, and only then did the wallet open.</p><p>Your reason: “${(d.reason || '').replace(/[&<>]/g, '')}”. The extension keeps it in your Sophr log, next to what the token did afterwards.</p>`);
+    else if (signed && sc.chase === 'notify') say('good', '<p><b>The buy went through with a notice.</b> The wallet opened at once, and the note in the corner showed what this habit has cost.</p>');
+    else if (signed) say('good', '<p><b>Nothing matched, so Sophr stayed out of the way.</b> The wallet opened at once.</p>');
+    else if (!run.walletOpened) say('good', '<p><b>Sophr stopped the buy before the wallet opened.</b> Nothing was signed or sent.</p><p>In the extension, the Sophr log now shows what the token does next, so you can see whether stopping was right.</p>');
+    else say('', '<p>You rejected it in the wallet. Sophr had let it through.</p>');
+    buy.disabled = false; run = null;
+  }).observe($('log'), { childList: true, characterData: true, subtree: true });
+
+  // made-up candles: a quiet base around the first entry, then a run to about 2x
+  const svg = $('chart');
+  const draw = () => {
+    const W = svg.clientWidth, H = svg.clientHeight, n = 96;
+    if (!W || !H) return;
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const c = []; let p = 1;
+    for (let i = 0; i < n; i++) {
+      const drift = i < 40 ? 0.002 : i < 70 ? 0.018 : 0.01, o = p;
+      p = Math.max(0.6, p * (1 + drift + (rnd() - 0.5) * 0.06));
+      c.push({ o, c: p, h: Math.max(o, p) * (1 + rnd() * 0.025), l: Math.min(o, p) * (1 - rnd() * 0.025) });
+    }
+    const k = 1.99 / p; c.forEach((x) => { x.o *= k; x.c *= k; x.h *= k; x.l *= k; });
+    const lo = Math.min(...c.map((x) => x.l)) * 0.9, hi = Math.max(...c.map((x) => x.h)) * 1.05;
+    const y = (v) => 24 + (H - 48) * (1 - (v - lo) / (hi - lo)), cw = (W - 90) / n;
+    let s = '';
+    for (let g = 0; g < 5; g++) { const yy = 24 + g * (H - 48) / 4; s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#171b24"/>`; }
+    c.forEach((x, i) => {
+      const cx = 16 + i * cw + cw / 2, col = x.c >= x.o ? '#2fd17c' : '#f0506e';
+      s += `<line x1="${cx}" x2="${cx}" y1="${y(x.h)}" y2="${y(x.l)}" stroke="${col}"/><rect x="${cx - cw * 0.32}" width="${cw * 0.64}" y="${y(Math.max(x.o, x.c))}" height="${Math.max(1, Math.abs(y(x.o) - y(x.c)))}" fill="${col}"/>`;
+    });
+    const ye = y(1.0);
+    s += `<line x1="0" x2="${W - 74}" y1="${ye}" y2="${ye}" stroke="#7d8596" stroke-dasharray="4 4"/><rect x="${W - 74}" y="${ye - 10}" width="70" height="20" rx="4" fill="#1f2430"/><text x="${W - 39}" y="${ye + 4}" fill="#aab1c0" font-size="11" text-anchor="middle">Avg entry</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
+  };
+  draw(); addEventListener('resize', draw);
+})();
+</script>
+</body>
+</html>

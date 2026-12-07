@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 rm -rf site/app
 mkdir -p site/app
 cp -R extension/ui extension/src extension/icons site/app/
+mkdir -p site/app/test
+cp extension/test/chrome-stub.js extension/test/fake-wallet.js site/app/test/   # for site/try.html
 cp extension/icons/128.png site/assets/icon-128.png
 test -f site/download/sophr-extension.zip || { echo "site/download/sophr-extension.zip is missing: run scripts/pack.sh" >&2; exit 1; }
 echo "site/app ready"
