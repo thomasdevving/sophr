@@ -5,14 +5,14 @@ Sophr warns you **before you sign** a buy that adds to a Solana token you alread
 ## Install (unpacked)
 1. Open `chrome://extensions`, switch on **Developer mode**, click **Load unpacked**, and pick this `extension/` folder.
 2. The settings page opens. No API key is needed: Sophr uses its own proxy.
-3. Connect your wallet on any Solana dApp (Jupiter, Raydium, …). Sophr picks up the address. For Axiom, BonkBot, Trojan and other trading bots, paste the wallet address they give you into the settings.
+3. Connect your wallet on any Solana dApp (Jupiter, Raydium, …). Sophr picks up the address. For trading bots and platforms (such as Axiom), paste the wallet address they give you into the settings.
 4. Click the Sophr icon, then **Open replay**, to see the demo.
 
 ## How it works
 | Where you trade | What Sophr does |
 |---|---|
 | dApps that ask your wallet to sign (Phantom, Solflare, Backpack via Wallet Standard, or legacy `window.solana`) | `src/inject.js` wraps the wallet's sign methods. Before the wallet popup opens, Sophr reads which tokens the transaction touches (from the page URL and the transaction's account keys) and checks your history. If it is an add-on above your entry, a card appears. **Cancel buy** is the default; **Buy anyway** needs a typed reason and is logged. |
-| Trading bots and platforms (Axiom, BonkBot, Trojan; they sign server-side, with no wallet popup) | The **trade watcher** (`background.js`) polls your wallet's trades every minute. It sends a system notification right after a buy that looks like tilt lands, so you are warned before the *next* one. |
+| Trading bots and platforms (such as Axiom; they sign server-side, with no wallet popup) | The **trade watcher** (`background.js`) polls your wallet's trades every minute. It sends a system notification right after a buy that looks like tilt lands, so you are warned before the *next* one. |
 | Anywhere | **Replay** (`ui/replay.html`) plays back 90 days of a wallet: two anonymized holdout wallets, or your own via Coingecko. It shows every buy Sophr would have caught and three equity curves: actual, "just trade smaller" at the same capital, and with Sophr. |
 
 **Alert levels.** Both come from the frozen research recipes.

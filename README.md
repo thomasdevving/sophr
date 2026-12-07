@@ -19,7 +19,7 @@ Sophr also tracks the rest of your game: how you trade after a loss, sizing up t
 | | |
 |---|---|
 | **The card** | Shown before the wallet popup opens. It says how far above your entry you are, what add-ons at that level did, and how *your own* add-ons went. Cancel is the default. Buying anyway takes a typed reason. |
-| **Notices** | Show the other habits, with your record for each one. On trading bots and platforms without a wallet popup (Axiom, BonkBot, Trojan), a watcher alerts you right after a buy lands. |
+| **Notices** | Show the other habits, with your record for each one. On trading bots and platforms without a wallet popup (such as Axiom), a watcher alerts you right after a buy lands. |
 | **Sophr log** | Shows every time Sophr stepped in and what happened after: what the token did 24 h after you cancelled, and what your buy did when you went ahead. When Sophr was wrong, the log says so. You can filter it by date. |
 | **Telegram bot** | The same check without the extension. `/check` shows your habits, and `/watch` alerts you after a buy that looks like tilt. |
 | **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Sophr. |
@@ -51,7 +51,7 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 ## How Solana is used
 - **Wallets.** The extension wraps the signing methods of Solana wallets on the page: Wallet Standard (Phantom, Solflare, Backpack and others) and the legacy `window.solana`. It reads the transaction's static account keys before the wallet popup opens. It then lets the wallet open, or rejects the request when you press Cancel. It never signs and never changes the transaction.
 - **On-chain history.** Your public Solana trade history is the input for every check. The address comes from the wallet you connect, from settings, or from `/wallet` in the bot.
-- **Trading bots and platforms.** Axiom, BonkBot, Trojan and similar platforms sign server-side, with no wallet popup to wrap. For those, a watcher reads the trades of the wallet they give you every minute and alerts you right after a buy that looks like tilt.
+- **Trading bots and platforms (such as Axiom).** They sign server-side, with no wallet popup to wrap. For those, a watcher reads the trades of the wallet they give you every minute and alerts you right after a buy that looks like tilt.
 
 ## Who it is for, and how it gets to them
 - **Who:** active Solana traders on Jupiter, Raydium, Axiom, Photon and pump.fun. They decide in seconds, often late at night, and know their PnL better than their habits.

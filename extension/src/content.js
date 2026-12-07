@@ -1,5 +1,5 @@
 /* Sophr content script: bridges the page hook and the background worker and shows the Sophr card.
- * Trading bots and platforms that sign without a wallet popup (Axiom, BonkBot, Trojan) are covered by the
+ * Trading bots and platforms that sign without a wallet popup (such as Axiom) are covered by the
  * background watcher, after the fact.
  */
 (() => {

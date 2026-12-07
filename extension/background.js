@@ -1,5 +1,5 @@
 /* Sophr background worker: wallet history cache, pre-sign checks, the trade watcher (for trading bots and
- * platforms without a wallet popup, such as Axiom, BonkBot or Trojan), override log and replay fetches.
+ * platforms without a wallet popup, such as Axiom), override log and replay fetches.
  * Read-only: Sophr never signs and never holds keys. Market data comes from Coingecko, through the Sophr proxy.
  * Every warning is the user's choice: per signal off, notice or block (`guards`, see src/mind.js).
  */
