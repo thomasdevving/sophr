@@ -11,8 +11,7 @@ const KV = require('./_lib/kv.js');
 const T = require('./_lib/sophr.js');
 const tg = require('./_lib/telegram.js');
 const P = require('./_lib/phantom.js');
-const { swap, clean } = require('./_lib/jup.js');
-const { addMemo } = require('./_lib/memo.js');
+const { swap, swapWithMemo, clean } = require('./_lib/jup.js');
 
 const RPC = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
 const QUOTE = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
@@ -40,6 +39,9 @@ function page(res, { title, body, button, tone = 'ok', script = '' }) {
   res.setHeader('cache-control', 'no-store');
   res.setHeader('referrer-policy', 'no-referrer');
   res.setHeader('x-robots-tag', 'noindex');
+  // nothing but this page's own style, fonts, icon and one inline script; no framing
+  res.setHeader('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+  res.setHeader('x-content-type-options', 'nosniff');
   res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Sophr</title><meta name="robots" content="noindex"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <style>
@@ -96,8 +98,12 @@ async function sendSigned(raw) {
   return { sig, state: 'pending' };
 }
 
-module.exports = async (req, res) => {
+// each request in its own context: a deadline inside maxDuration, and the chat's share of the bot's Coingecko budget
+module.exports = (req, res) => {
   const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  return T.run({ channel: 'bot', client: /^-?\d+$/.test(String(q.c)) ? q.c : null, ms: 25000 }, () => handle(req, res, q));
+};
+async function handle(req, res, q) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return back(res, 'Slow down', 'Too many taps', '<p>Try again in a minute.</p>', 'warn');
   if (!KV.enabled || !process.env.TELEGRAM_BOT_TOKEN) return back(res, 'Not set up', 'Buying from the bot is off', '<p>This bot runs without storage, so it cannot keep a wallet connection. Checks still work in the chat.</p>', 'warn');
@@ -124,7 +130,7 @@ module.exports = async (req, res) => {
       if (!d || !T.B58.test(String(d.public_key || '')) || !d.session) return back(res, 'Not connected', 'Phantom\'s answer did not open', '<p>Send /connect in the chat and try again.</p>', 'bad');
       const saved = (await KV.getChat(chat)) || {};
       const changed = saved.wallet && saved.wallet !== d.public_key;
-      await KV.setChat(chat, { ...saved, wallet: d.public_key, since: changed ? Date.now() : saved.since || Date.now(), phantom: { wallet: d.public_key, pk, session: d.session, at: Date.now() } });
+      await KV.setChat(chat, { ...saved, wallet: d.public_key, since: changed ? Date.now() : saved.since || Date.now(), phantom: { wallet: d.public_key, pk, session: d.session, at: Date.now() } }, true);
       await tg.send(chat, `🟢 <b>Phantom connected</b> · <code>${short(d.public_key)}</code>\n` +
         (changed ? 'Sophr now checks this wallet instead of the one you set before.\n' : '') +
         'Paste a token before you buy: you get Sophr\'s check, with buy buttons under it. Each buy opens Phantom for you to sign. /disconnect drops the session.').catch(() => {});
@@ -139,10 +145,11 @@ module.exports = async (req, res) => {
       const amount = Number(q.x), mint = String(q.m || '');
       if (!T.B58.test(mint) || QUOTE.has(mint) || !(amount >= 0.001 && amount <= 50)) return back(res, 'Broken link', 'This buy is not valid', '<p>Paste the token in the chat again.</p>', 'bad');
       const sym = await T.symbol(mint).catch(() => short(mint));
-      const sw = await swap(ph.wallet, mint, amount);
+      // past a warning, the reason goes onchain with the buy: never the swap without it
+      const memo = !!(q.f && q.r);
+      const sw = memo ? await swapWithMemo(ph.wallet, mint, amount, `sophr: bought anyway (${clean(q.f, 24)}). Reason: ${clean(q.r, 80)}`) : await swap(ph.wallet, mint, amount);
       if (sw.error) return back(res, 'No swap', 'Jupiter could not build this buy', `<p>${esc(sw.error)}</p>`, 'warn');
-      let tx = sw.tx, memo = false;
-      if (q.f && q.r) { const m = addMemo(tx, `sophr: bought anyway (${clean(q.f, 24)}). Reason: ${clean(q.r, 80)}`); if (m) { tx = m; memo = true; } }
+      const tx = sw.tx;
       const signed = P.link({ a: 'signed', c: chat, m: mint, x: String(amount), f: q.f, r: memo ? q.r : undefined }, 10 * MIN);
       const url = P.signUrl(chat, ph, tx, signed);
       const anyway = q.f ? `<blockquote>You buy past a warning (${esc(q.f)}).${memo ? ` Your reason goes onchain with it: “${esc(q.r)}”` : ''}</blockquote>` : '';
@@ -193,4 +200,4 @@ module.exports = async (req, res) => {
   } catch (e) {
     return back(res, 'Error', 'Something went wrong', '<p>Nothing was signed by Sophr. Try again from the chat in a minute.</p>', 'bad');
   }
-};
+}

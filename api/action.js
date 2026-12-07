@@ -9,8 +9,7 @@
  *
  * Spec: https://solana.com/docs/advanced/actions. Blink: https://dial.to/?action=solana-action:<this url> */
 const T = require('./_lib/sophr.js');
-const { addMemo } = require('./_lib/memo.js');
-const { swap, clean } = require('./_lib/jup.js');
+const { swap, swapWithMemo, clean } = require('./_lib/jup.js');
 const { S, HB } = T;
 
 const SITE = 'https://sophr.vercel.app';
@@ -134,10 +133,14 @@ async function body(req) {
   try { return JSON.parse(await new Promise((r) => { let s = ''; req.on('data', (d) => { s += d; if (s.length > 10000) req.destroy(); }); req.on('end', () => r(s)); })); } catch (e) { return {}; }
 }
 
-module.exports = async (req, res) => {
+const clientIp = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// each request in its own context: its own deadline, and this IP's share of the Blink's Coingecko budget (per IP, not
+// per wallet: anyone can name any wallet, but not any IP)
+module.exports = (req, res) => T.run({ channel: 'blink', client: clientIp(req), ms: 25000 }, () => handle(req, res));
+async function handle(req, res) {
   if (req.method === 'OPTIONS') return send(res, 200, {});
   const u = new URL(req.url, 'http://x'), q = Object.fromEntries(u.searchParams);
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const ip = clientIp(req);
   if (limited(ip)) return fail(res, 429, 'Too many requests. Try again in a minute.');
   const token = q.token && T.B58.test(q.token) ? q.token : null;
   if (q.token && !token) return fail(res, 400, 'That is not a Solana address.');
@@ -171,14 +174,11 @@ module.exports = async (req, res) => {
       if (QUOTE.has(token)) return fail(res, 400, 'That is SOL or a stablecoin, the side you pay with.');
       const reason = clean(q.reason && q.reason !== '{reason}' ? q.reason : data.reason, 80);
       if (q.flag && reason.length < 3) return fail(res, 400, 'Say why you buy anyway (3 to 80 characters).');
-      const s = await swap(account, token, amount);
+      // past a warning, the reason goes onchain with the buy: never the swap without it
+      const memo = !!q.flag;
+      const s = memo ? await swapWithMemo(account, token, amount, `sophr: bought anyway (${clean(q.flag, 24)}). Reason: ${reason}`) : await swap(account, token, amount);
       if (s.error) return fail(res, 502, s.error);
-      let tx = s.tx, memo = false;
-      if (q.flag) {
-        const text = `sophr: bought anyway (${clean(q.flag, 24)}). Reason: ${reason}`;
-        const withMemo = addMemo(tx, text);
-        if (withMemo) { tx = withMemo; memo = true; }
-      }
+      const tx = s.tx;
       return send(res, 200, {
         type: 'transaction', transaction: tx,
         message: memo ? 'Jupiter swap with your reason in a memo. Sign it in your wallet: Sophr never signs.' : 'Jupiter swap. Sign it in your wallet: Sophr never signs.',
@@ -188,8 +188,9 @@ module.exports = async (req, res) => {
     }
     return fail(res, 400, 'Unknown step.');
   } catch (e) {
+    if (e instanceof T.Limited) return fail(res, 429, e.day ? 'This connection has used its Sophr checks for today.' : 'Too many checks in a minute. Try again in a minute.');
     return fail(res, e instanceof T.OutOfTime ? 503 : 500, e instanceof T.OutOfTime ? 'Sophr is busy. Try again in a minute.' : 'Something went wrong. Try again in a minute.');
   }
-};
+}
 module.exports.getAction = getAction;
 module.exports.checkAction = checkAction;

@@ -32,8 +32,10 @@
 
   /** Wallet trades between fromMs and toMs. Returns API attributes, oldest window first, newest first inside one.
    * Pages follow a cursor, so one window is fetched page after page; the range is therefore cut into 10-day windows
-   * that are fetched side by side (at most 6 at a time). A 90-day history takes about as long as its busiest 10 days. */
-  async function walletTrades(wallet, fromMs, toMs = Date.now(), maxPagesPerWindow = 25) {
+   * that are fetched side by side (at most 6 at a time). A 90-day history takes about as long as its busiest 10 days.
+   * `getter(path, params)` makes the call: the proxy here, Coingecko itself on the server (api/_lib/sophr.js uses
+   * this same function, so the extension, the bot and the Blink see the same trades). */
+  async function tradesWith(getter, wallet, fromMs, toMs = Date.now(), maxPagesPerWindow = 25) {
     toMs = Math.min(toMs, Date.now() - 5000);   // 'to' may not be in the future
     const wins = [];
     for (let start = fromMs; start < toMs; start += WINDOW) wins.push([start, Math.min(start + WINDOW, toMs)]);
@@ -41,9 +43,9 @@
       const part = [];
       let cursor;
       for (let page = 0; page < maxPagesPerWindow; page++) {
-        const j = await get(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: minDown(start), to: minDown(end), per_page: 300, cursor });
-        for (const x of j.data || []) part.push(x.attributes);
-        cursor = j.meta && j.meta.next_cursor;
+        const j = await getter(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: minDown(start), to: minDown(end), per_page: 300, cursor });
+        for (const x of (j && j.data) || []) part.push(x.attributes);
+        cursor = j && j.meta && j.meta.next_cursor;
         if (!cursor) break;
       }
       return part;
@@ -62,6 +64,7 @@
     return out;
   }
   const WINDOW = 10 * DAY;
+  const walletTrades = (wallet, fromMs, toMs, maxPages) => tradesWith(get, wallet, fromMs, toMs, maxPages);
 
   async function walletPnl(wallet, maxPages = 5) {
     const out = [];
@@ -106,6 +109,6 @@
     return (j.data && j.data.attributes && j.data.attributes.ohlcv_list) || [];
   }
 
-  const api = { get, walletTrades, walletPnl, tokenPrice, tokenPrices, ohlcvHour, poolBaseToken, DAY };
+  const api = { get, walletTrades, tradesWith, walletPnl, tokenPrice, tokenPrices, ohlcvHour, poolBaseToken, DAY };
   root.SophrCG = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

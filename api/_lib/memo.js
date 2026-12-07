@@ -85,12 +85,19 @@ function addMemo(txBase64, text) {
     t.header[2] += 1;   // one more read-only key that does not sign
   }
   t.ixs.push({ program: idx, accounts: [], data: Uint8Array.from(Buffer.from(text, 'utf8')) });
-  // raise SetComputeUnitLimit (instruction 2, u32 little-endian) so the memo has room to run
+  // raise SetComputeUnitLimit (instruction 2, u32 little-endian) so the memo has room to run, and lower
+  // SetComputeUnitPrice (instruction 3, u64 micro-lamports per unit) to match, so the priority fee (price × limit)
+  // stays what Jupiter set and never goes past its cap
   const cb = b58decode(COMPUTE_BUDGET), cbIdx = t.keys.findIndex((k) => same(k, cb));
   const lim = t.ixs.find((ix) => ix.program === cbIdx && ix.data[0] === 2 && ix.data.length === 5);
   if (lim) {
-    const d = Buffer.from(lim.data), units = Math.min(1400000, d.readUInt32LE(1) + MEMO_UNITS);
+    const d = Buffer.from(lim.data), before = d.readUInt32LE(1), units = Math.min(1400000, before + MEMO_UNITS);
     d.writeUInt32LE(units, 1); lim.data = Uint8Array.from(d);
+    const price = t.ixs.find((ix) => ix.program === cbIdx && ix.data[0] === 3 && ix.data.length === 9);
+    if (price && units > before) {
+      const p = Buffer.from(price.data);
+      p.writeBigUInt64LE((p.readBigUInt64LE(1) * BigInt(before)) / BigInt(units), 1); price.data = Uint8Array.from(p);
+    }
   }
   const out = serialize(t);
   return out.length > MAX_TX ? null : Buffer.from(out).toString('base64');

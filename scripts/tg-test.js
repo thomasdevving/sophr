@@ -5,15 +5,10 @@ const fs = require('fs'), path = require('path');
 const key = (fs.readFileSync('.env', 'utf8').match(/COINGECKO_API_KEY=(.*)/) || [])[1].trim();
 Object.assign(process.env, { COINGECKO_API_KEY: key, TELEGRAM_BOT_TOKEN: 'test', TELEGRAM_WEBHOOK_SECRET: 's3cret', CRON_SECRET: 'cron', KV_REST_API_URL: 'https://kv.test', KV_REST_API_TOKEN: 't' });
 const wallet = path.basename(process.argv[2], '.json');
-const redis = new Map(), sets = new Map(), sent = [];
+const kv = require('./fake-kv.js')(), sent = [];
 const realFetch = fetch;
 global.fetch = async (url, opt = {}) => {
-  if (String(url).startsWith('https://kv.test')) {
-    const [c, k, v] = JSON.parse(opt.body);
-    const s = sets.get(k) || new Set(); sets.set(k, s);
-    const result = c === 'GET' ? redis.get(k) ?? null : c === 'SET' ? (redis.set(k, v), 'OK') : c === 'DEL' ? redis.delete(k) : c === 'SADD' ? (s.add(v), 1) : c === 'SREM' ? (s.delete(v), 1) : c === 'SMEMBERS' ? [...s] : null;
-    return { ok: true, json: async () => ({ result }) };
-  }
+  if (String(url).startsWith('https://kv.test')) return kv.answer(url, opt);
   if (String(url).startsWith('https://api.telegram.org')) { const b = JSON.parse(opt.body); if (b.text) sent.push(b.text); return { json: async () => ({ ok: true }) }; }
   return realFetch(url, opt);
 };
@@ -27,14 +22,14 @@ const run = (h, { method = 'POST', headers = {}, body, url = '/api/tg' }) => new
 const say = async (text) => {
   sent.length = 0;
   const t = Date.now();
-  const r = await run(tg, { headers: { 'x-telegram-bot-api-secret-token': 's3cret' }, body: { message: { chat: { id: 42 }, text } } });
+  const r = await run(tg, { headers: { 'x-telegram-bot-api-secret-token': 's3cret' }, body: { message: { chat: { id: 42, type: 'private' }, text } } });
   console.log(`\n>>> ${text.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, '<addr>')}   [${r.code}, ${Date.now() - t} ms]`);
   for (const m of sent) console.log(m.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, '<addr>').replace(/<code>[^<]{4}…[^<]{4}<\/code>/g, '<code>…</code>'));
 };
 
 (async () => {
   // refused without the secret
-  console.log('no secret:', (await run(tg, { body: { message: { chat: { id: 1 }, text: '/start' } } })).code);
+  console.log('no secret:', (await run(tg, { body: { message: { chat: { id: 1, type: 'private' }, text: '/start' } } })).code);
   console.log('watch without auth:', (await run(watch, { method: 'GET' })).code);
   await say('/start');
   await say('/check');
@@ -53,5 +48,5 @@ const say = async (text) => {
   const r = await run(watch, { method: 'GET', headers: { authorization: 'Bearer cron' } });
   console.log('\nwatch run:', r.body);
   await say('/forget');
-  console.log('store after forget:', redis.size, 'watchers:', (sets.get('sophr:tg:watchers') || new Set()).size, '| trades in file', j.trades.length > 0);
+  console.log('chat after forget:', kv.data.has('sophr:tg:42'), 'watchers:', (kv.sets.get('sophr:tg:watchers') || new Set()).size, '| trades in file', j.trades.length > 0);
 })();

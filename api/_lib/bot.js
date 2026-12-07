@@ -124,7 +124,7 @@ async function handle(chat, text) {
     if (!arg || !T.B58.test(arg)) return ['Send it like this: <code>/wallet &lt;your Solana address&gt;</code>'];
     if (!KV.enabled) return [`This bot runs without storage, so it cannot remember wallets. Use <code>/check ${esc(arg)}</code>, or paste <code>${esc(short(arg))}</code> and a token together.`];
     const drop = saved && saved.phantom && saved.phantom.wallet !== arg;
-    await KV.setChat(chat, { ...(saved || {}), wallet: arg, since: Date.now(), ...(drop ? { phantom: null, check: null, ask: null } : {}) });
+    await KV.setChat(chat, { ...(saved || {}), wallet: arg, since: Date.now(), ...(drop ? { phantom: null, check: null, ask: null } : {}) }, true);   // /wallet may create the chat
     return [`Saved <code>${short(arg)}</code>. Paste a token address or link before you buy. /check shows your habits.` +
       (drop ? '\nThat is not the wallet you connected in Phantom, so the bot dropped that session. /connect links Phantom again.' : '')];
   }

@@ -38,11 +38,12 @@ module.exports = async (req, res) => {
   if (!update || typeof update !== 'object') { try { update = JSON.parse(await new Promise((r) => { let s = ''; req.on('data', (d) => (s += d)); req.on('end', () => r(s)); })); } catch (e) { return done(res); } }
   const cb = update.callback_query;
   if (cb && cb.message && cb.message.chat) {
+    if (cb.message.chat.type !== 'private') return done(res);
     const chat = cb.message.chat.id;
     if (limited(chat)) return done(res);
     try { if (Number.isFinite(update.update_id) && !(await KV.firstTime(update.update_id))) return done(res); } catch (e) { /* store down: answer anyway */ }
     try {
-      const r = await bot.callback(chat, cb.data);
+      const r = await T.run({ channel: 'bot', client: chat, ms: 22000 }, () => bot.callback(chat, cb.data));
       await tg.call('answerCallbackQuery', { callback_query_id: cb.id, text: r.answer || undefined }).catch(() => {});
       if (r.clear) await tg.call('editMessageReplyMarkup', { chat_id: chat, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
       for (const t of r.replies) await tg.send(chat, t);
@@ -52,17 +53,24 @@ module.exports = async (req, res) => {
   const msg = update.message;
   if (!msg || typeof msg.text !== 'string' || !msg.chat) return done(res);
   const chat = msg.chat.id;
+  // private chats only: in a group, everyone would see the wallet, its PnL and habits, and any member could change them
+  if (msg.chat.type !== 'private') {
+    if (/^\/\w+@/.test(msg.text) || /^\/(start|help|wallet|check|connect)\b/.test(msg.text)) await tg.send(chat, 'Sophr works in a private chat only, so your wallet and habits stay yours. Open the bot and message it directly.').catch(() => {});
+    return done(res);
+  }
   if (limited(chat)) return done(res);
   // Telegram resends an update it got no 200 for; answer each one once
   try { if (Number.isFinite(update.update_id) && !(await KV.firstTime(update.update_id))) return done(res); } catch (e) { /* store down: answer anyway */ }
-  T.setDeadline(22000);   // maxDuration is 30 s: leave room to send the reply
   try {
     tg.typing(chat);
-    for (const t of await bot.handle(chat, msg.text.slice(0, 1000))) await tg.send(chat, t);
+    // its own deadline (maxDuration is 30 s: leave room to send the reply) and this chat's share of the Coingecko budget
+    const replies = await T.run({ channel: 'bot', client: chat, ms: 22000 }, () => bot.handle(chat, msg.text.slice(0, 1000)));
+    for (const t of replies) await tg.send(chat, t);
   } catch (e) {
-    const slow = e instanceof T.OutOfTime;
-    await tg.send(chat, slow ? 'That wallet has a lot of history and the check ran out of time. Try again in a minute: the data is warmer then.'
-      : 'Sophr could not finish that check (Coingecko did not answer). Try again in a minute.').catch(() => {});
+    const text = e instanceof T.Limited ? (e.day ? 'This chat has used its Sophr checks for today. They come back at midnight UTC.' : 'That is a lot of checks in a minute. Try again in a minute.')
+      : e instanceof T.OutOfTime ? 'That wallet has a lot of history and the check ran out of time, or Sophr is busy. Try again in a minute: the data is warmer then.'
+      : 'Sophr could not finish that check (Coingecko did not answer). Try again in a minute.';
+    await tg.send(chat, text).catch(() => {});
   }
   return done(res);   // always 200, so Telegram does not resend
 };

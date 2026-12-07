@@ -1,7 +1,7 @@
 /* Sophr proxy for the Coingecko Pro on-chain API.
  * The key lives only in the Vercel environment (COINGECKO_API_KEY); the extension never sees it.
  * Only the read-only endpoints Sophr uses are forwarded, with a fixed set of query parameters.
- * Requests are rate-limited per IP (IPv6 per /64, per minute and per day) and against a global per-minute and per-day budget: always per
+ * Requests are rate-limited per IP (IPv6 per /48, per minute and per day) and against a global per-minute and per-day budget: always per
  * instance, and across instances in the shared store when there is one (Upstash). Other websites are refused. Nothing about the request is logged.
  * Responses are cached at Vercel's edge (public on-chain data); timestamps are snapped to the minute so they hit.
  */
@@ -27,11 +27,18 @@ const PARAMS = { from: /^\d{1,13}$/, to: /^\d{1,13}$/, per_page: /^\d{1,3}$/, pa
 const B = require('./_lib/budget.js');
 const hits = new Map();
 
-/** The client: IPv4 as is, IPv6 by its /64 (one user gets a whole /64, so rotating inside it does not help). */
+/** IPv6 written out in full (eight groups of four), so its first groups can be compared. */
+function expand6(ip) {
+  const [h, t = ''] = ip.split('::'), a = h ? h.split(':') : [], b = ip.includes('::') && t ? t.split(':') : [];
+  const g = ip.includes('::') ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
+  return g.map((x) => x.padStart(4, '0').toLowerCase());
+}
+/** The client: IPv4 as is, IPv6 by its /48 (a user can get a whole /48, so rotating inside it does not help). The id
+ * is keyed with a server secret and the day (budget.js hid), so the counters never hold an address or a plain hash of one. */
 function clientOf(req) {
   const ip = String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0]).trim() || 'unknown';
-  const id = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') + '::/64' : ip;
-  return crypto.createHash('sha256').update('sophr|' + id).digest('base64url').slice(0, 16);   // counters never hold the address itself
+  const id = ip.includes(':') ? expand6(ip.replace(/%.*$/, '')).slice(0, 3).join(':') + '::/48' : ip;
+  return B.hid('ip|' + id);
 }
 /** Per IP per minute and per UTC day on this instance; a quick first stop before the shared counters. */
 function limitedLocal(ip, now) {
@@ -42,7 +49,8 @@ function limitedLocal(ip, now) {
   h.n++; h.nd++;
   return h.nd > B.IP_DAY ? 'ipday' : h.n > B.IP_MIN ? 'ip' : null;
 }
-async function limited(ip, now = Date.now()) { return limitedLocal(ip, now) || B.take(ip, now); }
+const NAMES = { client: 'ip', clientday: 'ipday', channel: 'all', all: 'all' };
+async function limited(ip, now = Date.now()) { return limitedLocal(ip, now) || NAMES[await B.take(ip, now, 'proxy')] || null; }
 // browsers send an Origin: requests from other websites are refused before they cost anything (the extension's
 // own requests carry chrome-extension://<id>; scripts without a browser are held by the limits above)
 const ORIGIN_OK = (o) => !o || /^chrome-extension:\/\/[a-p]{32}$/.test(o) || o === 'https://sophr.vercel.app';
