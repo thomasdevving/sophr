@@ -45,7 +45,7 @@ WHAT YOU GET
 • Notices. A short note in the corner while your buy goes through, for habits you want to see but not stop.
 • The Sophr log. For every time Sophr stepped in, it shows what the token did after you cancelled, and what your buy did when you went ahead. When Sophr was wrong, the log says so.
 • The replay. It plays back a real, anonymized wallet's 90 days, with and without Sophr.
-• Axiom and other embedded wallets. These platforms sign without a wallet popup, so Sophr works there in two ways: a watcher notifies you within a minute after a buy that looks like tilt, and an experimental click guard on Axiom checks your Buy click before the order goes out.
+• Trading bots and platforms. Axiom, BonkBot, Trojan and similar platforms trade without a wallet popup. Paste the wallet address they give you, and a watcher notifies you right after a buy that looks like tilt.
 
 READ-ONLY
 Sophr never signs, never sees private keys and never changes a transaction. If it cannot decide within 8 seconds, your transaction goes through as normal. Your settings and log stay in your browser. No account, no analytics, no ads.
@@ -86,7 +86,7 @@ Sophr warns Solana traders before they sign a buy that matches a costly trading 
 |---|---|
 | `storage` | Keeps the user's settings, wallet address, a cache of their public trade history and the Sophr log on their own device, so checks are fast and the log survives restarts. |
 | `unlimitedStorage` | The cached trade history of an active trader (90 days, often thousands of trades) plus the Sophr log can grow past the default 10 MB limit. Without it the cache is dropped and every check has to download the history again, which makes the check before signing too slow. All data stays on the device. |
-| `alarms` | Runs the trade watcher once a minute. On platforms with embedded wallets (such as Axiom), there is no signing popup to intercept, so Sophr notifies the user right after a costly buy lands. |
+| `alarms` | Runs the trade watcher once a minute. On trading bots and platforms without a wallet popup (such as Axiom, BonkBot or Trojan), there is no signing popup to intercept, so Sophr notifies the user right after a costly buy lands. |
 | `notifications` | Shows the trade watcher's alert after such a buy. |
 | Host permission `https://sophr.vercel.app/*` | Sophr's read-only proxy to the Coingecko on-chain API, so users need no API key. It returns public trade history and token prices as JSON. |
 | Content scripts on `https://*/*` | Solana dApps live on many domains, and new ones appear daily. To check a buy before the wallet popup opens, Sophr must wrap the signing methods of the wallet the page uses (Wallet Standard and window.solana) on whichever site the user trades. That script runs in the page's main world, because the wallet objects live there; it talks to the extension over a private message channel. It runs in all frames because many dApps load their swap widget in an iframe. The script changes no transaction: it either lets the wallet's own popup open, or stops it when the user presses Cancel. On sites without a Solana wallet it does nothing. |

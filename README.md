@@ -19,7 +19,7 @@ Sophr also tracks the rest of your game: how you trade after a loss, sizing up t
 | | |
 |---|---|
 | **The card** | Shown before the wallet popup opens. It says how far above your entry you are, what add-ons at that level did, and how *your own* add-ons went. Cancel is the default. Buying anyway takes a typed reason. |
-| **Notices** | Show the other habits, with your record for each one. On Axiom and other embedded wallets, a watcher alerts you seconds after a buy lands. |
+| **Notices** | Show the other habits, with your record for each one. On trading bots and platforms without a wallet popup (Axiom, BonkBot, Trojan), a watcher alerts you right after a buy lands. |
 | **Sophr log** | Shows every time Sophr stepped in and what happened after: what the token did 24 h after you cancelled, and what your buy did when you went ahead. When Sophr was wrong, the log says so. You can filter it by date. |
 | **Telegram bot** | The same check without the extension. `/check` shows your habits, and `/watch` alerts you after a buy that looks like tilt. |
 | **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Sophr. |
@@ -51,12 +51,12 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 ## How Solana is used
 - **Wallets.** The extension wraps the signing methods of Solana wallets on the page: Wallet Standard (Phantom, Solflare, Backpack and others) and the legacy `window.solana`. It reads the transaction's static account keys before the wallet popup opens. It then lets the wallet open, or rejects the request when you press Cancel. It never signs and never changes the transaction.
 - **On-chain history.** Your public Solana trade history is the input for every check. The address comes from the wallet you connect, from settings, or from `/wallet` in the bot.
-- **Embedded wallets.** Axiom and similar platforms sign server-side, through Turnkey, with no popup to wrap. For those, a watcher reads your on-chain trades every minute and alerts you right after a costly buy lands.
+- **Trading bots and platforms.** Axiom, BonkBot, Trojan and similar platforms sign server-side, with no wallet popup to wrap. For those, a watcher reads the trades of the wallet they give you every minute and alerts you right after a buy that looks like tilt.
 
 ## Who it is for, and how it gets to them
 - **Who:** active Solana traders on Jupiter, Raydium, Axiom, Photon and pump.fun. They decide in seconds, often late at night, and know their PnL better than their habits.
 - **Desktop:** the Chrome extension. Today it installs as an unpacked download from the site. Next step: a Chrome Web Store listing, so it installs in one click and updates itself.
-- **Phone and Axiom:** the Telegram bot. No install and no wallet connection, just a public address. It also reaches traders who never open a desktop browser.
+- **Phone and trading bots:** the Telegram bot. No install and no wallet connection, just a public address. It also reaches traders who never open a desktop browser.
 - **Trust before reach:** traders will not install something that sits between them and their wallet unless they can check it. So the code, the research and every result are public, and Sophr is read-only.
 
 ## Trust assumptions
@@ -74,7 +74,6 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
   - The bot passed an end-to-end run with real Coingecko data and Telegram faked locally.
 - **Not yet:**
   - The bot has not run on real Telegram yet. It goes live once its token is set, see [Telegram bot](#telegram-bot).
-  - The Axiom click guard has not been tried on the live site.
   - The Chrome Web Store listing is ready ([store/listing.md](store/listing.md)) but not submitted yet.
 - **Users:** no outside users yet. Tell us what Sophr got wrong in [Issues](https://github.com/thomasdevving/sophr/issues/new?template=feedback.md). That feedback shapes the defaults.
 

@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   const M = window.SophrMind, HB = window.SOPHR_HABITS, G = window.SophrGuards;
-  const s = await chrome.storage.local.get(['wallet', 'autoWallet', 'watch', 'axiomGuard', 'thresholds']);
+  const s = await chrome.storage.local.get(['wallet', 'autoWallet', 'watch', 'thresholds']);
   let thresholds = M.setThresholds(s.thresholds);   // starts at the recommended values (what the research tested)
   const msg = (id, text, cls = '') => { $(id).textContent = text; $(id).className = 'msg ' + cls; };
 
@@ -172,7 +172,6 @@
   });
   $('autoWallet').checked = s.autoWallet !== false;
   $('watch').checked = s.watch !== false;
-  $('axiomGuard').checked = s.axiomGuard !== false;
   $('saveWallet').onclick = async () => {
     const w = $('wallet').value.trim();
     if (w && !B58.test(w)) return msg('walletMsg', 'That does not look like a Solana address.', 'err');
@@ -182,6 +181,6 @@
     msg('walletMsg', w ? 'Saved. Sophr now checks your buys for this wallet; the watcher starts from now.' : 'Cleared. Connect a wallet on a dApp or paste one here.', 'ok');
     await renderGuards();   // history and suggestions for this wallet
   };
-  for (const id of ['autoWallet', 'watch', 'axiomGuard']) $(id).onchange = () => chrome.storage.local.set({ [id]: $(id).checked });
+  for (const id of ['autoWallet', 'watch']) $(id).onchange = () => chrome.storage.local.set({ [id]: $(id).checked });
 
 })();

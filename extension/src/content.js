@@ -1,6 +1,6 @@
-/* Sophr content script: bridges the page hook and the background worker, shows the Sophr card, and runs
- * the experimental click guard on axiom.trade (Axiom signs with an embedded wallet, so there is no
- * wallet popup to hook; the background watcher covers it after the fact).
+/* Sophr content script: bridges the page hook and the background worker and shows the Sophr card.
+ * Trading bots and platforms that sign without a wallet popup (Axiom, BonkBot, Trojan) are covered by the
+ * background watcher, after the fact.
  */
 (() => {
   'use strict';
@@ -386,48 +386,5 @@
       document.documentElement.appendChild(host);
       wire(root, host, resolve, (decision) => ({ type: 'DECISION', decision, mint: v.mint, symbol: v.symbol, rel: v.rel, level: v.level, site: location.hostname }));
     });
-  }
-
-  /** A small status line at the bottom of the page (Axiom guard), in its own closed shadow root. */
-  let flashHost = null, flashTimer = 0;
-  function flash(text, ms = 2500) {
-    if (!flashHost) {
-      flashHost = document.createElement('div');
-      flashHost.style.cssText = 'all:initial;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;';
-      const r = flashHost.attachShadow({ mode: 'closed' });
-      r.innerHTML = '<style>p{margin:0;padding:10px 16px;border-radius:12px;background:#0d1a14;border:1px solid rgba(62,224,143,.4);color:#eef3ef;font:500 13px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}</style><p role="status"></p>';
-      flashHost.msg = r.querySelector('p');
-    }
-    flashHost.msg.textContent = text;
-    document.documentElement.appendChild(flashHost);
-    clearTimeout(flashTimer); flashTimer = setTimeout(() => flashHost.remove(), ms);
-  }
-
-  // ---------- experimental: axiom.trade click guard (no wallet popup there to hook)
-  if (/(^|\.)axiom\.trade$/.test(location.hostname)) {
-    // The click has to be stopped synchronously: after any await the event has already reached Axiom.
-    // So the setting is read up front and kept current, and a click that arrives while a check runs is swallowed.
-    let enabled = true, bypass = false, busy = false;
-    chrome.storage.local.get('axiomGuard').then((r) => { enabled = r.axiomGuard !== false; }).catch(() => {});
-    chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.axiomGuard) enabled = c.axiomGuard.newValue !== false; });
-    document.addEventListener('click', (e) => {
-      if (bypass || !enabled) return;
-      const btn = e.target.closest && e.target.closest('button, [role="button"]');
-      if (!btn || !/^\s*buy\b/i.test(btn.textContent || '')) return;
-      // a Buy/Sell switch is not an order
-      if (btn.getAttribute('role') === 'tab' || btn.closest('[role="tablist"]') || btn.hasAttribute('aria-selected') || btn.hasAttribute('aria-pressed')) return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      if (busy) { flash('Sophr is still checking your last Buy click.'); return; }
-      busy = true;
-      const wait = setTimeout(() => flash('Sophr is checking this buy…'), 600);
-      (async () => {
-        let allow = true;
-        try { allow = await present(await runCheck({})); } catch (err) { allow = true; }
-        clearTimeout(wait); busy = false; if (flashHost) flashHost.remove();
-        if (!allow) return;
-        if (btn.isConnected) { bypass = true; try { btn.click(); } finally { bypass = false; } }
-        else flash('The Buy button changed while Sophr checked, so the order was not sent. Click Buy again.', 6000);
-      })();
-    }, true);
   }
 })();

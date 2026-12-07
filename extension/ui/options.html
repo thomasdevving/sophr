@@ -10,7 +10,7 @@
   <div class="box">
     <section class="sec">
       <div class="secHead"><h2>Wallet</h2></div>
-      <p class="muted">Picked up when you connect on a dApp. For Axiom, paste the address it shows.</p>
+      <p class="muted">Picked up when you connect on a dApp. For Axiom, BonkBot, Trojan and other trading bots, paste the wallet address they give you.</p>
       <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button><button class="btn" id="editWallet" hidden>Edit</button><button class="btn" id="cancelWallet" hidden>Cancel</button></div>
       <p class="msg" id="walletMsg" role="status"></p>
     </section>
@@ -27,7 +27,6 @@
       <div class="secHead"><h2>Where it runs</h2></div>
       <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">Use whichever wallet you connect.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
       <label class="tog"><span class="txt"><b>Trade watcher</b><span class="muted">Checks your trades every minute and notifies you about buys that already landed, on any platform.</span></span><input type="checkbox" class="switch" id="watch"></label>
-      <label class="tog"><span class="txt"><b>Axiom click guard <span class="tag amber">Experimental</span></b><span class="muted">Checks Buy clicks on axiom.trade before the order is sent.</span></span><input type="checkbox" class="switch" id="axiomGuard"></label>
     </section>
 
   </div>

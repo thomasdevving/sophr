@@ -1,6 +1,6 @@
-/* Sophr background worker: wallet history cache, pre-sign checks, the trade watcher (for platforms
- * with embedded wallets such as Axiom), override log and replay fetches. Read-only: Sophr never signs and
- * never holds keys. Market data comes from Coingecko, through the Sophr proxy or the user's own key.
+/* Sophr background worker: wallet history cache, pre-sign checks, the trade watcher (for trading bots and
+ * platforms without a wallet popup, such as Axiom, BonkBot or Trojan), override log and replay fetches.
+ * Read-only: Sophr never signs and never holds keys. Market data comes from Coingecko, through the Sophr proxy.
  * Every warning is the user's choice: per signal off, notice or block (`guards`, see src/mind.js).
  */
 importScripts('src/core.js', 'src/mind.js', 'src/cg.js', 'src/log.js', 'ui/stats.js', 'ui/habits.js');
@@ -275,7 +275,7 @@ function overrideSummary(overrides, buys) {
   return { n, closed, lost, pnl };
 }
 
-/** Watcher: alerts on pyramid buys that already landed (works for any platform, e.g. Axiom). */
+/** Watcher: alerts on pyramid buys that already landed (works for any platform, including trading bots). */
 let watching = null;
 function watch() {   // one run at a time: a slow run (429s) does not overlap the next alarm
   if (!watching) watching = watchRun().finally(() => { watching = null; });
@@ -390,7 +390,7 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   if (d.reason === 'install') { await store.set('watchSince', Date.now()); await store.set('installedAt', Date.now()); chrome.runtime.openOptionsPage(); }
   else if (!(await store.get('installedAt', null))) await store.set('installedAt', Date.now());
   // versions before 0.1.0 could hold an own Coingecko key; that option is gone, so the key is not kept around
-  await chrome.storage.local.remove(['cgKey', 'cgKeyError']);
+  await chrome.storage.local.remove(['cgKey', 'cgKeyError', 'axiomGuard']);
 });
 /** Fetch or top up the wallet history ahead of time, so the first buy check of a session does not wait for it. */
 async function prefetch(wallet) {
