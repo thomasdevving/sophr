@@ -1,5 +1,5 @@
 /* Sophr Telegram bot webhook. Telegram posts each message here with the secret set at setWebhook
- * (TELEGRAM_WEBHOOK_SECRET); anything else is refused. Read-only: the bot never trades or sees keys.
+ * (TELEGRAM_WEBHOOK_SECRET); anything else is refused. The bot never signs or sees keys; its buy links go to the Sophr Blink (api/action.js), where you sign.
  * Setup (once, by the owner): POST /api/tg with header `x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>` registers this
  * URL with Telegram (a header, so the secret does not end up in request logs or browser history). */
 const crypto = require('crypto');

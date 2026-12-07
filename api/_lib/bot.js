@@ -12,6 +12,8 @@ const SITE = 'https://sophr.vercel.app';
 const NOTICE_GAP = 30 * 60000;
 const MAX_WATCHERS = Number(process.env.SOPHR_MAX_WATCHERS) || 200;   // each watcher costs Coingecko calls every run
 const CREDIT = '<a href="https://www.coingecko.com/">Data provided by CoinGecko</a>';
+// the Sophr Blink for a token: the same check, then a Jupiter swap you sign in your own wallet (api/action.js)
+const blink = (mint) => 'https://dial.to/?action=solana-action:' + encodeURIComponent(`${SITE}/api/action?token=${mint}`);
 
 const HELP = [
   '<b>Sophr</b> checks a buy against your own trading history before you make it.',
@@ -24,7 +26,9 @@ const HELP = [
   '/watch: alerts here after buys that look like tilt (/stop to end)',
   '/forget: delete your wallet from the bot',
   '',
-  `Read-only: Sophr never sees keys and never trades. Research and code: ${SITE}`,
+  'Each check ends with a link to buy through the Sophr Blink: the same check for the wallet you connect, then a Jupiter swap you sign yourself.',
+  '',
+  `Sophr never sees keys and never signs. Research and code: ${SITE}`,
 ].join('\n');
 
 // the quote side of a trade, never the token being bought
@@ -96,7 +100,8 @@ async function tokenReply(wallet, addr) {
     L.push('', `<b>${esc(f.label)}</b>: ${esc(f.note)}.` + (mine ? `\n${mine}` : '') + (f.holdout ? `\nBlocking it helped ${Math.round(f.holdout.beat * 100)}% of tested wallets, below the 60% bar.` : ''));
   }
   if (!r.flagged && !r.signals.length) L.push('Nothing from Sophr for this buy.');
-  L.push('', `<i>Read-only. Your call. ${CREDIT}</i>`);
+  L.push('', `<a href="${blink(r.mint)}">${r.flagged ? 'Buy anyway through the Sophr Blink' : 'Buy through the Sophr Blink'}</a>: you sign the Jupiter swap in your own wallet.`);
+  L.push('', `<i>Your call. ${CREDIT}</i>`);
   return L.join('\n');
 }
 
@@ -159,4 +164,4 @@ async function watchOne(chat) {
   return out;
 }
 
-module.exports = { handle, watchOne, addresses, HELP, QUOTE };
+module.exports = { handle, watchOne, addresses, blink, HELP, QUOTE };
