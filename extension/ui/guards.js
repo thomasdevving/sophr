@@ -47,8 +47,10 @@
       b.type = 'button'; b.dataset.mode = m; b.textContent = LABEL[m]; b.setAttribute('role', 'radio');
       b.onclick = async () => { set(m); await save(sig.id, m); if (onChange) onChange(m); };
       b.onkeydown = (e) => {
-        if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-        const bs = [...el.children], i = bs.indexOf(b), n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length];
+        const K = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1, Home: 'first', End: 'last' };
+        if (!(e.key in K)) return;
+        const bs = [...el.children], i = bs.indexOf(b), k = K[e.key];
+        const n = k === 'first' ? bs[0] : k === 'last' ? bs[bs.length - 1] : bs[(i + k + bs.length) % bs.length];
         e.preventDefault(); n.focus(); n.click();
       };
       el.appendChild(b);

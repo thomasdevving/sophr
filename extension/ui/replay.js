@@ -244,7 +244,14 @@
   $('speed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; st.speed = +b.dataset.speed; press('speed', 'speed', b.dataset.speed); });
   $('play').addEventListener('click', () => setPlaying(!st.playing));
   $('scrub').addEventListener('input', (e) => { setPlaying(false); st.t = e.target.value / 1000; update(true); playState(st.t >= 1 ? 'again' : 'play'); });
-  document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); setPlaying(!st.playing); } });
+  // Space plays and pauses, but never takes over a focused control (buttons, radios, fields) or the "Your game" view
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.defaultPrevented) return;
+    const t = e.target;
+    if (t.closest && (t.closest('button, a, input, textarea, select, [role], [contenteditable="true"]') || t.closest('#v-mind'))) return;   // a focused Play button handles Space itself
+    if ($('v-mind') && !$('v-mind').hidden && $('v-mind').offsetParent !== null) return;
+    e.preventDefault(); setPlaying(!st.playing);
+  });
   $('ownLoad').addEventListener('click', async () => {
     const addr = $('ownAddr').value.trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr)) { $('ownMsg').textContent = 'That does not look like a Solana address.'; return; }

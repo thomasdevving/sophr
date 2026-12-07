@@ -2,7 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   const M = window.SophrMind, HB = window.SOPHR_HABITS, G = window.SophrGuards;
-  const s = await chrome.storage.local.get(['cgKey', 'wallet', 'autoWallet', 'watch', 'axiomGuard']);
+  const s = await chrome.storage.local.get(['cgKey', 'cgKeyError', 'wallet', 'autoWallet', 'watch', 'axiomGuard']);
   const msg = (id, text, cls = '') => { $(id).textContent = text; $(id).className = 'msg ' + cls; };
 
   // ---------- what Sophr does, per signal
@@ -32,12 +32,13 @@
   }
   // your own record per signal, from the wallet's cached history (the background worker computes it)
   const usd = (x) => (x < 0 ? '−' : '+') + '$' + Math.abs(x).toFixed(Math.abs(x) < 100 ? 2 : 0);
-  let todo = [];   // suggestions that differ from what is set now
+  let todo = [], sugg = [], gen = 0;   // suggestions; gen drops answers from an older render
   async function showProfile() {
+    const my = ++gen;
+    $('useSugg').hidden = true; todo = []; sugg = [];
     let r = null;
     try { r = await chrome.runtime.sendMessage({ type: 'PROFILE' }); } catch (e) { /* no wallet or offline */ }
-    $('useSugg').hidden = true; todo = [];
-    if (!r || !r.profile) return;
+    if (my !== gen || !r || !r.profile) return;
     for (const sig of M.SIGNALS) {
       const p = r.profile[sig.id], row = document.querySelector(`.guard[data-sig="${sig.id}"] .gtxt`);
       if (!p || !row) continue;
@@ -67,6 +68,7 @@
       el.querySelector('b').textContent = `Suggested: ${G.LABEL[sg.mode]}`;
       el.querySelector('span').textContent = (g[sig.id] === sg.mode ? ' · already set. ' : ' · ') + sg.why[0].toUpperCase() + sg.why.slice(1) + '.';
       li.querySelector('.gtxt').appendChild(el);
+      sugg.push([sig, sg.mode]);
       if (g[sig.id] !== sg.mode) todo.push([sig, sg.mode]);
     }
     $('useSugg').hidden = !todo.length;
@@ -74,8 +76,9 @@
   }
   await renderGuards();
   $('useSugg').onclick = async () => {
-    const n = todo.length;
-    for (const [sig, m] of todo) await G.save(sig.id, m);
+    const g = await G.load();   // what is set now, after any change by hand
+    const go = sugg.filter(([sig, m]) => g[sig.id] !== m), n = go.length;
+    for (const [sig, m] of go) await G.save(sig.id, m);
     await renderGuards();
     msg('guardMsg', `Applied ${n} suggestion${n === 1 ? '' : 's'}. Change any of them whenever you like.`, 'ok');
   };
@@ -91,6 +94,7 @@
     if (w && !B58.test(w)) return msg('walletMsg', 'That does not look like a Solana address.', 'err');
     await chrome.storage.local.set({ wallet: w || null, watchSince: Date.now() });
     msg('walletMsg', w ? 'Saved. The watcher starts from now.' : 'Cleared.', 'ok');
+    await renderGuards();   // history and suggestions for this wallet
   };
   for (const id of ['autoWallet', 'watch', 'axiomGuard']) $(id).onchange = () => chrome.storage.local.set({ [id]: $(id).checked });
 
@@ -102,13 +106,14 @@
     $('clearKey').hidden = !on;
   };
   keySet(!!s.cgKey);
+  if (s.cgKey && s.cgKeyError) { msg('keyMsg', s.cgKeyError, 'err'); $('keyState').textContent = 'Key refused'; $('keyState').className = 'tag red'; }
   $('saveKey').onclick = async () => {
     const k = $('key').value.trim();
     if (!k) return msg('keyMsg', 'Paste a key first.', 'err');
-    await chrome.storage.local.set({ cgKey: k }); $('key').value = ''; keySet(true);
+    await chrome.storage.local.set({ cgKey: k }); await chrome.storage.local.remove('cgKeyError'); $('key').value = ''; keySet(true);
     msg('keyMsg', 'Saved. Sophr now uses your key.', 'ok');
   };
-  $('clearKey').onclick = async () => { await chrome.storage.local.remove('cgKey'); keySet(false); msg('keyMsg', 'Removed. Sophr uses its own server again.', 'ok'); };
+  $('clearKey').onclick = async () => { await chrome.storage.local.remove(['cgKey', 'cgKeyError']); keySet(false); msg('keyMsg', 'Removed. Sophr uses its own server again.', 'ok'); };
   $('testKey').onclick = async () => {
     msg('keyMsg', 'Testing…');
     const own = !!(await chrome.storage.local.get('cgKey')).cgKey;
