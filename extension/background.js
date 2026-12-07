@@ -10,6 +10,12 @@ const DAY = 86400000, HISTORY_DAYS = 90, FRESH_MS = 20000;
 const mem = { hist: new Map(), histP: new Map(), symbols: new Map(), market: new Map(), pools: new Map(), warm: new Map() };
 const MARKET_MS = 15000, WARM_MS = 15000;   // a price is reused for 15 s; one warm-up per mint set per 15 s
 
+const B58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const isAddr = (x) => typeof x === 'string' && B58.test(x);
+const addrs = (xs) => (Array.isArray(xs) ? xs.filter(isAddr).slice(0, 64) : []);
+/** History for the "do you still hold it?" question: also counts sales Coingecko could not price. */
+const heldView = (h) => C.normalizeTrades(h.trades, [], { keepUnpricedSells: true });
+
 const store = {
   get: async (k, d) => ((await chrome.storage.local.get(k))[k] ?? d),
   set: (k, v) => chrome.storage.local.set({ [k]: v }),
@@ -60,7 +66,7 @@ function market(mint) {
   if (c && Date.now() - c.t < MARKET_MS) return c.p;
   const p = fetchMarket(mint);
   mem.market.set(mint, { t: Date.now(), p });
-  p.then((v) => { if (!Number.isFinite(v.price)) mem.market.delete(mint); });
+  p.then((v) => { if (!Number.isFinite(v.price)) mem.market.delete(mint); }, () => mem.market.delete(mint));
   return p;
 }
 async function fetchMarket(mint) {
@@ -73,7 +79,9 @@ async function fetchMarket(mint) {
       }
     }
   } catch (e) { /* fall through */ }
-  return { price: await CG.tokenPrice(mint), vol24: NaN, pool: null };
+  let price = NaN;
+  try { price = await CG.tokenPrice(mint); } catch (e) { /* no price */ }
+  return { price, vol24: NaN, pool: null };
 }
 
 const guardModes = async () => Mind.guards(await store.get('guards', null));
@@ -88,28 +96,36 @@ async function dueNotice(id, now = Date.now()) {
 }
 
 /** Pre-sign check. candidates: mints named by the page URL; keys: static account keys of the transaction. */
-async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
-  wallet = wallet || (await store.get('wallet', null));
-  if (!wallet) return { skip: 'no-wallet' };
+async function check({ wallet, candidates = [], keys = [], sellHint = null, side = null }) {
+  const t0 = Date.now();
+  if (side === 'sell') return { ok: true, side: 'sell' };   // the user clicked Sell: a sale is never an add-on or a re-entry
+  wallet = isAddr(wallet) ? wallet : await store.get('wallet', null);
+  if (!isAddr(wallet)) return { skip: 'no-wallet' };
+  candidates = addrs(candidates); keys = addrs(keys); sellHint = isAddr(sellHint) ? sellHint : null;
   const G = await guardModes();
   const h = await history(wallet);
-  const trades = C.normalizeTrades(h.trades, []);
+  const trades = C.normalizeTrades(h.trades, []), tradesAll = heldView(h);
   // mints the wallet currently holds (only those can be add-ons)
-  const held = C.heldMints(trades);
+  const held = C.heldMints(tradesAll);
   const rp = C.replay(trades, null, { eligibleOnly: false });
   const cands = [...new Set([...candidates, ...keys.filter((k) => held.has(k))])].filter((m) => held.has(m) && m !== sellHint);
   let best = null;
   const picks = G.chase === 'off' ? [] : cands.slice(0, 3);
-  const mks = await Promise.all(picks.map((m) => market(m)));
+  // one price that fails does not sink the whole check
+  const mks = (await Promise.allSettled(picks.map((m) => market(m)))).map((x) => (x.status === 'fulfilled' ? x.value : { price: NaN }));
+  const worse = (v, b) => (v.level === 'red') !== (b.level === 'red') ? v.level === 'red' : v.rel > b.rel;   // red first, then the higher price
   for (const [i, mint] of picks.entries()) {
     const mk = mks[i];
-    const v = C.checkBuy(trades, mint, mk.price, Date.now(), mk.vol24);
-    if (v.flagged && (!best || (v.level === 'red') > (best.level === 'red') || v.rel > best.rel)) best = { ...v, mint, pool: mk.pool };
+    if (!(mk.price > 0)) continue;
+    const v = C.checkBuy(tradesAll, mint, mk.price, Date.now(), mk.vol24);
+    if (v.flagged && (!best || worse(v, best))) best = { ...v, mint, pool: mk.pool };
   }
   // your own record per signal (closed buys), for the card, the notices and the settings page
   const prof = Mind.profile(trades, rp, Date.now(), best ? best.rel : NaN);
   // the rest of your game: signals that can be seen before the buy's size is known
   const buying = [...candidates, ...keys.filter((k) => held.has(k))].find((m) => m !== sellHint) || null;
+  // the page gives up after 8 s and lets the buy through: then nothing here may count as shown
+  if (Date.now() - t0 > 7000) return { error: 'late' };
   const signals = [];
   for (const f of Mind.pending(trades, buying)) {
     const mode = G[f.id];
@@ -132,18 +148,26 @@ async function check({ wallet, candidates = [], keys = [], sellHint = null }) {
 
 // ---------- the Sophr log (chrome.storage `log`, newest first, at most 300 entries; see src/log.js)
 const LOG_MAX = 300;
-async function addLog(e) {
-  const log = await store.get('log', []);
-  log.unshift(e);
-  await store.set('log', log.slice(0, LOG_MAX));
-  return e.id;
+// every read-modify-write of the log goes through this queue, so no writer overwrites another's entry
+let logQ = Promise.resolve();
+function withLog(fn) {
+  const run = logQ.then(async () => { const log = await store.get('log', []); const r = await fn(log); if (r && r.write) await store.set('log', log.slice(0, LOG_MAX)); return r && r.value; });
+  logQ = run.catch(() => {});
+  return run;
 }
+const addLog = (e) => withLog((log) => {
+  if (log.some((x) => x.id === e.id)) return { value: e.id };
+  log.unshift(e);
+  return { write: true, value: e.id };
+});
 /** A card or notice the user saw before signing. A card waits for the user's choice (DECISION); a notice lets the buy go. */
 async function logShown(best, signals, buying, trades) {
   const card = (best && best.mode === 'block') || signals.some((x) => x.mode === 'block');
   const mint = best ? best.mint : buying;
   let price = best ? best.priceNow : NaN, pool = best ? best.pool : null;
-  if (!best && mint) { try { const mk = await market(mint); price = mk.price; pool = mk.pool; } catch (e) { /* no price: no counterfactual */ } }
+  if (!best && mint) {   // a price for the counterfactual, but never at the cost of a slow card
+    try { const mk = await Promise.race([market(mint), new Promise((_, no) => setTimeout(no, 1500))]); price = mk.price; pool = mk.pool; } catch (e) { /* no price: no counterfactual */ }
+  }
   const items = (best ? [{ id: 'chase', mode: best.mode, level: best.level }] : []).concat(signals.map((x) => ({ id: x.id, mode: x.mode })));
   return addLog({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), kind: card ? 'card' : 'notice',
     mint, symbol: best ? best.symbol : mint ? await symbol(mint) : null, rel: best ? best.rel : NaN, price, pool, items,
@@ -172,7 +196,11 @@ async function buildLog() {
     if (e.decision !== 'cancel' || !e.pool || !(e.price > 0) || (e.cf && e.cf.final) || now - e.ts < L.HOUR || fetched >= 12) continue;
     try { fetched++; e.cf = L.counterfactual(e, await CG.ohlcvHour(e.pool, Math.min(now, e.ts + 26 * L.HOUR)), prices[e.mint], now); dirty = true; } catch (err) { /* try again next visit */ }
   }
-  if (dirty) await store.set('log', log);
+  // merge the new outcomes into the log as it is now: entries and decisions written meanwhile stay
+  if (dirty) {
+    const cfs = new Map(log.filter((e) => e.cf).map((e) => [e.id, e.cf]));
+    await withLog((cur) => { for (const e of cur) if (cfs.has(e.id) && !(e.cf && e.cf.final)) e.cf = cfs.get(e.id); return { write: true }; });
+  }
   const rows = log.map((e) => {
     const row = { ...e, priceNow: prices[e.mint] };
     if (e.decision === 'cancel') row.cf = e.cf ? { ...e.cf, rNow: e.price > 0 && prices[e.mint] ? prices[e.mint] / e.price - 1 : NaN } : { rNow: e.price > 0 && prices[e.mint] ? prices[e.mint] / e.price - 1 : NaN };
@@ -216,7 +244,8 @@ async function warm({ candidates = [], sellHint = null }) {
   if (last && Date.now() - last < WARM_MS) return { ok: true, cached: true };
   mem.warm.set(id, Date.now());
   const h = await history(wallet, false, 10000);   // fresher than the check needs, so the click finds it cached
-  const held = C.heldMints(C.normalizeTrades(h.trades, []));
+  const held = C.heldMints(heldView(h));
+  candidates = addrs(candidates);
   const mints = candidates.filter((m) => held.has(m) && m !== sellHint).slice(0, 3);
   await Promise.all(mints.map((m) => Promise.all([market(m), symbol(m)])));
   return { ok: true, held: mints.length };
@@ -242,15 +271,28 @@ function overrideSummary(overrides, buys) {
 }
 
 /** Watcher: alerts on pyramid buys that already landed (works for any platform, e.g. Axiom). */
-async function watch() {
+let watching = null;
+function watch() {   // one run at a time: a slow run (429s) does not overlap the next alarm
+  if (!watching) watching = watchRun().finally(() => { watching = null; });
+  return watching;
+}
+async function watchRun() {
   const wallet = await store.get('wallet', null);
-  if (!wallet || !(await store.get('watch', true))) return;
+  if (!isAddr(wallet)) return;
+  // while the watcher is off, its clock moves on, so turning it back on does not alert on old buys
+  if (!(await store.get('watch', true))) { await store.set('watchSince', Date.now()); return; }
   const G = await guardModes();
   const since = await store.get('watchSince', Date.now());
   const h = await history(wallet, true);
   const trades = C.normalizeTrades(h.trades, []);
-  const rp = C.replay(trades, null, { eligibleOnly: false });
-  const fresh = G.chase === 'off' ? [] : rp.buys.filter((l) => l.flagged && l.ts > since).slice(-3);
+  const rp = C.replay(heldView(h), null, { eligibleOnly: false });
+  // move the clock first: if anything below fails, the same buys do not alert again every minute
+  const lastTs = rp.buys.length ? rp.buys[rp.buys.length - 1].ts : since;
+  if (lastTs > since) await store.set('watchSince', lastTs);
+  // a buy the user already confirmed on a Sophr card ("Buy anyway") gets no second alert
+  const log = await store.get('log', []);
+  const confirmed = (l) => log.some((e) => e.kind === 'card' && e.decision === 'proceed' && e.mint === l.token && l.ts >= e.ts - 60000 && l.ts <= e.ts + 10 * 60000);
+  const fresh = G.chase === 'off' ? [] : rp.buys.filter((l) => l.flagged && l.ts > since && !confirmed(l)).slice(-3);
   for (const l of fresh) {
     const sym = await symbol(l.token);
     const pop = S.dose[l.rel > 2 ? 2 : l.rel > 1.5 ? 1 : 0];
@@ -281,7 +323,6 @@ async function watch() {
       message: `$${f.usd.toFixed(2)} into ${sym}${Number.isFinite(f.sizeX) ? `, ${f.sizeX.toFixed(1)}× your usual buy` : ''}. ${f.note}.${mineLine(prof[f.id])} Change this in Sophr settings.`,
     });
   }
-  if (rp.buys.length) await store.set('watchSince', Math.max(since, rp.buys[rp.buys.length - 1].ts));
 }
 
 async function state() {
@@ -299,17 +340,19 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     try {
       if (msg.type === 'CHECK') return reply(await check(msg));
       if (msg.type === 'WALLET') {                         // a dApp connected a wallet
-        if (msg.wallet && (await store.get('autoWallet', true))) {
+        if (isAddr(msg.wallet) && (await store.get('autoWallet', true))) {
           const prev = await store.get('wallet', null);
-          if (prev !== msg.wallet) { await store.set('wallet', msg.wallet); await store.set('watchSince', Date.now()); }
+          if (prev !== msg.wallet) { await store.set('wallet', msg.wallet); await store.set('watchSince', Date.now()); await dropOtherHistories(msg.wallet); }
         }
         return reply({ ok: true });
       }
       if (msg.type === 'DECISION') {
-        if (msg.logId) {
-          const log = await store.get('log', []), e = log.find((x) => x.id === msg.logId);
-          if (e && !e.decision) { e.decision = msg.decision === 'proceed' ? 'proceed' : 'cancel'; if (msg.reason) e.reason = String(msg.reason).slice(0, 280); await store.set('log', log); }
-        }
+        if (msg.logId) await withLog((log) => {
+          const e = log.find((x) => x.id === msg.logId);
+          if (!e || e.decision) return null;
+          e.decision = msg.decision === 'proceed' ? 'proceed' : 'cancel'; if (msg.reason) e.reason = String(msg.reason).slice(0, 280);
+          return { write: true };
+        });
         if (msg.decision === 'proceed') {
           const o = await store.get('overrides', []);
           o.unshift({ ts: Date.now(), mint: msg.mint, symbol: msg.symbol, rel: msg.rel, level: msg.level, signal: msg.signal || 'chase', reason: String(msg.reason || '').slice(0, 280), site: msg.site });
@@ -325,10 +368,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (msg.type === 'LOG') return reply(await buildLog());
       if (msg.type === 'REPLAY_FETCH') {
         const now = Date.now();
+        if (!isAddr(msg.wallet)) return reply({ error: 'That does not look like a Solana address.' });
         const [trades, pnl] = await Promise.all([CG.walletTrades(msg.wallet, now - HISTORY_DAYS * DAY, now), CG.walletPnl(msg.wallet)]);
         return reply({ trades, pnl });
       }
-      if (msg.type === 'POOL_BASE') return reply({ mint: await poolBase(msg.pool) });
+      if (msg.type === 'POOL_BASE') return reply(isAddr(msg.pool) ? { mint: await poolBase(msg.pool) } : { error: 'bad pool' });
       if (msg.type === 'WARM') return reply(await warm(msg));
       if (msg.type === 'TEST_KEY') { await CG.get('/key', {}, { direct: true }); return reply({ ok: true }); }
       if (msg.type === 'TEST_PROXY') { await CG.tokenPrice(C.SOL); return reply({ ok: true }); }
@@ -343,5 +387,14 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   if (d.reason === 'install') { await store.set('watchSince', Date.now()); await store.set('installedAt', Date.now()); chrome.runtime.openOptionsPage(); }
   else if (!(await store.get('installedAt', null))) await store.set('installedAt', Date.now());
 });
-chrome.runtime.onStartup.addListener(() => chrome.alarms.create('tilt-watch', { periodInMinutes: 1 }));
+chrome.runtime.onStartup.addListener(async () => { chrome.alarms.create('tilt-watch', { periodInMinutes: 1 }); await dropOtherHistories(await store.get('wallet', null)); });
+// the settings page saves the wallet straight to storage: clean up there too
+chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.wallet && c.wallet.newValue !== c.wallet.oldValue) { mem.hist.clear(); dropOtherHistories(c.wallet.newValue).catch(() => {}); } });
+
+/** Cached histories of wallets that are not the current one (a few MB each) are removed. */
+async function dropOtherHistories(keep) {
+  const all = await chrome.storage.local.get(null);
+  const old = Object.keys(all).filter((k) => k.startsWith('hist:') && k !== 'hist:' + keep);
+  if (old.length) await chrome.storage.local.remove(old);
+}
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'tilt-watch') watch().catch(() => {}); });

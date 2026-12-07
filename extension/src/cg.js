@@ -9,22 +9,30 @@
   const PROXY = 'https://sophr.vercel.app/api/cg';
   const DAY = 86400000;
 
+  // an own key that Coingecko refused (typo, expired, out of credits) is set aside, so Sophr keeps guarding
+  // through its own server instead of failing every check; settings shows why
+  let badKey = null;
   async function ownKey() {
     const { cgKey } = await chrome.storage.local.get('cgKey');
-    return cgKey || null;
+    return cgKey && cgKey !== badKey ? cgKey : null;
   }
 
   async function get(path, params = {}, { direct = false } = {}) {
-    const key = await ownKey();
+    const key = direct ? (await chrome.storage.local.get('cgKey')).cgKey || null : await ownKey();
     if (direct && !key) throw new Error('No own Coingecko key set.');
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
     const url = `${key ? BASE : PROXY}${path}${qs.toString() ? '?' + qs : ''}`;
     const headers = key ? { 'x-cg-pro-api-key': key, accept: 'application/json' } : { accept: 'application/json' };
     for (let attempt = 0; attempt < 5; attempt++) {
       let r;
-      try { r = await fetch(url, { headers }); }
+      try { r = await fetch(url, { headers, signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }); }
       catch (e) { await sleep(1500 * (attempt + 1)); continue; }
-      if (r.status === 429) { await sleep(5000); continue; }
+      if (key && !direct && (r.status === 401 || r.status === 403)) {
+        badKey = key;
+        try { await chrome.storage.local.set({ cgKeyError: `Coingecko refused your key (${r.status}). Sophr uses its own server until you replace it.` }); } catch (e) { /* page without storage */ }
+        return get(path, params);
+      }
+      if (r.status === 429) { const ra = +r.headers.get('retry-after'); await sleep(Math.min(8000, (ra > 0 ? ra * 1000 : 3000) + Math.random() * 1000)); continue; }
       if (!r.ok) {
         let detail = '';
         try { const j = await r.json(); detail = (j.status && j.status.error_message) || j.error || ''; } catch (e) { /* no body */ }
@@ -35,18 +43,20 @@
     throw new Error(`Coingecko unreachable (${redact(path)})`);
   }
   const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
-  const unix = (ms) => Math.floor(ms / 1000);   // the API wants UNIX seconds (or a plain date)
+  // the API wants UNIX seconds; whole minutes, so repeat requests share one URL and the Sophr proxy's edge cache can answer them
+  // from and to both round down to the minute: a 30-day window keeps its width and never reaches into the future
+  const minDown = (ms) => Math.floor(ms / 60000) * 60, minUp = (ms) => Math.ceil(ms / 60000) * 60;
   const redact = (p) => p.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, '…');
 
   /** Wallet trades between fromMs and toMs (30-day windows, cursor pagination). Returns API attributes. */
-  async function walletTrades(wallet, fromMs, toMs = Date.now(), maxPagesPerWindow = 10) {
+  async function walletTrades(wallet, fromMs, toMs = Date.now(), maxPagesPerWindow = 25) {
     const out = [];
     toMs = Math.min(toMs, Date.now() - 5000);   // 'to' may not be in the future
     for (let start = fromMs; start < toMs; start += 30 * DAY) {
       const end = Math.min(start + 30 * DAY, toMs);
       let cursor;
       for (let page = 0; page < maxPagesPerWindow; page++) {
-        const j = await get(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: unix(start), to: unix(end), per_page: 300, cursor });
+        const j = await get(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: minDown(start), to: minDown(end), per_page: 300, cursor });
         for (const x of j.data || []) out.push(x.attributes);
         cursor = j.meta && j.meta.next_cursor;
         if (!cursor) break;
@@ -94,7 +104,7 @@
 
   /** Hourly USD candles of a pool's base token, ending before `beforeMs`. Returns ohlcv_list ([sec, o, h, l, c, v]). */
   async function ohlcvHour(pool, beforeMs, limit = 30) {
-    const j = await get(`/onchain/networks/solana/pools/${pool}/ohlcv/hour`, { aggregate: 1, before_timestamp: unix(beforeMs), limit, currency: 'usd' });
+    const j = await get(`/onchain/networks/solana/pools/${pool}/ohlcv/hour`, { aggregate: 1, before_timestamp: minUp(beforeMs), limit, currency: 'usd' });
     return (j.data && j.data.attributes && j.data.attributes.ohlcv_list) || [];
   }
 

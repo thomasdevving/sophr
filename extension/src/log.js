@@ -69,6 +69,8 @@
         s.cancel.n++;
         const x = e.cf && e.cf.r24h;
         if (Number.isFinite(x)) { s.cancel.known++; r24.push(x); x < 0 ? s.cancel.down++ : s.cancel.up++; const u = Number.isFinite(e.usual) ? e.usual : usual; if (Number.isFinite(u)) s.cancel.usd += x * u; }
+      } else if (e.kind === 'card' && !e.decision) {
+        continue;   // a card nobody answered (page closed, or the check ran late) is neither a buy nor a notice
       } else {
         const g = e.decision === 'proceed' ? s.proceed : s.notice;
         g.n++;

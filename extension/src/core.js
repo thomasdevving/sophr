@@ -27,18 +27,24 @@
   const num = (x) => { const v = typeof x === 'number' ? x : parseFloat(x); return Number.isFinite(v) ? v : NaN; };
 
   /** Coingecko wallet trades (attributes objects) -> clean, sorted trades. */
-  function normalizeTrades(raw, pnlStats) {
+  function normalizeTrades(raw, pnlStats, opts = {}) {
     const stable = new Set(STABLE_MINTS);
     for (const p of pnlStats || []) if (STABLE_SYMBOLS.has(String(p.symbol || '').toUpperCase())) stable.add(p.address);
     const out = [];
     for (let idx = 0; idx < raw.length; idx++) {
       const t = raw[idx];
-      if (t.is_anomalous) continue;
+      if (t.is_anomalous && !opts.keepUnpricedSells) continue;
       const buy = t.kind === 'buy';
+      if (t.is_anomalous && buy) continue;
       const token = buy ? t.to_token_address : t.from_token_address;
       const units = num(buy ? t.to_token_amount : t.from_token_amount);
       const px = num(buy ? t.price_to_in_usd : t.price_from_in_usd);
       const usd = num(t.volume_in_usd);
+      if (opts.keepUnpricedSells && !buy && token !== SOL && !stable.has(token) && units > 0 && (t.is_anomalous || !(usd > 0) || !(px > 0))) {
+        // a sale Coingecko could not price still sold the units: keep it for "do you still hold this?", nothing else
+        out.push({ ts: Date.parse(t.block_timestamp), kind: 'sell', token, units, px: NaN, usd: 0, pool: t.pool_address, idx, vol24: NaN, unpriced: true });
+        continue;
+      }
       if (token === SOL || stable.has(token) || !(usd > 0) || !(px > 0) || !(units > 0)) continue;
       out.push({ ts: Date.parse(t.block_timestamp), kind: buy ? 'buy' : 'sell', token, units, px, usd, pool: t.pool_address, idx, vol24: num(t.vol24) });
     }
@@ -112,6 +118,7 @@
           for (const l of lots) {
             if (l.open <= 0) continue;
             const q = l.open * fr;
+            if (t.unpriced) { l.open -= q; if (l.exitTs === null && l.open <= 0.01 * l.units0) l.exitTs = t.ts; continue; }   // sold, at a price nobody knows
             const r = q * (t.px - l.usd / l.units0);
             l.open -= q; l.proceeds += q * t.px; l.realized += r;
             if (l.exitTs === null && l.open <= 0.01 * l.units0) l.exitTs = t.ts;
@@ -131,7 +138,7 @@
 
     // mark leftovers at pNow (or the last trade price when no exit info), compute lot returns
     const lastPx = new Map();
-    for (const t of trades) lastPx.set(t.token, t.px);
+    for (const t of trades) if (!t.unpriced) lastPx.set(t.token, t.px);
     const endTs = trades.length ? trades[trades.length - 1].ts : Date.now();
     let ua = 0, ub = 0;
     for (const l of buys) {

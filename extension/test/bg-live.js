@@ -8,12 +8,12 @@ const wallet = path.basename(process.argv[2], '.json');
 const storage = { cgKey: key, wallet, watch: true, watchSince: Date.now() - 7 * 86400000 };
 let listener; const notes = [];
 const chrome = {
-  storage: { local: { get: async (k) => (typeof k === 'string' ? { [k]: storage[k] } : Object.fromEntries((k || []).map((x) => [x, storage[x]]))), set: async (o) => Object.assign(storage, o) } },
+  storage: { onChanged: { addListener() {} }, local: { remove: async (k) => { for (const x of [].concat(k)) delete storage[x]; }, get: async (k) => (typeof k === 'string' ? { [k]: storage[k] } : Object.fromEntries((k || []).map((x) => [x, storage[x]]))), set: async (o) => Object.assign(storage, o) } },
   runtime: { onMessage: { addListener: (f) => (listener = f) }, onInstalled: { addListener() {} }, onStartup: { addListener() {} }, openOptionsPage() {} },
   alarms: { create() {}, onAlarm: { addListener() {} } },
   notifications: { create: (id, o) => notes.push(o) },
 };
-const ctx = { chrome, fetch, URLSearchParams, setTimeout, console, Date, Math, JSON, Promise, Map, Set, Number, String, Object, Array, Error, parseFloat, isNaN };
+const ctx = { chrome, fetch, AbortSignal, URLSearchParams, setTimeout, console, Date, Math, JSON, Promise, Map, Set, Number, String, Object, Array, Error, parseFloat, isNaN };
 ctx.self = ctx; ctx.globalThis = ctx;
 ctx.importScripts = (...fs_) => fs_.forEach((f) => vm.runInContext(fs.readFileSync(path.join(EXT, f), 'utf8'), ctx));
 vm.createContext(ctx);
