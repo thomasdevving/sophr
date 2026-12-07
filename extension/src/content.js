@@ -343,17 +343,24 @@
 
   // ---------- experimental: axiom.trade click guard (no wallet popup there to hook)
   if (/(^|\.)axiom\.trade$/.test(location.hostname)) {
-    let bypass = false;
-    document.addEventListener('click', async (e) => {
-      if (bypass) return;
+    // The click has to be stopped synchronously: after any await the event has already reached Axiom.
+    // So the setting is read up front and kept current, and a click that arrives while a check runs is swallowed.
+    let enabled = true, bypass = false, busy = false;
+    chrome.storage.local.get('axiomGuard').then((r) => { enabled = r.axiomGuard !== false; }).catch(() => {});
+    chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.axiomGuard) enabled = c.axiomGuard.newValue !== false; });
+    document.addEventListener('click', (e) => {
+      if (bypass || !enabled) return;
       const btn = e.target.closest && e.target.closest('button');
       if (!btn || !/^\s*buy\b/i.test(btn.textContent || '')) return;
-      const { axiomGuard = true } = await chrome.storage.local.get('axiomGuard').catch(() => ({}));
-      if (!axiomGuard) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      let allow = true;
-      try { allow = await present(await runCheck({})); } catch (err) { allow = true; }
-      if (allow) { bypass = true; btn.click(); setTimeout(() => { bypass = false; }, 0); }
+      if (busy) return;
+      busy = true;
+      (async () => {
+        let allow = true;
+        try { allow = await present(await runCheck({})); } catch (err) { allow = true; }
+        busy = false;
+        if (allow && btn.isConnected) { bypass = true; try { btn.click(); } finally { bypass = false; } }
+      })();
     }, true);
   }
 })();
