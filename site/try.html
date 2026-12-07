@@ -116,8 +116,8 @@
 
   @media (max-width: 1100px) { .smain { grid-template-columns: 1fr 280px; } .tok .kv:nth-of-type(n+4) { display: none; } }
   @media (max-width: 900px) {
-    .page { grid-template-columns: 1fr; } .guide { border-right: 0; border-bottom: 1px solid var(--line); }
-    .smain { grid-template-columns: 1fr; } .left { grid-template-rows: 64px 220px auto; border-right: 0; }
+    .page { grid-template-columns: minmax(0, 1fr); } .guide { border-right: 0; border-bottom: 1px solid var(--line); }
+    .smain { grid-template-columns: minmax(0, 1fr); } .screen nav { display: none; } .tok .kv:nth-of-type(n+3) { display: none; } .left { grid-template-rows: 64px 220px auto; border-right: 0; }
     .bar nav a:not(:last-child) { display: none; } .wpop { left: 16px; right: 16px; width: auto; }
   }
   @media (prefers-reduced-motion: reduce) { #buy.hint::after, .wpop { animation: none; } }
