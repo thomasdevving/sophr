@@ -74,7 +74,7 @@ a { color: inherit; }
 /* the three promises, right under the download: what a trader checks before letting anything near the wallet */
 .promise { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 26px; margin: 26px 0 0; padding: 0; list-style: none; font: 500 12.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
 .promise li { display: inline-flex; align-items: center; gap: 9px; }
-.promise li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sophr); box-shadow: 0 0 10px rgba(62, 224, 143, .55); }
+.promise li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sophr); }
 .cta { display: inline-flex; align-items: center; gap: 16px; padding: 6px 6px 6px 26px; border-radius: 999px; background: #f4f7f4; color: #06100b; font: 600 16px/1 var(--sans); text-decoration: none; transition: transform .15s var(--ease), background .2s; }
 .cta:hover { background: #fff; }
 .ctaIcon { width: 44px; height: 44px; border-radius: 50%; background: #06100b; color: #f4f7f4; display: grid; place-items: center; transition: transform .3s var(--ease); }
