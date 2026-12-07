@@ -1,7 +1,7 @@
 /* Sophr proxy for the Coingecko Pro on-chain API.
  * The key lives only in the Vercel environment (COINGECKO_API_KEY); the extension never sees it.
  * Only the read-only endpoints Sophr uses are forwarded, with a fixed set of query parameters.
- * Requests are rate-limited per IP (IPv6 per /64) and against a global per-minute and per-day budget: always per
+ * Requests are rate-limited per IP (IPv6 per /64, per minute and per day) and against a global per-minute and per-day budget: always per
  * instance, and across instances in the shared store when there is one (Upstash). Other websites are refused. Nothing about the request is logged.
  * Responses are cached at Vercel's edge (public on-chain data); timestamps are snapped to the minute so they hit.
  */
@@ -33,11 +33,14 @@ function clientOf(req) {
   const id = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') + '::/64' : ip;
   return crypto.createHash('sha256').update('sophr|' + id).digest('base64url').slice(0, 16);   // counters never hold the address itself
 }
-/** Per IP per minute on this instance; a quick first stop before the shared counters. */
+/** Per IP per minute and per UTC day on this instance; a quick first stop before the shared counters. */
 function limitedLocal(ip, now) {
-  const h = hits.get(ip);
-  if (!h || now - h.start > 60000) { if (hits.size > 5000) hits.clear(); hits.set(ip, { start: now, n: 1 }); return null; }
-  return ++h.n > B.IP_MIN ? 'ip' : null;
+  const d = Math.floor(now / 86400000);
+  let h = hits.get(ip);
+  if (!h || h.d !== d) { if (!h && hits.size > 20000) hits.clear(); h = { start: now, n: 0, d, nd: 0 }; hits.set(ip, h); }
+  if (now - h.start > 60000) { h.start = now; h.n = 0; }
+  h.n++; h.nd++;
+  return h.nd > B.IP_DAY ? 'ipday' : h.n > B.IP_MIN ? 'ip' : null;
 }
 async function limited(ip, now = Date.now()) { return limitedLocal(ip, now) || B.take(ip, now); }
 // browsers send an Origin: requests from other websites are refused before they cost anything (the extension's
@@ -66,7 +69,11 @@ module.exports = async (req, res) => {
   const key = process.env.COINGECKO_API_KEY;
   if (!key) return send(503, { error: 'Proxy not configured' });
   const lim = await limited(clientOf(req));
-  if (lim) return send(429, { error: lim === 'all' ? 'Sophr server is busy' : 'Too many requests' }, { 'retry-after': lim === 'all' ? '60' : '20', 'cache-control': 'no-store' });
+  if (lim) {
+    const toMidnight = String(Math.ceil((86400000 - (Date.now() % 86400000)) / 1000));
+    const [error, after] = lim === 'all' ? ['Sophr server is busy', '60'] : lim === 'ipday' ? ['Daily limit reached for this connection', toMidnight] : ['Too many requests', '20'];
+    return send(429, { error }, { 'retry-after': after, 'cache-control': 'no-store' });
+  }
   try {
     const r = await fetch(UPSTREAM + path + (qs.toString() ? '?' + qs : ''), { headers: { 'x-cg-pro-api-key': key, accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
     const body = await r.text();
