@@ -34,9 +34,17 @@ async function history(wallet, force = false, maxAge = FRESH_MS) {
   return p;
 }
 async function loadHistory(wallet, force, maxAge) {
-  let h = mem.hist.get(wallet) || (await store.get('hist:' + wallet, null));
+  let h = mem.hist.get(wallet);
+  if (!h) {
+    // the history (a few MB) is written only when it changed; when it was last topped up is a small key of its own
+    const got = await chrome.storage.local.get(['hist:' + wallet, 'histTo:' + wallet]);
+    h = got['hist:' + wallet] || null;
+    const to = got['histTo:' + wallet];
+    if (h && to > h.fetchedTo) h = { ...h, fetchedTo: to, checkedAt: to };
+  }
   const now = Date.now();
   if (h && !force && now - h.checkedAt < maxAge) return h;
+  let changed = true;
   if (!h || now - h.fetchedTo > 25 * DAY) {
     const trades = (await CG.walletTrades(wallet, now - HISTORY_DAYS * DAY, now)).map(slim);
     h = { trades, fetchedTo: now, checkedAt: now };
@@ -45,10 +53,12 @@ async function loadHistory(wallet, force, maxAge) {
     const seen = new Set(h.trades.map(key));
     const add = fresh.filter((t) => !seen.has(key(t)));
     const cutoff = now - HISTORY_DAYS * DAY;
-    h = { trades: add.concat(h.trades).filter((t) => Date.parse(t.block_timestamp) >= cutoff), fetchedTo: now, checkedAt: now };
+    changed = add.length > 0 || h.trades.some((t) => Date.parse(t.block_timestamp) < cutoff);
+    h = { trades: changed ? add.concat(h.trades).filter((t) => Date.parse(t.block_timestamp) >= cutoff) : h.trades, fetchedTo: now, checkedAt: now };
   }
   mem.hist.set(wallet, h);
-  await store.set('hist:' + wallet, h);
+  if (changed) await chrome.storage.local.set({ ['hist:' + wallet]: h, ['histTo:' + wallet]: now });
+  else await store.set('histTo:' + wallet, now);
   return h;
 }
 
@@ -281,14 +291,29 @@ function watch() {   // one run at a time: a slow run (429s) does not overlap th
   if (!watching) watching = watchRun().finally(() => { watching = null; });
   return watching;
 }
+// The watcher looks every minute while you trade (a trading site was in use in the last 15 minutes), and every
+// 10 minutes otherwise, so an idle browser does not spend the shared Coingecko budget once a minute.
+const ACTIVE_MS = 15 * 60000, IDLE_EVERY = 10 * 60000;
+// kept in session storage: it survives the worker going to sleep between alarms, not a browser restart
+const session = {
+  get: async (k) => { try { return await chrome.storage.session.get(k); } catch (e) { return {}; } },
+  set: async (o) => { try { await chrome.storage.session.set(o); } catch (e) { /* no session storage: always active */ } },
+};
+async function active(now = Date.now()) {
+  const { lastActive = 0, watchRanAt = 0 } = await session.get(['lastActive', 'watchRanAt']);
+  return now - lastActive < ACTIVE_MS || now - watchRanAt >= IDLE_EVERY;
+}
+const markActive = () => session.set({ lastActive: Date.now() });
 async function watchRun() {
   const wallet = await store.get('wallet', null);
   if (!isAddr(wallet)) return;
+  if (!(await active())) return;
+  await session.set({ watchRanAt: Date.now() });
   // while the watcher is off, its clock moves on, so turning it back on does not alert on old buys
   if (!(await store.get('watch', true))) { await store.set('watchSince', Date.now()); return; }
   const G = await guardModes();
   const since = await store.get('watchSince', Date.now());
-  const h = await history(wallet, true);
+  const h = await history(wallet, false, 30000);
   const trades = C.normalizeTrades(h.trades, []);
   const rp = C.replay(heldView(h), null, { eligibleOnly: false });
   // move the clock first: if anything below fails, the same buys do not alert again every minute
@@ -343,11 +368,15 @@ async function state() {
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   (async () => {
     try {
+      if (msg.type === 'CHECK' || msg.type === 'WARM') markActive();   // someone is trading: the watcher looks every minute
       if (msg.type === 'CHECK') return reply(await check(msg));
       if (msg.type === 'WALLET') {                         // a dApp connected a wallet
-        if (isAddr(msg.wallet) && (await store.get('autoWallet', true))) {
+        // the top frame only; the first wallet is taken as it is, a different one only after you say so (any page
+        // can fake a wallet provider, and a silent switch would point every check at someone else's history)
+        if (sender.frameId === 0 && isAddr(msg.wallet) && (await store.get('autoWallet', true))) {
           const prev = await store.get('wallet', null);
-          if (prev !== msg.wallet) { await store.set('wallet', msg.wallet); await store.set('watchSince', Date.now()); await dropOtherHistories(msg.wallet); }
+          if (!prev) await useWallet(msg.wallet);
+          else if (prev !== msg.wallet) await askSwitch(prev, msg.wallet, sender);
         }
         return reply({ ok: true });
       }
@@ -392,6 +421,33 @@ chrome.runtime.onInstalled.addListener(async (d) => {
   // versions before 0.1.0 could hold an own Coingecko key; that option is gone, so the key is not kept around
   await chrome.storage.local.remove(['cgKey', 'cgKeyError', 'axiomGuard']);
 });
+async function useWallet(w) {
+  await store.set('wallet', w); await store.set('watchSince', Date.now()); await dropOtherHistories(w);
+}
+const shortA = (a) => a.slice(0, 4) + '…' + a.slice(-4);
+/** A site connected a wallet other than the one Sophr checks: ask once (per wallet, per 10 minutes) before switching. */
+async function askSwitch(prev, next, sender) {
+  const p = await store.get('pendingWallet', null);
+  if (p && p.wallet === next && Date.now() - p.ts < 10 * 60000) return;
+  let site = '';
+  try { site = new URL(sender.url || sender.origin).hostname; } catch (e) { /* no url */ }
+  await store.set('pendingWallet', { wallet: next, ts: Date.now(), site });
+  chrome.notifications.create('sophr-wallet', {
+    type: 'basic', iconUrl: 'icons/128.png', requireInteraction: true, priority: 1,
+    title: 'Check a different wallet?',
+    message: `${site || 'A site'} connected ${shortA(next)}. Sophr checks ${shortA(prev)} now.`,
+    buttons: [{ title: `Switch to ${shortA(next)}` }, { title: `Keep ${shortA(prev)}` }],
+  });
+}
+chrome.notifications.onButtonClicked.addListener(async (id, i) => {
+  if (id !== 'sophr-wallet') return;
+  const p = await store.get('pendingWallet', null);
+  if (i === 0 && p && isAddr(p.wallet)) await useWallet(p.wallet);
+  await chrome.storage.local.remove('pendingWallet');
+  chrome.notifications.clear(id);
+});
+chrome.notifications.onClosed.addListener((id) => { if (id === 'sophr-wallet') chrome.storage.local.remove('pendingWallet'); });
+
 /** Fetch or top up the wallet history ahead of time, so the first buy check of a session does not wait for it. */
 async function prefetch(wallet) {
   if (!isAddr(wallet)) return;
@@ -413,8 +469,9 @@ chrome.storage.onChanged.addListener((c, area) => {
 
 /** Cached histories of wallets that are not the current one (a few MB each) are removed. */
 async function dropOtherHistories(keep) {
-  const all = await chrome.storage.local.get(null);
-  const old = Object.keys(all).filter((k) => k.startsWith('hist:') && k !== 'hist:' + keep);
+  // only the key names are needed: getKeys (Chrome 130+) does not read the histories themselves
+  const names = chrome.storage.local.getKeys ? await chrome.storage.local.getKeys() : Object.keys(await chrome.storage.local.get(null));
+  const old = names.filter((k) => (k.startsWith('hist:') && k !== 'hist:' + keep) || (k.startsWith('histTo:') && k !== 'histTo:' + keep));
   if (old.length) await chrome.storage.local.remove(old);
 }
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'tilt-watch') watch().catch(() => {}); });

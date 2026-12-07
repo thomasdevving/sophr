@@ -89,7 +89,9 @@
     const d = m.data || {};
     if (d.type === 'wallet') {
       if (typeof d.wallet !== 'string' || !B58.test(d.wallet)) return;
-      send({ type: 'WALLET', wallet: d.wallet }); walletSeen = true; startWarm(); warmUp(true); return;
+      // only the page itself names the wallet, never a frame inside it (an ad or widget could fake a provider)
+      if (window === window.top) send({ type: 'WALLET', wallet: d.wallet });
+      walletSeen = true; startWarm(); warmUp(true); return;
     }
     if (d.type !== 'check' || typeof d.id !== 'string') return;
     // keep beating while this check or its card is open: the hook lets the buy through only if we go quiet

@@ -10,7 +10,7 @@ const chrome = {
   storage: { onChanged: { addListener() {} }, local: { remove: async (k) => { for (const x of [].concat(k)) delete storage[x]; }, get: async (k) => (typeof k === 'string' ? { [k]: storage[k] } : Object.fromEntries((k || []).map((x) => [x, storage[x]]))), set: async (o) => Object.assign(storage, o) } },
   runtime: { onMessage: { addListener: (f) => (listener = f) }, onInstalled: { addListener() {} }, onStartup: { addListener() {} }, openOptionsPage() {} },
   alarms: { create() {}, onAlarm: { addListener() {} } },
-  notifications: { create: (id, o) => notes.push(o) },
+  notifications: { create: (id, o) => notes.push(o), clear() {}, onButtonClicked: { addListener() {} }, onClosed: { addListener() {} } },
 };
 const ctx = { chrome, fetch, AbortSignal, URLSearchParams, setTimeout, console, Date, Math, JSON, Promise, Map, Set, Number, String, Object, Array, Error, parseFloat, isNaN };
 ctx.self = ctx; ctx.globalThis = ctx;
