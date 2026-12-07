@@ -40,12 +40,12 @@ WHY ADDING TO A WINNER IS STOPPED
 On independent wallets we never trained on, add-ons above 1.1× the first entry returned a median −53%. All other buys returned −6%. A rule that blocked those add-ons beat just trading smaller for 67% of 612 wallets, and for 67% of 778 fresh wallets checked later. The pre-registrations, scripts and results are public.
 
 WHAT YOU GET
-• The card. It opens before your wallet does, and shows how far above your entry you are, what add-ons at that level did, and how your own add-ons went.
+• The card. When a buy matches a habit you set to block, it opens before your wallet does and shows what that habit has cost you.
 • Your game. Sizing up after a loss, jumping straight back in, long sessions, overtrading and more, each with your own record. For every habit you choose off, notice or block and set your own threshold (each starts at the recommended value), or take Sophr's suggestions based on what each habit cost you.
 • Notices. A short note in the corner while your buy goes through, for habits you want to see but not stop.
 • The Sophr log. For every time Sophr stepped in, it shows what the token did after you cancelled, and what your buy did when you went ahead. When Sophr was wrong, the log says so.
 • The replay. It plays back a real, anonymized wallet's 90 days, with and without Sophr.
-• Axiom. An optional click guard checks a Buy click before the order is sent, and a watcher notifies you after a costly buy lands on platforms with embedded wallets.
+• Axiom and other embedded wallets. These platforms sign without a wallet popup, so Sophr works there in two ways: a watcher notifies you within a minute after a buy that looks like tilt, and an experimental click guard on Axiom checks your Buy click before the order goes out.
 
 READ-ONLY
 Sophr never signs, never sees private keys and never changes a transaction. If it cannot decide within 8 seconds, your transaction goes through as normal. Your settings and log stay in your browser. No account, no analytics, no ads.
@@ -56,8 +56,8 @@ Code and research: https://github.com/thomasdevving/sophr
 Data provided by CoinGecko. Not financial advice.
 ```
 
-**Images** (in `store/images/`, built by `sh store/make_images.sh`)
-- Store icon 128×128: `extension/icons/128.png`
+**Images** (in `store/images/`, built by `sh store/make_images.sh`; all 24-bit PNG without alpha, as the dashboard asks, except the icon)
+- Store icon 128×128: `store/images/icon-128.png` (the mark on 96×96, with the 16 px transparent border Google asks for)
 - Screenshots 1280×800, in this order:
   1. `1-stop.png`: the card stopping an add-on buy.
   2. `2-notice.png`: a notice while the buy goes through.

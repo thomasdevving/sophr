@@ -1,6 +1,6 @@
 """Renders the extension icons (16, 48, 128 px) from the Sophr mark in brand/logo.svg: the green mark on the dark
 rounded square. Also brand/avatar.png (640 px, square, for the Telegram bot's profile picture, which Telegram crops to
-a circle). usage (from the repo root): python3 extension/tools/make_icons.py"""
+a circle), and store/images/icon-128.png for the Chrome Web Store. usage (from the repo root): python3 extension/tools/make_icons.py"""
 import re
 from PIL import Image, ImageDraw
 
@@ -48,3 +48,8 @@ if __name__ == '__main__':
         print(f'wrote extension/icons/{size}.png')
     icon(640, 300, radius=0).save('brand/avatar.png')
     print('wrote brand/avatar.png')
+    # Chrome Web Store icon: 96 x 96 artwork centred on a transparent 128 x 128 canvas
+    store = Image.new('RGBA', (128, 128), (0, 0, 0, 0))
+    store.alpha_composite(icon(96, 57), (16, 16))
+    store.save('store/images/icon-128.png')
+    print('wrote store/images/icon-128.png')
