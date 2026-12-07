@@ -71,6 +71,10 @@ a { color: inherit; }
 .lede { margin: 26px auto 0; max-width: 560px; color: var(--muted); font-size: 18px; line-height: 1.55; text-wrap: pretty; }
 .ctaRow { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 34px; flex-wrap: wrap; }
 .ctaRow.left { justify-content: flex-start; }
+/* the three promises, right under the download: what a trader checks before letting anything near the wallet */
+.promise { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 26px; margin: 26px 0 0; padding: 0; list-style: none; font: 500 12.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.promise li { display: inline-flex; align-items: center; gap: 9px; }
+.promise li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--sophr); box-shadow: 0 0 10px rgba(62, 224, 143, .55); }
 .cta { display: inline-flex; align-items: center; gap: 16px; padding: 6px 6px 6px 26px; border-radius: 999px; background: #f4f7f4; color: #06100b; font: 600 16px/1 var(--sans); text-decoration: none; transition: transform .15s var(--ease), background .2s; }
 .cta:hover { background: #fff; }
 .ctaIcon { width: 44px; height: 44px; border-radius: 50%; background: #06100b; color: #f4f7f4; display: grid; place-items: center; transition: transform .3s var(--ease); }
@@ -79,12 +83,6 @@ a { color: inherit; }
 .ghost { color: var(--muted); font-weight: 500; text-decoration: none; border-bottom: 1px solid var(--edge-hi); padding-bottom: 2px; transition: color .2s, border-color .2s; }
 .ghost:hover { color: var(--text); border-color: var(--sophr); }
 
-.badge { position: absolute; left: max(4vw, calc(50% - 600px)); top: 470px; width: 120px; height: 120px; display: grid; place-items: center; }
-.ring { position: absolute; inset: 0; animation: spin 22s linear infinite; }
-.ring text { font: 600 9.6px var(--sans); letter-spacing: .22em; fill: var(--muted); }
-.badge .core { width: 64px; height: 64px; border-radius: 50%; background: #f4f7f4; display: grid; place-items: center; color: #06100b; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .7); }
-.badge .core svg { width: 22px; height: 28px; overflow: visible; }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* stage: the extension in the middle, glass blocks around it */
 .stage { position: relative; width: min(1120px, 100%); margin-top: 64px; display: flex; justify-content: center; padding-bottom: 80px; }
@@ -354,18 +352,16 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
 /* blur-in on scroll */
 [data-reveal] { opacity: 0; filter: blur(14px); transform: translateY(28px) scale(.985); transition: opacity .9s var(--ease), filter 1s var(--ease), transform 1s var(--ease); transition-delay: calc(var(--d, 0) * 110ms); }
 [data-reveal].in { opacity: 1; filter: blur(0); transform: none; }
-.hero .float, .hero .device, .badge, .heroText { animation: enter 1.2s var(--ease) backwards; }
+.hero .float, .hero .device, .heroText { animation: enter 1.2s var(--ease) backwards; }
 .hero .heroText { animation-delay: .05s; }
 .hero .device { animation-delay: .25s; }
 .hero .f1, .hero .f3 { animation-delay: .45s; }
-.hero .f2, .hero .f4, .badge { animation-delay: .6s; }
-@keyframes enter { from { opacity: 0; filter: blur(16px); translate: 0 30px; } }
+.hero .f2, .hero .f4, @keyframes enter { from { opacity: 0; filter: blur(16px); translate: 0 30px; } }
 
 @media (max-width: 1080px) {
   .f1 { left: -10px; } .f3 { right: -10px; }
   .f2 { left: 0; } .f4 { right: 0; }
-  .badge { display: none; }
-}
+  }
 @media (max-width: 900px) {
   .navL { display: none; }
   .nav { grid-template-columns: auto 1fr; }
