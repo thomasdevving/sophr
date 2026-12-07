@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <!-- The card below is the extension's own code (app/src/inject.js and content.js, copied by scripts/build.sh).
-     app/test/chrome-stub.js stands in for the extension's background, answering with an anonymized research wallet's
+     app/test/chrome-stub.js stands in for the extension's background, answering with a pseudonymized research wallet's
      record; app/test/fake-wallet.js is a Wallet Standard wallet that signs nothing real. -->
 <script>window.SOPHR_EXT_BASE = 'app/';</script>
 <script src="app/src/core.js"></script>
@@ -180,7 +180,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
   <section class="guide" aria-label="How to try it">
     <div>
       <h1>Press Buy. <em>See Sophr step in.</em></h1>
-      <p class="lede">A made-up trading screen with a fake wallet. The card is the extension's real code, judging the buy against an anonymized trader's record from the research. Nothing is signed or sent.</p>
+      <p class="lede">A made-up trading screen with a fake wallet. The card is the extension's real code, judging the buy against a pseudonymized trader's record from the research. Nothing is signed or sent.</p>
     </div>
     <div class="stage">
     <div class="story" id="story" aria-live="polite">
