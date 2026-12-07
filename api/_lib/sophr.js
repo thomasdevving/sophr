@@ -4,6 +4,7 @@
  */
 const C = require('../../extension/src/core.js');
 const Mind = require('../../extension/src/mind.js');
+const B = require('./budget.js');
 require('../../extension/ui/stats.js');
 require('../../extension/ui/habits.js');
 const S = globalThis.SOPHR_STATS, HB = globalThis.SOPHR_HABITS;
@@ -19,6 +20,7 @@ const setDeadline = (ms) => { deadline = Date.now() + ms; };
 class OutOfTime extends Error {}
 
 async function cg(path, params = {}) {
+  if (await B.take()) throw new OutOfTime('Sophr is busy');   // the shared budget that protects the key's quota
   const key = process.env.COINGECKO_API_KEY;
   if (!key) throw new Error('COINGECKO_API_KEY is not set');
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
