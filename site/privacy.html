@@ -33,48 +33,60 @@
 </header>
 <main>
   <h1>Privacy</h1>
-  <p class="faint">Last updated 7 December 2026. Applies to the Sophr Chrome extension and the Sophr Telegram bot.</p>
+  <p class="faint">Last updated 7 December 2026. Applies to the Sophr Chrome extension, the Sophr Telegram bot, buying from the bot with Phantom, and the Sophr Blink.</p>
 
-  <div class="short"><p><b>In short:</b> Sophr reads your public wallet address and the buy you are about to sign. It looks up your public trade history and token prices, and keeps the results in your browser. It never sees private keys, never signs and never moves funds. It has no accounts, no analytics and no ads, and sells nothing.</p></div>
+  <div class="short"><p><b>In short:</b> Sophr reads your public wallet address and the buy you are about to make. It looks up your public trade history and token prices. The extension keeps its results in your browser; the bot keeps a small record per chat until you delete it. Sophr never sees private keys and never signs. It has no accounts, no analytics and no ads, and sells nothing.</p></div>
+
+  <h2>Who is responsible</h2>
+  <p>Sophr is built and run by its developer, <a href="https://github.com/thomasdevving">thomasdevving</a> on GitHub, who decides how this data is used (the controller). For questions or requests about your data, see the end of this page.</p>
 
   <h2>What the extension reads</h2>
   <ul>
-    <li><b>Your public wallet address.</b> Sophr picks it up when you connect a wallet on a site, or when you paste it into settings.</li>
+    <li><b>Your public wallet address.</b> Sophr takes the first wallet you connect on a site (in the page itself, never in a frame inside it), or the one you paste into settings. If a site later connects a different wallet, Sophr asks before it switches.</li>
     <li><b>The transaction you are about to sign.</b> Before your wallet's popup opens, Sophr reads which token the transaction buys, from the transaction's account keys and the page address. It does not change the transaction. It either lets the wallet open, or stops it when you press Cancel.</li>
     <li><b>The page address on trading sites.</b> On sites such as Jupiter, Raydium or Axiom, Sophr reads the address of the token you are looking at, to start fetching its price early. It does not store the page or keep any browsing history.</li>
     <li><b>The label of the button you click.</b> When you click a button, Sophr reads its label (such as "Buy" or "Sell") to tell a sale from a buy, so a sale never gets a warning. The label stays in memory for 15 seconds and is never stored or sent anywhere.</li>
   </ul>
 
+  <h2>What the bot and the Blink read</h2>
+  <ul>
+    <li><b>The bot</b> reads the messages you send it in a private chat: commands, wallet addresses, token addresses or links, and the reason you give when you buy past a warning. It does not work in groups.</li>
+    <li><b>Buying from the bot.</b> When you connect Phantom with <code>/connect</code>, Phantom gives the bot your public address and a session. Each buy builds a swap that Phantom shows you; when you approve it there, Phantom hands the signed transaction back and the bot sends it to Solana.</li>
+    <li><b>The Sophr Blink</b> reads the address of the wallet you connect on the Blink page and the amount you pick.</li>
+  </ul>
+
   <h2>Where it goes</h2>
   <ul>
-    <li><b>The Sophr proxy</b> (<code>sophr.vercel.app/api/cg</code>) receives your wallet address and token addresses. It forwards them to the Coingecko on-chain API to get your public trade history and current prices. The proxy only allows read-only Coingecko endpoints. It keeps no database of requests; Vercel's edge cache holds the public Coingecko answers for a short while (seconds for trades and prices, up to a day for token and pool details), and the proxy counts requests per minute and per day under a one-way hash of your IP address for rate limiting; those counters expire within a day. The host, Vercel, keeps standard request logs for a limited time.</li>
-    <li><b>Coingecko</b> receives the same public addresses as part of those requests. Its own privacy policy applies. The extension never talks to Coingecko directly and holds no API key.</li>
-    <li><b>Nobody else.</b> Sophr shares no data with any other party and does not sell it.</li>
+    <li><b>The Sophr servers</b> (on Vercel, at <code>sophr.vercel.app</code>) receive wallet and token addresses from the extension, the bot and the Blink, to look up public trade history and prices.</li>
+    <li><b>Coingecko</b> receives those public addresses, to return trade history and prices. The extension never talks to Coingecko directly and holds no API key.</li>
+    <li><b>Jupiter</b> receives your wallet address, the token and the amount when you buy through the bot or the Blink, to build the swap.</li>
+    <li><b>A Solana RPC provider</b> receives the transaction you signed in Phantom, when you buy from the bot, to put it on the network. Transactions on Solana are public.</li>
+    <li><b>Upstash</b> stores the bot's records and the counters below (see "What is kept").</li>
+    <li><b>Telegram</b> delivers your messages to the bot. <b>Phantom</b> shows you each swap and signs it. <b>Vercel</b> hosts the site and servers and keeps standard request logs for a limited time.</li>
+    <li>Each of these has its own privacy policy. Sophr shares no data with anyone else and sells nothing.</li>
   </ul>
 
-  <h2>What is kept, and where</h2>
-  <ul>
-    <li><b>Only in your browser</b> (<code>chrome.storage.local</code>): your settings, your wallet address, a cache of your trade history, and the Sophr log. The log records each card and notice, what you chose, the reason you typed and what happened after.</li>
-    <li>Uninstalling the extension deletes all of it.</li>
-  </ul>
+  <h2>What is public for good</h2>
+  <p>When you buy past a warning through the bot or the Blink, the reason you give is written onchain with the buy, in a memo. Anyone can read it, and it cannot be deleted. Sophr tells you this before you type it.</p>
 
-  <h2>The Telegram bot</h2>
+  <h2>What is kept, and for how long</h2>
   <ul>
-    <li>The bot reads the messages you send it: commands, wallet addresses and token addresses or links. Telegram delivers them under its own privacy policy.</li>
-    <li>It looks up public trade history and prices through Coingecko, like the extension does.</li>
-    <li>If you use <code>/wallet</code> or <code>/watch</code>, it stores your chat id with your wallet address and alert settings, so it can answer and alert you later. Nothing else is stored.</li>
-    <li><code>/forget</code> deletes that record right away.</li>
+    <li><b>The extension</b> keeps your settings, your wallet address, a cache of your trade history and the Sophr log only in your browser (<code>chrome.storage.local</code>). The log records each card and notice, what you chose, the reason you typed and what happened after. Uninstalling the extension deletes all of it.</li>
+    <li><b>The bot, per chat</b>: your chat id with your wallet address and alert settings; if you connected Phantom, your public address, Phantom's public encryption key and the session (the bot's own encryption key is derived from a server secret and never stored); and while you are deciding on a buy, the token and the warning. Kept until you send <code>/forget</code> (everything) or <code>/disconnect</code> (the Phantom part), or until you block the bot.</li>
+    <li><b>Server caches</b> of public data: a wallet's trade history (3 days), token symbols (7 days) and which token a pool trades (30 days).</li>
+    <li><b>The result of a buy</b> you signed in the bot, so a page reload does not send it twice: 1 hour. Telegram message ids, so a message is answered once: 15 minutes.</li>
+    <li><b>Rate-limit counters</b>, per minute and per day, under an id made from your IP address (or chat id) with a secret key that changes every day, so it cannot be turned back into the address or linked across days. They expire within 25 hours.</li>
   </ul>
 
   <h2>What Sophr never does</h2>
   <ul>
     <li>It never asks for, reads or stores seed phrases or private keys.</li>
-    <li>It never signs or sends a transaction.</li>
-    <li>It never uses your data for advertising, credit decisions or anything other than the warnings you see.</li>
+    <li>It never signs a transaction. It sends one only when you buy from the bot, after you signed it in Phantom.</li>
+    <li>It never uses your data for advertising, credit decisions or anything other than the checks and warnings you see.</li>
   </ul>
 
-  <h2>Questions</h2>
-  <p>Open an issue at <a href="https://github.com/thomasdevving/sophr/issues">github.com/thomasdevving/sophr</a>. All the code is public there, so you can check every point on this page.</p>
+  <h2>Your rights and questions</h2>
+  <p>You can see, correct or delete what Sophr keeps: in the extension, in its settings or by uninstalling it; in the bot, with <code>/forget</code>. For anything else, including access or deletion requests, open an issue at <a href="https://github.com/thomasdevving/sophr/issues">github.com/thomasdevving/sophr</a>, or ask there for a private channel. If you are in the EU, you can also complain to your data protection authority. All the code is public there, so you can check every point on this page.</p>
 </main>
 </body>
 </html>

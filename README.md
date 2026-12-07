@@ -27,7 +27,7 @@
 **What is real and what is not:**
 | | Real | Made up |
 |---|---|---|
-| [Try the card](https://sophr.vercel.app/try.html) | The card's code and the record it shows (an anonymized research wallet) | The trading screen, the wallet and the token |
+| [Try the card](https://sophr.vercel.app/try.html) | The card's code and the record it shows (a pseudonymized research wallet: tokens as labels, times shifted, amounts rescaled) | The trading screen, the wallet and the token |
 | The Sophr Blink | The check (live Coingecko data for the connected wallet), the Jupiter swap and the memo, on mainnet | Nothing |
 | The replay | An anonymized wallet's real trades, priced with Coingecko | Nothing. The "with Sophr" curve is that wallet's trades minus the buys Sophr would have stopped |
 | The extension | Everything, on any Solana dApp | Nothing |
@@ -79,7 +79,7 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 ## How Solana is used
 - **Wallets.** The extension wraps the signing methods of Solana wallets on the page: Wallet Standard (Phantom, Solflare, Backpack and others) and the legacy `window.solana`. It reads the transaction's static account keys before the wallet popup opens. It then lets the wallet open, or rejects the request when you press Cancel. It never signs and never changes the transaction.
 - **On-chain history.** Your public Solana trade history is the input for every check. The address comes from the wallet you connect, from settings, or from `/wallet` in the bot.
-- **Trading bots and platforms (such as Axiom).** They sign server-side, with no wallet popup to wrap. For those, a watcher reads the trades of the wallet they give you every minute and alerts you right after a buy that looks like tilt.
+- **Trading bots and platforms (such as Axiom).** They sign server-side, with no wallet popup to wrap. For those, a watcher reads the trades of the wallet they give you every minute while you trade (a trading site in use in the last 15 minutes) and every 10 minutes otherwise, and alerts you after a buy that looks like tilt. It fetches only the trades since its last look.
 - **Actions and Blinks.** [`api/action.js`](api/action.js) is a Solana Action (spec 2.4, with `actions.json` at the site root). [`site/blink.html`](site/blink.html) is a small Blink client for it, using Wallet Standard with no library. Any other Blink client can open `solana-action:https://sophr.vercel.app/api/action?token=<mint>`. The Action chains three steps:
   - pick an amount;
   - the check for the connected `account`, answered as an inline next action;
@@ -98,7 +98,9 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 - **The Blink builds, you sign.** The Sophr Blink returns an unsigned Jupiter swap for the wallet you connect. The only thing Sophr adds is the memo with your reason, and only when you buy past a warning. Your wallet shows the whole transaction before you sign.
 - **Buying from the bot: Phantom signs, not Sophr.** `/connect` uses [Phantom's deeplinks](https://docs.phantom.com/phantom-deeplinks): Phantom gives the bot your public address and a session that lets it *ask* for a signature. Each buy button has Jupiter build a fresh swap and opens it in Phantom, where you approve or reject it. The bot only sends what you signed. Its encryption key per chat is derived from a server secret and never stored; the store keeps only Phantom's public key and the session. Every link the bot hands out is signed and expires after 15 minutes. `/disconnect` or `/forget` drops the session.
 - **Fails open.** If Sophr cannot decide within 8 seconds, or anything errors, your transaction goes through as normal.
-- **Data.** Prices and trades come from the Coingecko on-chain API through a small proxy (`api/cg.js`) that forwards only read-only endpoints. The API key lives only in the Vercel environment. The extension keeps your settings and log in `chrome.storage.local`. The bot stores only chat id → wallet address (and only if storage is set up). `/forget` deletes it.
+- **Data.** Prices and trades come from the Coingecko on-chain API through a small proxy (`api/cg.js`) that forwards only read-only endpoints. The API key lives only in the Vercel environment. The extension keeps your settings and log in `chrome.storage.local`. The bot keeps a record per chat (wallet, alert settings, and the Phantom session if you connected one) until `/forget`, plus short-lived caches of public data. Everything kept, where it goes and for how long is in the [privacy policy](https://sophr.vercel.app/privacy.html).
+- **The bot works in private chats only.** In a group, everyone would see the wallet and its habits, and any member could change them.
+- **One Coingecko budget, split by channel.** The proxy, the bot, its watcher and the Blink each get their own share of the key's budget, and each IP, chat or Blink user their own minute and day, so one of them running hot cannot stop the others. When a check cannot run, the buy goes through as normal (fail-open), so this is what keeps Sophr checking for everyone.
 - **Not financial advice.** Sophr shows your own record and tested base rates. The decision stays yours.
 
 ## Status: what is tested, what is not
@@ -136,7 +138,7 @@ Sophr was called Tilt while the research ran. Files in `research/` keep that nam
 - `api/wallet.js`, `api/_lib/phantom.js`, `api/_lib/jup.js`: buying from the bot with Phantom (`tweetnacl` for Phantom's encryption is the only server dependency).
 - `research/`: pre-registrations, scripts and aggregate results. Wallet data is not committed. Results are aggregates or per anonymized wallet id.
 - `store/`: the Chrome Web Store listing (texts, permission notes, privacy answers in [store/listing.md](store/listing.md)) and its images, rendered by `store/make_images.sh`. The privacy policy is `site/privacy.html`. The explainer film on the landing page is `site/film.js`. `store/film.js` renders it to video frames (`site/film.html`), and the command for ffmpeg is at the top of that file.
-- `scripts/pack.sh`: builds the download zip. `scripts/tg-test.js`: a local end-to-end test of the bot.
+- `scripts/pack.sh`: builds the download zip. `scripts/test.js`: tests that need no key and no data (CI runs them on each push). `scripts/tg-test.js`: a local end-to-end test of the bot with real Coingecko data.
 
 ## Telegram bot
 There is one Sophr bot for everyone, so traders do not make their own. Open it in Telegram and send a token, a link or `/check <wallet>`:
@@ -154,7 +156,7 @@ The bot runs in the same Vercel project as the site and the proxy, and it uses t
 3. Add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and it is where the bot keeps `/wallet` and `/watch` and where the proxy and the bot count the shared Coingecko budget. Without it, the bot still answers `/check <wallet>` and `<wallet> <token>`, and the budget is counted per instance.
 4. Redeploy, then run once: `curl -X POST -H "x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>" https://<your-domain>/api/tg`. This registers the webhook and the command menu (the secret goes in a header, so it stays out of request logs).
 5. For `/watch` alerts, add the repository secret `SOPHR_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
-6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many calls reach Coingecko in total, from the proxy and the bot together (defaults 400 and 15000; keep them below your plan). `CG_IP_PER_DAY` caps how many of those one IP can cause per day (default 5000). `SOPHR_MAX_WATCHERS` caps `/watch` chats (default 200).
+6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many calls reach Coingecko in total (defaults 400 and 15000; keep them below your plan). Of that, the proxy may use 60%, the bot 25%, its watcher 15% and the Blink 15% (`api/_lib/budget.js`). Per day, `CG_IP_PER_DAY` caps one IP on the proxy (default 2000), `CG_CHAT_PER_DAY` one chat (default 400) and `CG_BLINK_PER_DAY` one IP on the Blink (default 200). `SOPHR_MAX_WATCHERS` caps `/watch` chats (default 200).
 
 ## Setup
 **Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `sophr` folder. Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the card on a made-up trading screen](https://sophr.vercel.app/try.html) or [the replay](https://sophr.vercel.app/app/ui/replay.html).
@@ -168,4 +170,4 @@ The bot runs in the same Vercel project as the site and the proxy, and it uses t
 3. Deploy with `vercel --prod`. Vercel serves `site/` and the functions in `api/`. To use your own proxy, point `PROXY` in `extension/src/cg.js` and `host_permissions` in `extension/manifest.json` at your domain.
 4. For the bot, see [Telegram bot](#telegram-bot).
 
-**Tests.** See [extension/README.md](extension/README.md#tests). The bot's end-to-end test is `scripts/tg-test.js`.
+**Tests.** `npm test` runs `scripts/test.js`: the core's rules, the shared trade fetcher, the history cache, per-request deadlines, the budgets, the bot's store and group rule, the memo, the signed links and Phantom's encryption, all on made-up data with Coingecko, Telegram and the store faked. CI runs it on every push. The checks on real data (parity with the Python research on 625 wallets, the live background worker, the bot end to end) need the research data, which is not in the repository; see [extension/README.md](extension/README.md#tests). `extension/test/fake-wallet.js` and `chrome-stub.js` are on the live site on purpose: [try.html](https://sophr.vercel.app/try.html) runs the card with them.

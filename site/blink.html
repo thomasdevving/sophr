@@ -79,7 +79,11 @@
   const $ = (id) => document.getElementById(id);
   const card = $('card'), msg = $('msg');
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const say = (t, cls = '') => { msg.className = 'msg ' + cls; msg.innerHTML = t; };
+  // text only: a message can come from the wallet or the server, so it is never read as HTML
+  const say = (t, cls = '', link) => {
+    msg.className = 'msg ' + cls; msg.textContent = t;
+    if (link) { const a = document.createElement('a'); a.href = link.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = link.text; msg.append(' ', a, '.'); }
+  };
   const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
   const b58 = (bytes) => { let n = 0n; for (const b of bytes) n = n * 256n + BigInt(b); let s = ''; while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; } for (const b of bytes) { if (b) break; s = '1' + s; } return s; };
 
@@ -112,7 +116,7 @@
   async function call(url, init) {
     const r = await fetch(url, init);
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(esc(j.message || `The action answered ${r.status}.`));
+    if (!r.ok) throw new Error(String(j.message || `The action answered ${r.status}.`));
     return j;
   }
   function render(a) {
@@ -150,7 +154,7 @@
         const tx = Uint8Array.from(atob(res.transaction), (c) => c.charCodeAt(0));
         const out = await wallet.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: a, transaction: tx, chain: 'solana:mainnet' });
         const sig = b58(out[0].signature);
-        say(`Sent. <a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">See it on Solscan</a>.`, 'ok');
+        say('Sent.', 'ok', { href: 'https://solscan.io/tx/' + encodeURIComponent(sig), text: 'See it on Solscan' });
       } else say('');
       const next = res.links && res.links.next;
       if (next && next.type === 'inline') render(next.action);
