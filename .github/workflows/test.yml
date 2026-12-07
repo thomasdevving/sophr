@@ -1,0 +1,20 @@
+# The tests that need no API key and no wallet data (scripts/test.js), plus a syntax check of the extension.
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Syntax check of the extension and the API
+        run: for f in extension/*.js extension/src/*.js extension/ui/*.js api/*.js api/_lib/*.js; do node --check "$f" || exit 1; done
+      - run: npm test
