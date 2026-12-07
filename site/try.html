@@ -41,7 +41,8 @@
   .bar nav { margin-left: auto; display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
   .bar nav a { text-decoration: none; } .bar nav a:hover { color: var(--text); }
 
-  .page { display: grid; grid-template-columns: 380px 1fr; min-height: calc(100vh - 60px); }
+  .page { display: grid; grid-template-columns: 380px minmax(0, 1fr); height: max(640px, calc(100vh - 60px)); }
+  .guide { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.12) transparent; }
   .guide { padding: 28px 28px 24px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 20px; }
   .guide h1 { margin: 0; font: 600 25px/1.15 var(--display); letter-spacing: -.02em; }
   .guide h1 em { font-style: normal; color: var(--sophr); }
@@ -60,7 +61,9 @@
   .scen .s { grid-column: 2; color: var(--muted); font-size: 13px; }
   .mode { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 6px; }
   .mode.block { color: var(--red); background: rgba(242,98,90,.12); } .mode.notice { color: var(--amber); background: rgba(240,169,62,.12); } .mode.none { color: var(--faint); background: rgba(255,255,255,.06); }
-  .out { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 70px; font-size: 14px; color: var(--muted); }
+  .out { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 70px; font-size: 14px; color: var(--muted); transition: border-color .35s var(--ease); }
+  .out.swap > * { animation: outIn .32s var(--ease) both; } .out.swap > * + * { animation-delay: .05s; }
+  @keyframes outIn { from { opacity: 0; transform: translateY(4px); } }
   .out b { color: var(--text); font-weight: 600; }
   .out.good { border-color: rgba(62,224,143,.4); } .out.warn { border-color: rgba(240,169,62,.4); }
   .out p { margin: 0; } .out p + p { margin-top: 6px; }
@@ -78,7 +81,7 @@
   .wal { margin-left: auto; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--s-panel); border: 1px solid var(--s-line); display: flex; align-items: center; gap: 8px; }
   .wal::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--up); }
   .smain { display: grid; grid-template-columns: 1fr 320px; min-height: 0; }
-  .left { display: grid; grid-template-rows: 64px minmax(240px, 1fr) auto; border-right: 1px solid var(--s-line); min-height: 0; }
+  .left { display: grid; grid-template-rows: 64px minmax(0, 1fr) auto; border-right: 1px solid var(--s-line); min-height: 0; }
   .tok { display: flex; align-items: center; gap: 26px; padding: 0 20px; border-bottom: 1px solid var(--s-line); overflow: hidden; }
   .tok .name { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; white-space: nowrap; }
   .tok .name i { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd36e, #e8892b); }
@@ -96,16 +99,39 @@
   .field { background: var(--s-panel); border: 1px solid var(--s-line); border-radius: 10px; padding: 12px; display: grid; gap: 6px; }
   .field span { color: var(--s-muted); font-size: 11px; } .field b { font-size: 22px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; } .field b small { font-size: 12px; color: var(--s-muted); font-weight: 500; }
   .rows { display: grid; gap: 6px; color: var(--s-muted); font-size: 12px; } .rows div { display: flex; justify-content: space-between; } .rows b { color: var(--s-text); font-weight: 500; }
-  #buy { height: 46px; border: 0; border-radius: 10px; background: var(--up); color: #04170c; font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; cursor: pointer; position: relative; }
+  #buy { height: 46px; border: 0; border-radius: 10px; background: var(--up); color: #04170c; font: 700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; cursor: pointer; position: relative;
+    transition: transform .14s var(--ease), background-color .25s var(--ease), color .25s var(--ease); }
+  #buy:hover { background: #45dc8c; }
+  #buy:active { transform: scale(.975); }
   #buy:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  #buy:disabled { opacity: .6; cursor: progress; }
+  #buy:disabled { cursor: progress; background: #1d3a2b; color: #8fe0b4; }
+  #buy .lbl { display: inline-flex; align-items: center; gap: 9px; }
+  #buy .lbl.in { animation: lblIn .22s var(--ease); }
+  @keyframes lblIn { from { opacity: 0; transform: translateY(3px); } }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* the trading screen's own feedback: a toast, and the position that changes */
+  .toast { position: absolute; left: 16px; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 40px); padding: 11px 14px; border-radius: 10px; background: #171b24; border: 1px solid #2a3040; box-shadow: 0 14px 34px rgba(0,0,0,.45); font-size: 13px; animation: toastIn .32s var(--ease); }
+  .toast i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800; }
+  .toast.ok i { background: rgba(47,209,124,.18); color: var(--up); } .toast.no i { background: rgba(255,255,255,.08); color: var(--s-muted); }
+  .toast small { color: var(--s-muted); font-size: 12px; }
+  .toast.leave { animation: toastOut .22s ease-in forwards; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(6px); } }
+  tr.flash td { animation: flash 1.4s ease-out; } tr.new td { animation: rowIn .4s var(--ease) both, flash 1.4s ease-out; }
+  @keyframes flash { from { background: rgba(47,209,124,.16); } }
+  @keyframes rowIn { from { opacity: 0; } }
+  td.num { font-variant-numeric: tabular-nums; }
   #buy.hint::after { content: ''; position: absolute; inset: -5px; border-radius: 14px; border: 2px solid var(--up); animation: hint 1.6s var(--ease) infinite; pointer-events: none; }
   @keyframes hint { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
   .hide { display: none; }
 
   /* the fake wallet's own approve dialog: opens only when Sophr lets the buy through */
-  .wpop { position: fixed; top: 150px; right: 24px; width: 340px; background: #1c1c22; color: #f2f2f5; border: 1px solid #2e2e38; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.55); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 18px; z-index: 50; animation: pop .25s var(--ease); }
-  @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .wpop { position: fixed; top: 150px; right: 24px; width: 340px; background: #1c1c22; color: #f2f2f5; border: 1px solid #2e2e38; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.55); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 18px; z-index: 50; animation: pop .3s var(--ease); transform-origin: top right; }
+  .wpop.leave { animation: popOut .18s ease-in forwards; pointer-events: none; }
+  @keyframes popOut { to { opacity: 0; transform: translateY(-6px) scale(.97); } }
+  .wpop button { transition: filter .2s, transform .12s var(--ease); } .wpop button:hover { filter: brightness(1.12); } .wpop button:active { transform: scale(.97); }
+  @keyframes pop { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
   .wpop h3 { margin: 0 0 2px; font-size: 16px; } .wpop .site { color: #9a9aa6; font-size: 12.5px; }
   .wpop .row { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #2e2e38; margin-top: 12px; }
   .wpop .row span { color: #9a9aa6; }
@@ -116,11 +142,14 @@
 
   @media (max-width: 1100px) { .smain { grid-template-columns: 1fr 280px; } .tok .kv:nth-of-type(n+4) { display: none; } }
   @media (max-width: 900px) {
-    .page { grid-template-columns: minmax(0, 1fr); } .guide { border-right: 0; border-bottom: 1px solid var(--line); }
+    .page { grid-template-columns: minmax(0, 1fr); height: auto; } .guide { overflow: visible; } .guide { border-right: 0; border-bottom: 1px solid var(--line); }
     .smain { grid-template-columns: minmax(0, 1fr); } .screen nav { display: none; } .tok .kv:nth-of-type(n+3) { display: none; } .left { grid-template-rows: 64px 220px auto; border-right: 0; }
     .bar nav a:not(:last-child) { display: none; } .wpop { left: 16px; right: 16px; width: auto; }
   }
-  @media (prefers-reduced-motion: reduce) { #buy.hint::after, .wpop { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    #buy.hint::after, .wpop, .wpop.leave, .toast, .toast.leave, .out.swap > *, #buy .lbl.in, tr.new td { animation: none; }
+    #buy:active, .wpop button:active { transform: none; }
+  }
 </style>
 </head>
 <body>
@@ -174,8 +203,7 @@
         <div class="chart"><svg id="chart" preserveAspectRatio="none" aria-hidden="true"></svg></div>
         <div class="pos">
           <h4><b>Positions</b><span>Orders</span><span>History</span></h4>
-          <table><tr><th>Token</th><th>Amount</th><th>Avg entry</th><th>PnL</th></tr>
-            <tr><td>BONKE</td><td>1.92M</td><td>$0.001215</td><td class="up">+$2,308 (+99%)</td></tr></table>
+          <table><tbody id="positions"><tr><th>Token</th><th>Amount</th><th>Avg entry</th><th>PnL</th></tr></tbody></table>
         </div>
       </div>
       <aside>
@@ -183,7 +211,7 @@
         <div class="field"><span>You pay</span><b>4.5 <small>SOL</small></b></div>
         <div class="field"><span>You receive (est.)</span><b>412,800 <small>BONKE</small></b></div>
         <div class="rows"><div>Slippage <b>15%</b></div><div>Priority fee <b>0.001 SOL</b></div></div>
-        <button id="buy" class="hint">Buy BONKE</button>
+        <button id="buy" class="hint"><span class="lbl">Buy BONKE</span></button>
       </aside>
     </div>
   </section>
@@ -206,13 +234,57 @@
     revenge: { chase: 'off', sig: 'block', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE' },
     fresh: { chase: 'block', sig: 'none', btn: 'wsFresh', label: 'Buy NEWCOIN', swap: '4.5 SOL → NEWCOIN' },
   };
-  const $ = (id) => document.getElementById(id), out = $('out'), buy = $('buy');
+  const $ = (id) => document.getElementById(id), out = $('out'), buy = $('buy'), screen = document.querySelector('.chart');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, calm ? Math.min(ms, 250) : ms));
   let sc = SC.chase, run = null;
-  const say = (cls, html) => { out.className = 'out ' + (cls || ''); out.innerHTML = html; };
+  // the outcome panel crossfades instead of jumping
+  const say = (cls, html) => { out.className = 'out ' + (cls || ''); out.innerHTML = html; void out.offsetWidth; out.classList.add('swap'); };
+  // the Buy button: a label, or a spinner with what the screen is waiting for
+  const label = (text, busy) => {
+    buy.disabled = !!busy;
+    buy.innerHTML = `<span class="lbl in">${busy ? '<i class="spin" aria-hidden="true"></i>' : ''}${text}</span>`;
+  };
+
+  // positions on the made-up screen: adding to BONKE moves its amount and average entry; NEWCOIN gets a row
+  const PX = { BONKE: 0.002417, NEWCOIN: 0.000821 }, BUY_USD = 997.7;   // 4.5 SOL at about $221.7
+  const pos = { BONKE: { amt: 1920000, cost: 1920000 * 0.001215 } };
+  const amtTxt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.round(n).toLocaleString('en-US'));
+  const pnlTxt = (p) => { const v = p.amt * PX[p.sym] - p.cost, r = v / p.cost; return `${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })} (${r >= 0 ? '+' : '−'}${Math.abs(Math.round(r * 100))}%)`; };
+  function row(sym, cls) {
+    const p = { ...pos[sym], sym };
+    let tr = document.querySelector(`tr[data-sym="${sym}"]`);
+    if (!tr) { tr = document.createElement('tr'); tr.dataset.sym = sym; $('positions').appendChild(tr); }
+    tr.innerHTML = `<td>${sym}</td><td class="num">${amtTxt(p.amt)}</td><td class="num">$${(p.cost / p.amt).toFixed(6)}</td><td class="num ${p.amt * PX[sym] >= p.cost ? 'up' : ''}">${pnlTxt(p)}</td>`;
+    if (cls) { tr.classList.remove('flash', 'new'); void tr.offsetWidth; tr.classList.add(cls); }
+    return tr;
+  }
+  row('BONKE');
+  // counts the amount up from the old value, so the change reads as a fill
+  function fill(sym) {
+    const p = pos[sym] || (pos[sym] = { amt: 0, cost: 0 }), from = p.amt, got = BUY_USD / PX[sym], isNew = !from;
+    p.amt += got; p.cost += BUY_USD;
+    const tr = row(sym, isNew ? 'new' : 'flash'), cell = tr.children[1];
+    if (calm) return;
+    const t0 = performance.now(), D = 650;
+    const step = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); cell.textContent = amtTxt(from + got * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  let toastEl = null;
+  function toast(kind, html) {
+    if (toastEl) toastEl.remove();
+    const t = toastEl = document.createElement('div');
+    t.className = 'toast ' + kind; t.setAttribute('role', 'status');
+    t.innerHTML = `<i aria-hidden="true">${kind === 'ok' ? '✓' : '×'}</i><span>${html}</span>`;
+    screen.appendChild(t);
+    setTimeout(() => { t.classList.add('leave'); setTimeout(() => t.remove(), 240); }, 3600);
+  }
+
   const pick = (v) => {
     sc = SC[v];
     history.replaceState(null, '', `?chase=${sc.chase}&sig=${sc.sig}`);
-    buy.textContent = sc.label; $('wpopSwap').textContent = sc.swap;
+    if (!run) label(sc.label);
+    $('wpopSwap').textContent = sc.swap;
     say('', `<p>Nothing yet. Press <b>${sc.label}</b>.</p>`);
   };
   document.querySelectorAll('input[name=sc]').forEach((r) => r.addEventListener('change', () => r.checked && pick(r.value)));
@@ -221,14 +293,23 @@
   // the fake wallet's popup: it only opens when Sophr let the buy through
   window.__walletPopup = () => new Promise((resolve) => {
     run.walletOpened = true;
-    const pop = $('wpop'); pop.classList.remove('hide'); $('wpopYes').focus();
-    const end = (ok) => { pop.classList.add('hide'); $('wpopYes').onclick = $('wpopNo').onclick = null; resolve(ok); };
+    label('Confirm in wallet', true);
+    const pop = $('wpop');
+    pop.classList.remove('hide', 'leave'); $('wpopYes').focus();
+    const end = async (ok) => {
+      $('wpopYes').onclick = $('wpopNo').onclick = null;
+      pop.classList.add('leave'); setTimeout(() => pop.classList.add('hide'), 190);
+      if (ok) { label('Swapping', true); await wait(900); }
+      resolve(ok);
+    };
     $('wpopYes').onclick = () => end(true); $('wpopNo').onclick = () => end(false);
   });
 
   buy.addEventListener('click', () => {
-    buy.classList.remove('hint'); buy.disabled = true;
-    run = { walletOpened: false, decisions: window.__log.length, lines: $('log').textContent.length };
+    if (run) return;
+    buy.classList.remove('hint');
+    run = { walletOpened: false, decisions: window.__log.length, lines: $('log').textContent.length, sc };
+    label('Opening wallet', true);
     say('', '<p>Sophr is checking this buy against the trader\'s record, before the wallet opens…</p>');
     $(sc.btn).click();
   });
@@ -237,14 +318,19 @@
     if (!run) return;
     const line = $('log').textContent.slice(run.lines).trim();
     if (!line) return;
-    const d = window.__log.slice(run.decisions).find((x) => x.type === 'DECISION');
-    const signed = /SIGNED/.test(line);
+    const r = run, d = window.__log.slice(r.decisions).find((x) => x.type === 'DECISION');
+    const signed = /SIGNED/.test(line), sym = r.sc.btn === 'wsFresh' ? 'NEWCOIN' : 'BONKE';
+    run = null;
+    if (signed) {
+      fill(sym);
+      toast('ok', `Bought ${amtTxt(BUY_USD / PX[sym])} ${sym} <small>for 4.5 SOL · fake wallet, nothing sent</small>`);
+    } else toast('no', r.walletOpened ? 'Rejected in wallet' : 'Buy cancelled <small>· the wallet never opened</small>');
     if (signed && d && d.decision === 'proceed') say('warn', `<p><b>You bought anyway</b>, and only then did the wallet open.</p><p>Your reason: “${(d.reason || '').replace(/[&<>]/g, '')}”. The extension keeps it in your Sophr log, next to what the token did afterwards.</p>`);
-    else if (signed && sc.chase === 'notify') say('good', '<p><b>The buy went through with a notice.</b> The wallet opened at once, and the note in the corner showed what this habit has cost.</p>');
+    else if (signed && r.sc.chase === 'notify') say('good', '<p><b>The buy went through with a notice.</b> The wallet opened at once, and the note in the corner showed what this habit has cost.</p>');
     else if (signed) say('good', '<p><b>Nothing matched, so Sophr stayed out of the way.</b> The wallet opened at once.</p>');
-    else if (!run.walletOpened) say('good', '<p><b>Sophr stopped the buy before the wallet opened.</b> Nothing was signed or sent.</p><p>In the extension, the Sophr log now shows what the token does next, so you can see whether stopping was right.</p>');
+    else if (!r.walletOpened) say('good', '<p><b>Sophr stopped the buy before the wallet opened.</b> Nothing was signed or sent.</p><p>In the extension, the Sophr log now shows what the token does next, so you can see whether stopping was right.</p>');
     else say('', '<p>You rejected it in the wallet. Sophr had let it through.</p>');
-    buy.disabled = false; run = null;
+    label(sc.label);
   }).observe($('log'), { childList: true, characterData: true, subtree: true });
 
   // made-up candles: a quiet base around the first entry, then a run to about 2x
