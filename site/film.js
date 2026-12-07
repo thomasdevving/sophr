@@ -17,7 +17,7 @@
   const OUTRO = 26;
 
   // ---------- markup
-  const LOGO = '<svg viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>';
+  const LOGO = '<svg viewBox="0 0 60 76" aria-hidden="true"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>';
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const CURSOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8.2-6.1 1.4L10 19z" fill="#f4f7f4" stroke="#050807" stroke-width="1.4" stroke-linejoin="round"/></svg>';
   const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="hand" d="M12 12V6.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 12l3.4 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';

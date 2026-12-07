@@ -48,7 +48,7 @@
   #rw { position: absolute; right: 84px; top: 946px; width: 46px; height: 30px; color: var(--amber); }
   #scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 2px, transparent 2px 6px); opacity: 0; }
   .logo { position: absolute; color: var(--sophr); overflow: visible; }
-  #lg { left: 410px; top: 434px; width: 260px; height: 211px; transform-origin: 50% 50%; }
+  #lg { left: 449px; top: 425px; width: 182px; height: 230px; transform-origin: 50% 50%; }
   #lgRing { position: absolute; left: 540px; top: 540px; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 3px solid var(--sophr); opacity: 0; }
 
   /* the four scenes sit side by side on one track; the track slides */
@@ -106,7 +106,7 @@
   .bwIcon { position: relative; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--faint); }
   .bwIcon svg { width: 24px; height: 24px; }
   .bwIcon.sophr { background: rgba(62, 224, 143, .12); color: var(--sophr); }
-  .bwIcon.sophr .logo { position: static; width: 27px; height: 22px; }
+  .bwIcon.sophr .logo { position: static; width: 20px; height: 25px; }
   .bwIcon b { position: absolute; inset: -5px; border-radius: 15px; border: 2px solid var(--sophr); opacity: 0; }
   .bwWallet { padding: 11px 16px; border-radius: 999px; background: rgba(255, 255, 255, .06); font: 500 17px/1 var(--mono); }
   .bwView { position: relative; height: calc(100% - 66px); }
@@ -116,7 +116,7 @@
   .dapp .go { margin-top: 18px; height: 58px; border-radius: 16px; background: #f4f7f4; color: #06100b; display: grid; place-items: center; font: 700 22px/1 var(--display); }
   .xpop { position: absolute; width: 360px; padding: 20px 22px 14px; border-radius: 20px; background: linear-gradient(180deg, #15241d, #0b130f); border: 1.5px solid rgba(62, 224, 143, .32); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .9); transform-origin: 80% 0; }
   .xpTop { display: flex; align-items: center; gap: 10px; font: 600 22px/1 var(--display); margin-bottom: 8px; }
-  .xpTop .logo { position: static; width: 32px; height: 26px; }
+  .xpTop .logo { position: static; width: 23px; height: 29px; }
   .xbtns { justify-content: flex-start; gap: 8px; padding-bottom: 4px; }
   .xbtns i { font: 600 15px/1 var(--sans); font-style: normal; padding: 9px 13px; border-radius: 999px; background: rgba(255, 255, 255, .07); color: var(--text); }
   .xbtns i.p { background: #f4f7f4; color: #06100b; }
@@ -136,7 +136,7 @@
   .spin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgba(62, 224, 143, .25); border-top-color: var(--sophr); }
   .card { padding: 30px 34px 26px; }
   .cTop { display: flex; align-items: center; gap: 12px; font: 600 26px/1 var(--display); letter-spacing: -.02em; }
-  .cTop .logo { position: static; width: 42px; height: 34px; }
+  .cTop .logo { position: static; width: 30px; height: 38px; }
   .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; font: 600 18px/1 var(--sans); padding: 10px 16px; border-radius: 999px; color: #ff8a82; background: rgba(242, 98, 90, .15); }
   .tag::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
   .cBig { margin-top: 22px; display: flex; align-items: baseline; gap: 14px; }
@@ -160,7 +160,7 @@
   /* claims + outro */
   .word { position: absolute; left: 0; right: 0; top: 486px; text-align: center; font: 700 108px/1 var(--display); letter-spacing: -.05em; }
   .word .w { padding-bottom: .14em; }
-  #outLogo { left: 440px; top: 300px; width: 200px; height: 162px; }
+  #outLogo { left: 473px; top: 296px; width: 134px; height: 170px; }
   #outName { position: absolute; left: 0; right: 0; top: 500px; text-align: center; font: 700 150px/1 var(--display); letter-spacing: -.05em; }
   #outTag { position: absolute; left: 0; right: 0; top: 690px; text-align: center; font: 500 40px/1.2 var(--sans); color: var(--muted); }
   #outEnd { position: absolute; left: 0; right: 0; top: 790px; text-align: center; }
@@ -168,7 +168,7 @@
   #outUrl { font: 600 40px/1.1 var(--display); letter-spacing: -.02em; }
   #outSub { margin-top: 12px; font: 500 21px/1 var(--sans); color: var(--muted); }
   #wm { position: absolute; left: 84px; top: 952px; display: flex; align-items: center; gap: 12px; font: 600 24px/1 var(--display); letter-spacing: -.02em; color: rgba(238, 243, 239, .7); }
-  #wm .logo { position: static; width: 34px; height: 28px; }
+  #wm .logo { position: static; width: 25px; height: 32px; }
   #fine { position: absolute; left: 0; right: 0; top: 1020px; text-align: center; font: 400 17px/1 var(--sans); color: rgba(161, 178, 169, .85); }
 </style>
 </head>
@@ -198,10 +198,10 @@
     <!-- 0 it is a browser extension -->
     <section class="pane" style="left:0">
       <div class="bw k" id="bw0" style="left:84px; top:390px; width:912px; height:530px">
-        <div class="bwBar"><span class="bwDots"><i></i><i></i><i></i></span><span class="bwUrl">Any Solana dApp</span><span class="bwIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H17v4h-4v-1.5a2 2 0 0 0-4 0V18H5v-4h1.5a2 2 0 0 0 0-4H5V6h4z"/></svg></span><span class="bwIcon sophr" id="ext0"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg><b></b></span><span class="bwWallet">7xKX…a91F</span></div>
+        <div class="bwBar"><span class="bwDots"><i></i><i></i><i></i></span><span class="bwUrl">Any Solana dApp</span><span class="bwIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H17v4h-4v-1.5a2 2 0 0 0-4 0V18H5v-4h1.5a2 2 0 0 0 0-4H5V6h4z"/></svg></span><span class="bwIcon sophr" id="ext0"><svg class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg><b></b></span><span class="bwWallet">7xKX…a91F</span></div>
         <div class="bwView"><div class="dapp"><b>Swap</b><div class="f">0.5 SOL</div><div class="f">4.21M BONKE</div><div class="go">Swap</div></div>
           <div class="xpop" id="xpop" style="left:470px; top:14px">
-            <div class="xpTop"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr<span class="tag ok">Guarding</span></div>
+            <div class="xpTop"><svg class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr<span class="tag ok">Guarding</span></div>
             <div class="xr k"><span>Wallet</span><code>7xKX…a91F</code></div>
             <div class="xr k"><span><b>WIF</b> · Cancelled</span><b class="r">+42%</b></div>
             <div class="xr k"><span><b>Marathon session</b> · Notice</span><b class="a">●</b></div>
@@ -250,11 +250,11 @@
 
     <!-- 4 it warns you, or stops you -->
     <section class="pane" style="left:4320px">
-      <div class="bw" id="bw4" style="left:84px; top:330px; width:912px; height:620px"><div class="bwBar"><span class="bwDots"><i></i><i></i><i></i></span><span class="bwUrl">Any Solana dApp</span><span class="bwIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H17v4h-4v-1.5a2 2 0 0 0-4 0V18H5v-4h1.5a2 2 0 0 0 0-4H5V6h4z"/></svg></span><span class="bwIcon sophr" id="ext4"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg><b></b></span><span class="bwWallet">7xKX…a91F</span></div><div class="bwView" id="bw4v"><div class="dapp"><b>Swap</b><div class="f">0.5 SOL</div><div class="f">4.21M BONKE</div><div class="go">Swap</div></div></div></div>
+      <div class="bw" id="bw4" style="left:84px; top:330px; width:912px; height:620px"><div class="bwBar"><span class="bwDots"><i></i><i></i><i></i></span><span class="bwUrl">Any Solana dApp</span><span class="bwIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4.5a2 2 0 0 1 4 0V6h4v4h-1.5a2 2 0 0 0 0 4H17v4h-4v-1.5a2 2 0 0 0-4 0V18H5v-4h1.5a2 2 0 0 0 0-4H5V6h4z"/></svg></span><span class="bwIcon sophr" id="ext4"><svg class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg><b></b></span><span class="bwWallet">7xKX…a91F</span></div><div class="bwView" id="bw4v"><div class="dapp"><b>Swap</b><div class="f">0.5 SOL</div><div class="f">4.21M BONKE</div><div class="go">Swap</div></div></div></div>
       <div class="notice" id="notice" style="left:124px; top:420px"><i class="nd"></i><b>Marathon session</b><span>3 h without a break. Notice only.</span></div>
       <div class="held" id="held" style="left:124px; top:420px"><i class="spin" id="spin"></i>Checked before your wallet opens</div>
       <div class="box k card" id="card" style="left:230px; top:418px; width:620px; transform-origin:50% 0">
-        <div class="cTop k"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr<span class="tag">Far above entry</span></div>
+        <div class="cTop k"><svg class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr<span class="tag">Far above entry</span></div>
         <div class="cBig k"><b id="cNum">+140%</b><em>vs your first buy</em></div>
         <div class="cH k">You already hold BONKE</div>
         <div class="cS k">Adding now buys it at a worse price.</div>
@@ -274,18 +274,18 @@
   <svg id="rw" viewBox="0 0 40 26"><path d="M18 2 L2 13 L18 24 Z M38 2 L22 13 L38 24 Z" fill="currentColor"/></svg>
 
   <i id="lgRing"></i>
-  <svg id="lg" class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path id="lgA" d="M46 193 L586 21 L571 163 L30 331 Z"/><path id="lgB" d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>
+  <svg id="lg" class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path id="lgA" d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path id="lgB" d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path id="lgC" d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>
 
   <div class="word" id="w1">Read-only.</div>
   <div class="word" id="w2">Never signs.</div>
   <div class="word" id="w3">Fails open.</div>
 
-  <svg id="outLogo" class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path id="oA" d="M46 193 L586 21 L571 163 L30 331 Z"/><path id="oB" d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>
+  <svg id="outLogo" class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path id="oA" d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path id="oB" d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path id="oC" d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>
   <div id="outName">Sophr</div>
   <div id="outTag">Stop chasing your own winners.</div>
   <div id="outEnd"><i id="outRule"></i><div id="outUrl">sophr.vercel.app</div><div id="outSub">Free for Chrome</div></div>
 
-  <div id="wm"><svg class="logo" viewBox="0 0 610 495"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr</div>
+  <div id="wm"><svg class="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr</div>
   <div id="fine">Illustration. Research figures from Sophr's public holdout. Not financial advice.</div>
   <div id="scan"></div>
 </div>
@@ -524,14 +524,15 @@
     set($('rw'), rw, `translateX(${(1 - p(t, T.rewind[0], T.rewind[0] + 0.5, 'expo')) * 24}px)`);
     $('scan').style.opacity = (rw * 0.8).toFixed(3);
 
-    // the logo halves slide together over the button, then dock into the corner mark
-    const la = p(t, T.intercept, T.intercept + 0.8, 'expo'), lb = p(t, T.intercept + 0.08, T.intercept + 0.88, 'expo');
-    $('lgA').style.transform = `translate(${(1 - la) * -800}px, ${(1 - la) * 80}px)`;
-    $('lgB').style.transform = `translate(${(1 - lb) * 800}px, ${(1 - lb) * -40}px)`;
+    // the three bars slide in along their slant and lock into the shield over the button, then dock into the corner mark
+    const la = p(t, T.intercept, T.intercept + 0.8, 'expo'), lb = p(t, T.intercept + 0.08, T.intercept + 0.88, 'expo'), lc = p(t, T.intercept + 0.16, T.intercept + 0.96, 'expo');
+    $('lgA').style.transform = `translate(${(1 - la) * 74}px, ${(1 - la) * -31}px)`;
+    $('lgB').style.transform = `translate(${(1 - lb) * -74}px, ${(1 - lb) * 31}px)`;
+    $('lgC').style.transform = `translate(${(1 - lc) * 74}px, ${(1 - lc) * -31}px)`;
     const dock = p(t, T.steps - 0.2, T.steps + 1.0, 'expoIO'), slide = (1 - p(t, T.steps - 0.4, T.steps + 0.7, 'expo')) * 220;
     const EXT = { x: POS.ext0.x + slide, y: POS.ext0.y };
     set($('lg'), Math.min(p(t, T.intercept - 0.02, T.intercept + 0.1), 1 - p(t, T.steps + 0.95, T.steps + 1.05)),
-      `translate(${mix(0, EXT.x - 540, dock)}px, ${mix(0, EXT.y - 540, dock)}px) scale(${mix(1, 27 / 260, dock) * (1 + 0.02 * Math.sin((t - T.intercept) * 2.2) * p(t, T.intercept + 0.9, T.intercept + 1.5) * (1 - dock))})`);
+      `translate(${mix(0, EXT.x - 540, dock)}px, ${mix(0, EXT.y - 540, dock)}px) scale(${mix(1, 20 / 182, dock) * (1 + 0.02 * Math.sin((t - T.intercept) * 2.2) * p(t, T.intercept + 0.9, T.intercept + 1.5) * (1 - dock))})`);
     $('ext0').querySelector('.logo').style.opacity = p(t, T.steps + 0.95, T.steps + 1.05).toFixed(3);
     const rg = clamp((t - T.intercept - 0.7) / 1.1);
     $('lgRing').style.opacity = (rg > 0 && rg < 1 ? (1 - rg) * 0.7 : 0).toFixed(3);
@@ -613,9 +614,10 @@
     });
 
     // outro
-    const oa = p(t, T.outro, T.outro + 0.8, 'expo'), ob = p(t, T.outro + 0.1, T.outro + 0.9, 'expo');
-    $('oA').style.transform = `translate(${(1 - oa) * -700}px, 0)`;
-    $('oB').style.transform = `translate(${(1 - ob) * 700}px, 0)`;
+    const oa = p(t, T.outro, T.outro + 0.8, 'expo'), ob = p(t, T.outro + 0.1, T.outro + 0.9, 'expo'), oc = p(t, T.outro + 0.2, T.outro + 1.0, 'expo');
+    $('oA').style.transform = `translate(${(1 - oa) * 65}px, ${(1 - oa) * -27}px)`;
+    $('oB').style.transform = `translate(${(1 - ob) * -65}px, ${(1 - ob) * 27}px)`;
+    $('oC').style.transform = `translate(${(1 - oc) * 65}px, ${(1 - oc) * -27}px)`;
     const drift = 1 + 0.03 * p(t, T.outro + 0.5, DUR, 'out');
     set($('outLogo'), p(t, T.outro - 0.02, T.outro + 0.08), `scale(${drift})`);
     kin(outName.el, outName.chars, t, T.outro + 0.35, null, 0.05);

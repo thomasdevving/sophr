@@ -27,9 +27,9 @@ Sophr also tracks the rest of your game: how you trade after a loss, sizing up t
 ## Screenshots
 | The card, before your wallet opens | The replay: a real wallet, with and without Sophr |
 |---|---|
-| ![The Sophr card](store/images/1-card.png) | ![The replay](store/images/2-replay.png) |
+| ![The Sophr card](store/images/1-stop.png) | ![The replay](store/images/3-replay.png) |
 | **Your game: your record per habit** | **The Sophr log (sample entries)** |
-| ![Your game](store/images/3-your-game.png) | ![The Sophr log](store/images/4-log.png) |
+| ![Your game](store/images/4-your-game.png) | ![The Sophr log](store/images/5-log.png) |
 
 ## How Coingecko API is used
 Coingecko's on-chain API is the only data source. Every number Sophr shows comes from it, from the research or from the live check. On screen it is credited as "Data provided by CoinGecko".
@@ -107,7 +107,7 @@ There is one Sophr bot for everyone, so traders do not make their own. Open it i
 The bot runs in the same Vercel project as the site and the proxy, and it uses the same Coingecko budget.
 
 **Setting up the bot (maintainer, once)**
-1. Create the bot with [@BotFather](https://t.me/BotFather).
+1. Create the bot with [@BotFather](https://t.me/BotFather), and give it the Sophr picture with `/setuserpic` and `brand/avatar.png`.
 2. In Vercel, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any random string) and `CRON_SECRET` (another random string). `COINGECKO_API_KEY` is already there for the proxy.
 3. Add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and it is where the bot keeps `/wallet` and `/watch` and where the proxy and the bot count the shared Coingecko budget. Without it, the bot still answers `/check <wallet>` and `<wallet> <token>`, and the budget is counted per instance.
 4. Redeploy, then run once: `curl -X POST -H "x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>" https://<your-domain>/api/tg`. This registers the webhook and the command menu (the secret goes in a header, so it stays out of request logs).

@@ -32,7 +32,7 @@
 .fWallet { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 500 12px/1 var(--mono); color: var(--text); background: rgba(255,255,255,.06); border: 1px solid var(--edge); padding: 6px 10px; border-radius: 999px; }
 .fWallet .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sophr); box-shadow: 0 0 0 3px rgba(62,224,143,.18); }
 .fExt { position: relative; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: rgba(62,224,143,.12); }
-.fExtIcon svg { width: 15px; height: 13px; color: var(--sophr); display: block; }
+.fExtIcon svg { width: 11px; height: 14px; color: var(--sophr); display: block; }
 .fExtPing { position: absolute; inset: 0; border-radius: 8px; border: 2px solid var(--sophr); opacity: 0; }
 .fBody { position: absolute; left: 0; right: 0; top: 40px; bottom: 0; }
 .fBody > * { position: absolute; }
@@ -134,7 +134,7 @@
 .fCardIn { padding: 22px 22px 18px; }
 .fCardTop { display: flex; align-items: center; justify-content: space-between; }
 .fCardBrand { display: inline-flex; align-items: center; gap: 8px; font: 600 16px/1 var(--display); }
-.fCardBrand svg { width: 22px; height: 18px; color: var(--sophr); }
+.fCardBrand svg { width: 16px; height: 21px; color: var(--sophr); }
 .fRed { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #ff8a82; background: rgba(242,98,90,.14); padding: 5px 11px; border-radius: 999px; }
 .fRed i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .fBig { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 8px; }
@@ -162,7 +162,7 @@
 /* the log */
 .fLog { left: 40px; top: 318px; width: 640px; }
 .fLogHead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; }
-.fLogHead svg { width: 18px; height: 15px; color: var(--sophr); }
+.fLogHead svg { width: 14px; height: 17px; color: var(--sophr); }
 .fLogHead b { font: 600 15px/1 var(--display); }
 .fLogRow { display: grid; grid-template-columns: 84px 1fr auto 176px; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid var(--edge); font-size: 13px; }
 .fLogRow .when { color: var(--faint); font-size: 12px; }
@@ -182,7 +182,7 @@
 
 /* outro */
 .fOutro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-.fOutroMark svg { width: 96px; height: 78px; color: var(--sophr); filter: drop-shadow(0 20px 50px rgba(62,224,143,.45)); }
+.fOutroMark svg { width: 70px; height: 88px; color: var(--sophr); filter: drop-shadow(0 20px 50px rgba(62,224,143,.45)); }
 .fOutro h3 { margin: 30px 0 14px; font: 600 58px/1.05 var(--display); letter-spacing: -.04em; }
 .fOutro p { margin: 0; font-size: 20px; color: var(--muted); }
 .fOutroUrl { margin-top: 28px; font-size: 15px; font-weight: 600; color: var(--sophr); border: 1px solid rgba(62,224,143,.35); padding: 8px 18px; border-radius: 999px; }

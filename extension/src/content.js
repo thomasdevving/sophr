@@ -156,7 +156,7 @@
 
   const SANS = '"SophrChivo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   const DISP = '"SophrUnbounded", "SophrChivo", -apple-system, sans-serif';
-  const LOGO = '<svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>';
+  const LOGO = '<svg class="logo" viewBox="0 0 60 76" aria-hidden="true"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>';
 
   const cardCss = (LV, LVS, TAG) => `
   :host { all: initial; }
@@ -166,7 +166,7 @@
     background: radial-gradient(120% 70% at 50% 0%, rgba(40,170,105,.22), transparent 60%), linear-gradient(180deg, rgba(18,30,25,.96), rgba(7,12,10,.97));
     box-shadow: 0 30px 80px -24px rgba(0,0,0,.85); animation: pop .34s cubic-bezier(.22,1,.36,1); }
   .top { display: flex; align-items: center; gap: 10px; padding: 18px 20px 0; font: 600 14px/1 ${DISP}; }
-  .logo { width: 20px; color: #3ee08f; overflow: visible; }
+  .logo { width: 15px; height: 19px; color: #3ee08f; overflow: visible; }
   .tag { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 ${SANS}; color: ${TAG}; background: ${LVS}; padding: 6px 10px; border-radius: 999px; }
   .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .body { padding: 20px 20px 18px; }
@@ -225,7 +225,7 @@
     background: linear-gradient(180deg, rgba(18,30,25,.95), rgba(7,12,10,.96)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 24px 60px -24px rgba(0,0,0,.85); font: 400 13px/1.45 ${SANS}; color: #eef3ef; -webkit-font-smoothing: antialiased; animation: in .3s cubic-bezier(.22,1,.36,1); }
   .top { display: flex; align-items: center; gap: 8px; font: 600 13px/1 ${DISP}; }
-  .logo { width: 16px; color: #3ee08f; overflow: visible; }
+  .logo { width: 12px; height: 15px; color: #3ee08f; overflow: visible; }
   .top span { margin-left: auto; font: 500 11px/1 ${SANS}; color: #82948b; }
   button { all: unset; cursor: pointer; color: #82948b; font-size: 16px; line-height: 1; padding: 2px 4px; border-radius: 6px; }
   button:hover { color: #eef3ef; } button:focus-visible { outline: 2px solid #3ee08f; }
@@ -362,7 +362,7 @@
 <style>${cardCss(LV, LVS, red ? '#ff8a82' : LV)}</style>
 <div class="back" role="dialog" aria-modal="true" aria-labelledby="u t" aria-describedby="d">
   <div class="card">
-    <div class="top"><svg class="logo" viewBox="0 0 610 495" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="28" stroke-linejoin="round"><path d="M46 193 L586 21 L571 163 L30 331 Z"/><path d="M24 431 C120 418 205 398 262 362 C320 324 352 296 418 296 L559 296 L559 471 L20 471 Z"/></g></svg>Sophr<span class="tag">${red ? 'Far above entry' : 'Chasing a winner'}</span></div>
+    <div class="top"><svg class="logo" viewBox="0 0 60 76" aria-hidden="true"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr<span class="tag">${red ? 'Far above entry' : 'Chasing a winner'}</span></div>
     <div class="body">
       <div class="big"><span class="num" id="u">${pct(v.rel - 1)}</span><span>vs your first buy</span></div>
       <h1 id="t">You already hold ${esc(v.symbol)}</h1>
