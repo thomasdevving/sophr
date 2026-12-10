@@ -338,7 +338,7 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
 .copy { font: 600 12px/1 var(--sans); color: var(--sophr); background: var(--sophr-soft); border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; margin-left: 2px; cursor: pointer; vertical-align: 1px; transition: border-color .2s, background .2s; }
 .copy:hover { border-color: rgba(62, 224, 143, .4); }
 .copy.done { background: var(--sophr); color: var(--sophr-ink); }
-.stepsFix { margin: 18px 0 0; padding: 12px 14px; border-left: 2px solid var(--amber); background: rgba(240, 169, 62, .07); border-radius: 0 10px 10px 0; color: var(--muted); }
+.stepsFix { margin: 18px 0 0; padding: 12px 14px; border: 1px solid rgba(240, 169, 62, .22); background: rgba(240, 169, 62, .06); border-radius: 12px; color: var(--muted); }
 .stepsFix q { color: var(--text); }
 /* download dialog: the install steps, shown the moment the zip starts downloading */
 .dlg { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 30px 32px 28px; color: var(--text); background: linear-gradient(180deg, #121a16, #0a100d); }
