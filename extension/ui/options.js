@@ -188,5 +188,16 @@
     await renderGuards();   // history and suggestions for this wallet
   };
   for (const id of ['autoWallet', 'watch']) $(id).onchange = () => chrome.storage.local.set({ [id]: $(id).checked });
+  const openTab = (path) => (chrome.tabs ? chrome.tabs.create({ url: chrome.runtime.getURL(path) }) : open(path));
+  $('openLog').onclick = () => openTab('ui/log.html');
+  $('openReplay').onclick = () => openTab('ui/replay.html');
+  // in the side panel this page stays open while you trade: when the wallet's history is topped up, the
+  // record per habit follows (not while a number is being typed)
+  let later = 0;
+  if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((c, area) => {
+    if (area !== 'local' || !savedWallet || !(c['hist:' + savedWallet] || c['histTo:' + savedWallet])) return;
+    clearTimeout(later);
+    later = setTimeout(() => { if (!(document.activeElement && document.activeElement.classList.contains('knob'))) showProfile(); }, 1500);
+  });
 
 })();

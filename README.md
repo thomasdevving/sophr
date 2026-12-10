@@ -51,6 +51,7 @@ Sophr also tracks the rest of your game: how you trade after a loss, sizing up t
 | **Telegram bot** | The same check without the extension. `/check` shows your habits, and `/watch` alerts you after a buy that looks like tilt. With Phantom connected, you buy from the chat: buy buttons under the check, Cancel first when Sophr would stop it, and to buy anyway you say why. You sign each buy in Phantom. |
 | **Sophr Blink** | A Solana Action that runs the check for the wallet you connect, then hands you a Jupiter swap to sign. To buy past a warning you type why, and the reason goes onchain with the buy. On a computer, the bot links to it after every check. |
 | **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Sophr. |
+| **Settings beside the dApp** | Each habit set to off, notice or block, with your own record next to it. They open in Chrome's side panel, next to the page you trade on, so a change shows at your next buy. |
 
 ## Screenshots
 | The card, before your wallet opens | The replay: a real wallet, with and without Sophr |

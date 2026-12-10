@@ -6,7 +6,7 @@ Sophr warns you **before you sign** a buy that adds to a Solana token you alread
 1. Open `chrome://extensions`, switch on **Developer mode**, click **Load unpacked**, and pick this folder (the one with `manifest.json` directly inside). From the download, that is the `sophr-extension` folder you get when you unzip it.
 2. The settings page opens. No API key is needed: Sophr uses its own proxy.
 3. Connect your wallet on any Solana dApp (Jupiter, Raydium, …). Sophr picks up the address. For trading bots and platforms (such as Axiom), paste the wallet address they give you into the settings.
-4. Click the Sophr icon, then **Open replay**, to see the demo.
+4. Click the Sophr icon, then **Settings**: they open in Chrome's side panel, next to the dApp. **Open replay** shows the demo.
 
 ## How it works
 | Where you trade | What Sophr does |

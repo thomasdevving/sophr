@@ -1,5 +1,8 @@
 (async () => {
   const $ = (id) => document.getElementById(id);
+  // the window this popup belongs to, looked up now: the side panel has to open straight from the click
+  const win = chrome.sidePanel && chrome.windows ? chrome.windows.getCurrent().catch(() => null) : Promise.resolve(null);
+  let winId = null; win.then((w) => { winId = w && w.id; });
   const s = await chrome.runtime.sendMessage({ type: 'STATE' });
   const ready = !!s.wallet;
   $('statusTxt').textContent = ready ? 'Guarding' : 'Setup needed';
@@ -46,5 +49,11 @@
 
   $('replay').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/replay.html') });
   $('log').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/log.html') });
-  $('settings').onclick = $('settings2').onclick = () => chrome.runtime.openOptionsPage();
+  // settings open in Chrome's side panel, next to the dApp; where there is none, in a tab
+  const openSettings = () => {
+    if (chrome.sidePanel && winId != null) chrome.sidePanel.open({ windowId: winId }).then(() => window.close(), () => chrome.runtime.openOptionsPage());
+    else chrome.runtime.openOptionsPage();
+  };
+  $('settings').onclick = $('settings2').onclick = openSettings;
+  if (chrome.sidePanel) { $('settings').title = $('settings2').title = 'Opens next to the page'; }
 })();
