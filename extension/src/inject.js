@@ -149,34 +149,26 @@
   const wrapApi = (api) => (api && api.register ? { ...api, register: (...ws) => api.register(...ws.map(wrapWallet)) } : api);
   const wrapCb = (cb) => (typeof cb === 'function' && !cb.__tiltCb ? Object.assign((api) => cb(wrapApi(api)), { __tiltCb: true }) : cb);
 
-  // app side: listeners for wallets announcing themselves. Calls go to EventTarget.prototype at call time, so
-  // libraries that patch it later (zone.js, error trackers) still see window listeners.
-  const proto = EventTarget.prototype, seenL = new WeakMap();
-  window.addEventListener = function (type, listener, opts) {
-    if (type === 'wallet-standard:register-wallet' && typeof listener === 'function') {
-      let l2 = seenL.get(listener);
-      if (!l2) {
-        l2 = function (ev) {
-          const cb = ev.detail;
-          const proxy = { detail: typeof cb === 'function' ? (api) => cb(wrapApi(api)) : cb, type: ev.type, target: ev.target, stopImmediatePropagation: () => ev.stopImmediatePropagation(), preventDefault: () => ev.preventDefault() };
-          return listener.call(this, proxy);
-        };
-        seenL.set(listener, l2);
-      }
-      return proto.addEventListener.call(this || window, type, l2, opts);
-    }
-    return proto.addEventListener.call(this || window, type, listener, opts);
-  };
-  window.removeEventListener = function (type, listener, opts) {
-    return proto.removeEventListener.call(this || window, type, (type === 'wallet-standard:register-wallet' && seenL.get(listener)) || listener, opts);
-  };
-  // app side: the app announcing it is ready (wallets then call api.register)
-  window.dispatchEvent = function (ev) {
-    if (ev && ev.type === 'wallet-standard:app-ready' && ev.detail && ev.detail.register) {
-      return proto.dispatchEvent.call(this || window, new CustomEvent('wallet-standard:app-ready', { detail: wrapApi(ev.detail) }));
-    }
-    return proto.dispatchEvent.call(this || window, ev);
-  };
+  // Both Wallet Standard handshakes are events on window. A capture listener registered here, before any page script,
+  // runs first: it stops the original event and sends a copy whose detail is wrapped. window.addEventListener itself
+  // is left alone, so the page's own listeners (unload and the like) never run through Sophr.
+  // The standard's event classes throw from their stop methods, hence the call through Event.prototype.
+  const proto = EventTarget.prototype, stopNow = Event.prototype.stopImmediatePropagation, ours = new WeakSet();
+  function rewrap(type, wrapDetail) {
+    proto.addEventListener.call(window, type, (ev) => {
+      if (ours.has(ev)) return;
+      const d = ev.detail, d2 = wrapDetail(d);
+      if (d2 === d) return;
+      stopNow.call(ev);
+      const copy = new CustomEvent(type, { detail: d2 });
+      ours.add(copy);
+      proto.dispatchEvent.call(window, copy);
+    }, true);
+  }
+  // wallet side: a wallet announcing itself to the app (detail: a callback that takes the app's api)
+  rewrap('wallet-standard:register-wallet', (cb) => (typeof cb === 'function' ? wrapCb(cb) : cb));
+  // app side: the app announcing it is ready (detail: the api the wallets register with)
+  rewrap('wallet-standard:app-ready', (api) => (api && typeof api.register === 'function' && !api.__tiltApi ? Object.assign(wrapApi(api), { __tiltApi: true }) : api));
   // the older route: wallets push callbacks onto navigator.wallets before the app is there to read them
   function wrapQueue(q) {
     if (!q || q.__tiltQ) return q;
