@@ -327,6 +327,7 @@ div.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
 .installCard { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; padding: 48px; overflow: hidden; position: relative; }
 .installCard::before { content: ""; position: absolute; right: -10%; bottom: -40%; width: 70%; height: 120%; background: radial-gradient(closest-side, rgba(48, 200, 120, .32), transparent); pointer-events: none; }
 .installL h2 { margin-top: 18px; }
+.steps li span { min-width: 0; }
 .installL ol { margin: 26px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
 .installL li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: baseline; color: var(--muted); }
 .installL li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--edge-hi); display: grid; place-items: center; font: 600 13px/1 var(--sans); color: var(--text); transform: translateY(6px); }
@@ -334,6 +335,26 @@ div.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
 code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; border-radius: 6px; color: var(--text); }
 .installL .ctaRow { margin-top: 30px; }
 .installL > .small { margin: 18px 0 0; }
+.copy { font: 600 12px/1 var(--sans); color: var(--sophr); background: var(--sophr-soft); border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; margin-left: 2px; cursor: pointer; vertical-align: 1px; transition: border-color .2s, background .2s; }
+.copy:hover { border-color: rgba(62, 224, 143, .4); }
+.copy.done { background: var(--sophr); color: var(--sophr-ink); }
+.stepsFix { margin: 18px 0 0; padding: 12px 14px; border-left: 2px solid var(--amber); background: rgba(240, 169, 62, .07); border-radius: 0 10px 10px 0; color: var(--muted); }
+.stepsFix q { color: var(--text); }
+/* download dialog: the install steps, shown the moment the zip starts downloading */
+.dlg { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 30px 32px 28px; color: var(--text); background: linear-gradient(180deg, #121a16, #0a100d); }
+.dlg::backdrop { background: rgba(2, 4, 3, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.dlg[open] { animation: dlgIn .32s var(--ease); }
+@keyframes dlgIn { from { opacity: 0; translate: 0 14px; scale: .98; } }
+.dlgHead { display: flex; justify-content: space-between; align-items: center; }
+.dlgX { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--edge); background: transparent; color: var(--muted); font: 400 22px/1 var(--sans); cursor: pointer; transition: color .2s, border-color .2s; }
+.dlgX:hover { color: var(--text); border-color: var(--edge-hi); }
+.dlg h2 { margin: 16px 0 0; font: 600 clamp(24px, 3.4vw, 32px)/1.1 var(--display); letter-spacing: -.03em; }
+.dlgSub { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+.dlg ol { margin: 22px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 14px; }
+.dlg li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: baseline; color: var(--muted); font-size: 15px; }
+.dlg li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--edge-hi); display: grid; place-items: center; font: 600 13px/1 var(--sans); color: var(--text); transform: translateY(6px); }
+.dlg li b { color: var(--text); font-weight: 600; }
+.dlgFoot { display: flex; align-items: center; gap: 22px; margin-top: 24px; flex-wrap: wrap; }
 .installR { position: relative; display: grid; place-items: center; }
 .pop { width: 320px; padding: 18px; border-radius: 20px; background: linear-gradient(180deg, rgba(20, 32, 27, .9), rgba(8, 13, 11, .92)); }
 .popTop { display: flex; align-items: center; gap: 10px; font: 600 14px/1 var(--display); margin-bottom: 16px; }
@@ -382,6 +403,7 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
   .tgGrid { gap: 36px; }
   .howNotes { gap: 12px; }
   .installCard { padding: 28px 22px; }
+  .dlg { padding: 24px 20px 22px; }
   .sec { padding-top: 96px; }
 }
 @media (max-width: 460px) {

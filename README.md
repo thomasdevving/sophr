@@ -159,7 +159,7 @@ The bot runs in the same Vercel project as the site and the proxy, and it uses t
 6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many calls reach Coingecko in total (defaults 400 and 15000; keep them below your plan). Of that, the proxy may use 60%, the bot 25%, its watcher 15% and the Blink 15% (`api/_lib/budget.js`). Per day, `CG_IP_PER_DAY` caps one IP on the proxy (default 2000), `CG_CHAT_PER_DAY` one chat (default 400) and `CG_BLINK_PER_DAY` one IP on the Blink (default 200). `SOPHR_MAX_WATCHERS` caps `/watch` chats (default 200).
 
 ## Setup
-**Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `sophr` folder. Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the card on a made-up trading screen](https://sophr.vercel.app/try.html) or [the replay](https://sophr.vercel.app/app/ui/replay.html).
+**Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it: you get a `sophr-extension` folder. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick that folder (the one with `manifest.json` directly inside). Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the card on a made-up trading screen](https://sophr.vercel.app/try.html) or [the replay](https://sophr.vercel.app/app/ui/replay.html).
 
 **Run your own copy.**
 1. Copy `.env.example` to `.env` and set `COINGECKO_API_KEY`. In Vercel, set it as an environment variable.

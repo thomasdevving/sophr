@@ -200,4 +200,21 @@
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   addEventListener('resize', onScroll);
   onScroll();
+  // ---------- download: the zip starts, and the install steps open right away
+  const dlg = $('installDlg');
+  if (dlg && dlg.showModal) {
+    document.querySelectorAll('a[href$="sophr-extension.zip"]').forEach((a) => {
+      if (!dlg.contains(a)) a.addEventListener('click', () => { if (!dlg.open) dlg.showModal(); });
+    });
+    dlg.addEventListener('click', (e) => {
+      const r = dlg.getBoundingClientRect();
+      const outside = e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+      if (outside || e.target.closest('[data-close]')) dlg.close();
+    });
+  }
+  document.querySelectorAll('.copy[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); } catch (e) { return; }
+    b.textContent = 'Copied'; b.classList.add('done');
+    setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1600);
+  }));
 })();

@@ -292,11 +292,14 @@
       <div class="installL">
         <span class="kicker">Install</span>
         <h2>Running in two minutes</h2>
-        <ol>
-          <li><span><b>Download</b> the zip and unzip it.</span></li>
-          <li><span>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, click <b>Load unpacked</b> and pick the <code>sophr</code> folder.</span></li>
-          <li><span><b>Connect your wallet</b> on any Solana dApp. No API key needed.</span></li>
+        <ol class="steps">
+          <li><span><b>Unzip it.</b> On a Mac, double-click <code>sophr-extension.zip</code> in Downloads. On Windows, right-click it and choose <b>Extract All</b>. You get a <code>sophr-extension</code> folder. Move it somewhere it can stay, such as Documents: Chrome runs Sophr from that folder.</span></li>
+          <li><span><b>Open the extensions page.</b> Paste <code>chrome://extensions</code> <button class="copy" type="button" data-copy="chrome://extensions">Copy</button> into the address bar. In Brave it is <code>brave://extensions</code>, in Edge <code>edge://extensions</code>.</span></li>
+          <li><span><b>Turn on Developer mode</b>, top right. Chrome needs it for extensions that are not in the Web Store yet.</span></li>
+          <li><span><b>Click Load unpacked</b> and choose the <code>sophr-extension</code> folder, the one with <code>manifest.json</code> directly inside. Sophr's settings open.</span></li>
+          <li><span><b>Pin it and connect.</b> Pin Sophr from the puzzle-piece menu, then connect your wallet on any Solana dApp. No API key needed.</span></li>
         </ol>
+        <p class="stepsFix small">Chrome says <q>Manifest file is missing or unreadable</q>? You picked the folder around it. Open folders until you see <code>manifest.json</code>, and choose that one.</p>
         <div class="ctaRow left">
           <a class="cta" href="download/sophr-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
           <a class="ghost" href="https://github.com/thomasdevving/sophr">Source on GitHub</a>
@@ -328,6 +331,26 @@
 <script src="app/ui/stats.js"></script>
 <script src="app/src/mind.js"></script>
 <script src="app/ui/habits.js"></script>
+<dialog class="dlg glass" id="installDlg" aria-labelledby="dlgTitle">
+  <div class="dlgHead">
+    <span class="kicker">Downloading</span>
+    <button class="dlgX" type="button" data-close aria-label="Close">×</button>
+  </div>
+  <h2 id="dlgTitle">Now add it to Chrome</h2>
+  <p class="dlgSub">Five steps, about two minutes. Sophr runs in desktop Chrome, Brave or Edge. On a phone, use the <a class="ghost" href="#telegram">Telegram bot</a> instead.</p>
+  <ol class="steps">
+    <li><span><b>Unzip it.</b> On a Mac, double-click <code>sophr-extension.zip</code> in Downloads. On Windows, right-click it and choose <b>Extract All</b>. You get a <code>sophr-extension</code> folder. Move it somewhere it can stay, such as Documents: Chrome runs Sophr from that folder.</span></li>
+    <li><span><b>Open the extensions page.</b> Paste <code>chrome://extensions</code> <button class="copy" type="button" data-copy="chrome://extensions">Copy</button> into the address bar. In Brave it is <code>brave://extensions</code>, in Edge <code>edge://extensions</code>.</span></li>
+    <li><span><b>Turn on Developer mode</b>, top right. Chrome needs it for extensions that are not in the Web Store yet.</span></li>
+    <li><span><b>Click Load unpacked</b> and choose the <code>sophr-extension</code> folder, the one with <code>manifest.json</code> directly inside. Sophr's settings open.</span></li>
+    <li><span><b>Pin it and connect.</b> Pin Sophr from the puzzle-piece menu, then connect your wallet on any Solana dApp. No API key needed.</span></li>
+  </ol>
+  <p class="stepsFix small">Chrome says <q>Manifest file is missing or unreadable</q>? You picked the folder around it. Open folders until you see <code>manifest.json</code>, and choose that one.</p>
+  <div class="dlgFoot">
+    <button class="btn white" type="button" data-close>Done</button>
+    <a class="ghost" href="download/sophr-extension.zip" download>Download didn't start?</a>
+  </div>
+</dialog>
 <script src="app/ui/demo-data.js"></script>
 <script src="main.js"></script>
 <script src="film.js"></script>
