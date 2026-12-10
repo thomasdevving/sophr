@@ -108,84 +108,84 @@
   }
 
   // ---------- Wallet Standard
-  const wrapped = new WeakMap();
-  function wrapFeatures(wallet, features) {
-    if (wrapped.has(features)) return wrapped.get(features);
-    const out = { ...features };
+  // Sophr never replaces a wallet object (no Proxy, no copy): the dApp sees the wallet the wallet registered, once,
+  // and checks that look for wrapped wallets (Jupiter's) find nothing. Only the signing functions are wrapped, where
+  // the wallet keeps them: on its class's features getter, or in its features object. Wallets whose standard feature
+  // calls their injected provider (Phantom, Solflare, Backpack, ...) are covered by the provider hook below as well.
+  const proto = EventTarget.prototype;
+  const ENTRIES = [['solana:signAndSendTransaction', 'signAndSendTransaction'], ['solana:signTransaction', 'signTransaction'],
+    ['solana:signAndSendAllTransactions', 'signAndSendAllTransactions'], ['standard:connect', 'connect']];
+  const fnCache = new WeakMap();   // the wallet's function -> Sophr's wrapper, so a feature keeps one identity
+  function wrapFn(wallet, key, fn) {
+    if (typeof fn !== 'function' || fn.__tilt) return fn;
+    const known = fnCache.get(fn);
+    if (known) return known;
     const acct = () => addrOf(wallet.accounts && wallet.accounts[0]);
     const who = (inputs) => addrOf(inputs[0] && inputs[0].account) || acct();
-    const f1 = features['solana:signAndSendTransaction'];
-    if (f1 && f1.signAndSendTransaction) out['solana:signAndSendTransaction'] = { ...f1, signAndSendTransaction: (...inputs) => guard(inputs.map((i) => i.transaction), who(inputs), () => f1.signAndSendTransaction(...inputs)) };
-    const f2 = features['solana:signTransaction'];
-    if (f2 && f2.signTransaction) out['solana:signTransaction'] = { ...f2, signTransaction: (...inputs) => guard(inputs.map((i) => i.transaction), who(inputs), () => f2.signTransaction(...inputs)) };
-    const f4 = features['solana:signAndSendAllTransactions'];
-    if (f4 && f4.signAndSendAllTransactions) out['solana:signAndSendAllTransactions'] = { ...f4, signAndSendAllTransactions: (inputs, ...r) => guard((inputs || []).map((i) => i.transaction), who(inputs || []), () => f4.signAndSendAllTransactions(inputs, ...r)) };
-    const f3 = features['standard:connect'];
-    if (f3 && f3.connect) out['standard:connect'] = { ...f3, connect: async (...a) => { const r = await f3.connect(...a); announce(addrOf(r && r.accounts && r.accounts[0]) || acct()); return r; } };
-    wrapped.set(features, out);
+    let w;
+    if (key === 'connect') w = async function (...a) { const r = await fn.apply(this, a); announce(addrOf(r && r.accounts && r.accounts[0]) || acct()); return r; };
+    else if (key === 'signAndSendAllTransactions') w = function (inputs, ...r) { const l = inputs || []; return guard(l.map((i) => i.transaction), who(l), () => fn.call(this, inputs, ...r)); };
+    else w = function (...inputs) { return guard(inputs.map((i) => i.transaction), who(inputs), () => fn.apply(this, inputs)); };
+    Object.defineProperty(w, '__tilt', { value: true });
+    fnCache.set(fn, w);
+    return w;
+  }
+  // a features object handed out by a getter: give back a copy with wrapped functions (same copy for the same object)
+  const outCache = new WeakMap();
+  function wrappedFeatures(wallet, f) {
+    if (!f || typeof f !== 'object') return f;
+    const known = outCache.get(f);
+    if (known) return known;
+    let out = f;
+    for (const [name, key] of ENTRIES) {
+      const e = f[name];
+      if (e && typeof e[key] === 'function' && !e[key].__tilt) {
+        if (out === f) out = { ...f };
+        out[name] = { ...e, [key]: wrapFn(wallet, key, e[key]) };
+      }
+    }
+    outCache.set(f, out);
     return out;
   }
-  const proxies = new WeakMap();   // one proxy per wallet, so an app that dedupes by identity sees one wallet
-  function wrapWallet(w) {
-    if (!w || (typeof w !== 'object' && typeof w !== 'function')) return w;
-    if (proxies.has(w)) return proxies.get(w);
-    try { if (w.__tilt) return w; } catch (e) { return w; }
-    const px = new Proxy(w, {
-      get(t, p) {
-        if (p === '__tilt') return true;
-        const v = Reflect.get(t, p, t);
-        try {
-          // a frozen property must be returned as is (Proxy invariant); then the wallet is used unwrapped
-          const d = Object.getOwnPropertyDescriptor(t, p);
-          if (d && !d.configurable && 'value' in d && !d.writable) return v;
-          if (p === 'features' && v) return wrapFeatures(t, v);
-          return typeof v === 'function' ? v.bind(t) : v;
-        } catch (e) { return v; }
-      },
-    });
-    proxies.set(w, px);
-    return px;
+  // a features object stored on the wallet: wrap its functions in place, where it allows that
+  function wrapInPlace(wallet, f) {
+    if (!f || typeof f !== 'object') return;
+    for (const [name, key] of ENTRIES) {
+      try { const e = f[name]; if (e && typeof e[key] === 'function' && !e[key].__tilt) e[key] = wrapFn(wallet, key, e[key]); } catch (err) { /* frozen */ }
+    }
   }
-  const wrapApi = (api) => (api && api.register ? { ...api, register: (...ws) => api.register(...ws.map(wrapWallet)) } : api);
-  const wrapCb = (cb) => (typeof cb === 'function' && !cb.__tiltCb ? Object.assign((api) => cb(wrapApi(api)), { __tiltCb: true }) : cb);
-
-  // Both Wallet Standard handshakes are events on window. A capture listener registered here, before any page script,
-  // runs first: it stops the original event and sends a copy whose detail is wrapped. window.addEventListener itself
-  // is left alone, so the page's own listeners (unload and the like) never run through Sophr.
-  // The standard's event classes throw from their stop methods, hence the call through Event.prototype.
-  const proto = EventTarget.prototype, stopNow = Event.prototype.stopImmediatePropagation, ours = new WeakSet();
-  function rewrap(type, wrapDetail) {
-    proto.addEventListener.call(window, type, (ev) => {
-      if (ours.has(ev)) return;
-      const d = ev.detail, d2 = wrapDetail(d);
-      if (d2 === d) return;
-      stopNow.call(ev);
-      const copy = new CustomEvent(type, { detail: d2 });
-      ours.add(copy);
-      proto.dispatchEvent.call(window, copy);
-    }, true);
-  }
-  // wallet side: a wallet announcing itself to the app (detail: a callback that takes the app's api)
-  rewrap('wallet-standard:register-wallet', (cb) => (typeof cb === 'function' ? wrapCb(cb) : cb));
-  // app side: the app announcing it is ready (detail: the api the wallets register with)
-  rewrap('wallet-standard:app-ready', (api) => (api && typeof api.register === 'function' && !api.__tiltApi ? Object.assign(wrapApi(api), { __tiltApi: true }) : api));
-  // the older route: wallets push callbacks onto navigator.wallets before the app is there to read them
-  function wrapQueue(q) {
-    if (!q || q.__tiltQ) return q;
+  const hookedWallets = new WeakSet(), hookedProtos = new WeakSet();
+  function hookWallet(w) {
+    if (!w || typeof w !== 'object' || hookedWallets.has(w)) return;
+    hookedWallets.add(w);
     try {
-      if (Array.isArray(q)) for (let i = 0; i < q.length; i++) q[i] = wrapCb(q[i]);
-      const push = q.push;
-      if (typeof push === 'function' && !Object.isFrozen(q)) {
-        Object.defineProperty(q, 'push', { value: function (...cbs) { return push.apply(this, cbs.map(wrapCb)); }, configurable: true, writable: true });
-        Object.defineProperty(q, '__tiltQ', { value: true });
+      const own = Object.getOwnPropertyDescriptor(w, 'features');
+      if (own) {
+        if ('value' in own) wrapInPlace(w, own.value);
+        else if (own.get && own.configurable) Object.defineProperty(w, 'features', { get() { return wrappedFeatures(this, own.get.call(this)); }, configurable: true, enumerable: own.enumerable });
+        return;
       }
-    } catch (e) { /* frozen: leave it */ }
-    return q;
+      for (let p = Object.getPrototypeOf(w); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) {
+        const d = Object.getOwnPropertyDescriptor(p, 'features');
+        if (!d) continue;
+        if (d.get && d.configurable && !hookedProtos.has(p)) {
+          hookedProtos.add(p);
+          Object.defineProperty(p, 'features', { get() { return wrappedFeatures(this, d.get.call(this)); }, configurable: true, enumerable: d.enumerable });
+        } else if ('value' in d) wrapInPlace(w, d.value);
+        return;
+      }
+    } catch (e) { /* cannot be hooked: the provider hook below may still cover it, else it fails open */ }
   }
-  try {
-    let q = wrapQueue(navigator.wallets);
-    Object.defineProperty(navigator, 'wallets', { configurable: true, enumerable: true, get: () => q, set: (v) => { q = wrapQueue(v); } });
-  } catch (e) { /* not configurable here */ }
+  // Find the wallets without standing between wallet and dApp: Sophr answers each wallet's announcement with a
+  // registry of its own, which only hooks. The dApp's own handshake is not touched.
+  const spy = Object.freeze({ register: (...ws) => { ws.forEach(hookWallet); return () => {}; } });
+  const offer = (cb) => { try { if (typeof cb === 'function') cb(spy); } catch (e) { /* the wallet's problem, not the dApp's */ } };
+  proto.addEventListener.call(window, 'wallet-standard:register-wallet', (ev) => offer(ev.detail));
+  const askWallets = () => {
+    try { proto.dispatchEvent.call(window, new CustomEvent('wallet-standard:app-ready', { detail: spy })); } catch (e) { /* ignore */ }
+    try { const q = navigator.wallets; if (Array.isArray(q)) q.forEach(offer); } catch (e) { /* ignore */ }   // the older route
+  };
+  askWallets();
 
   // ---------- legacy providers
   const SIGN = { signTransaction: 1, signAndSendTransaction: 1, signAllTransactions: 1, signAndSendAllTransactions: 1 };
@@ -216,6 +216,6 @@
   };
   // wallets inject late and sometimes replace each other's provider: look often at first, then every 2 s for a minute
   let tries = 0;
-  const poll = () => { providers().forEach(wrapLegacy); tries++; if (tries < 40) setTimeout(poll, 250); else if (tries < 70) setTimeout(poll, 2000); };
+  const poll = () => { providers().forEach(wrapLegacy); if (tries === 4 || tries === 20) askWallets(); tries++; if (tries < 40) setTimeout(poll, 250); else if (tries < 70) setTimeout(poll, 2000); };
   poll();
 })();

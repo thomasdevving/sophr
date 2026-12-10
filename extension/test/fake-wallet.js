@@ -41,7 +41,7 @@
   log(`app discovered ${wallets.length} wallet(s): ${wallets.map((w) => w.name).join(', ')}`);
 
   async function wsBuy(keys, label) {
-    const w = wallets[0];
+    const w = wallets.find((x) => x.name === 'FakeWallet');   // other wallets in the browser register too
     await w.features['standard:connect'].connect();
     try {
       const r = await w.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: w.accounts[0], transaction: tx(keys), chain: 'solana:mainnet' });
