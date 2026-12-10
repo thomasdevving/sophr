@@ -163,14 +163,14 @@
         <li>Rules frozen on a dev set, then scored on <b id="hN"></b> independent wallets.</li>
         <li>Baseline: same wallet, every buy shrunk to the same capital.</li>
         <li>Each buy keeps the trader’s own exits; open positions marked at the end.</li>
-        <li>Demo wallets picked by rule (median win, median miss) and anonymized.</li>
+        <li>Demo wallets picked by rule (median win, median miss) and pseudonymized: tokens as labels, times shifted, amounts rescaled per token.</li>
       </ul>
       <p class="faint src"><a href="https://www.coingecko.com/" target="_blank" rel="noopener" style="color:inherit">Data provided by CoinGecko</a> (on-chain API) · full protocol in RESULTS.md</p>
     </section>
   </div>
 </main>
 
-<script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}}};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
+<script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}},trades:214,updated:Date.now()-180000};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
 <script src="../ui/tabs.js"></script>
 <script src="../src/core.js"></script>
 <script src="../src/mind.js"></script>

@@ -2,6 +2,7 @@ body { width: 340px; padding: 0 16px 16px; }
 body { min-height: 0; }
 header { display: flex; align-items: center; justify-content: space-between; height: 54px; margin-bottom: 4px; }
 
+.known { font-size: 11px; margin-top: 3px; }
 .box { border: 1px solid var(--edge); border-radius: var(--r); background: linear-gradient(180deg, var(--glass-hi), var(--glass)); }
 .row { padding: 12px 14px; }
 .row + .row { border-top: 1px solid var(--line); }

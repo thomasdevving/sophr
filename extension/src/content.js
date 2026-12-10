@@ -323,7 +323,7 @@
 
   /** One row with your own record for a signal (closed buys): "7/10 lost · -$80", tagged when it cost you. */
   function mineRow(label, p) {
-    const all = p.closed ? `${p.lost}/${p.closed} lost · <span class="${p.usd < 0 ? 'neg' : ''}">${usd(p.usd)}</span>` : 'none closed yet';
+    const all = p.closed ? `${p.lost} of ${p.closed} lost · net <span class="${p.usd < 0 ? 'neg' : ''}">${usd(p.usd)}</span>` : 'none closed yet';
     return `<div class="row"><span class="lbl">${label}${p.costYou ? '<i class="cost">Cost you</i>' : ''}</span><b class="num">${all}</b></div>`;
   }
   /** Your own chase record (closed add-ons above 1.1x), and the same for the band this buy is in. */

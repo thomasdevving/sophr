@@ -6,6 +6,16 @@
   $('status').className = 'tag ' + (ready ? 'ok' : 'off');
   if (s.wallet) { $('wallet').textContent = s.wallet.slice(0, 6) + '…' + s.wallet.slice(-6); $('wallet').className = 'addr'; }
   else { $('wallet').textContent = 'Connect a wallet on any Solana dApp, or add it in Settings.'; $('wallet').className = 'hint'; }
+  // what Sophr knows about this wallet: how many trades it read, and how fresh they are
+  if (s.wallet) {
+    const k = $('known'); k.hidden = false;
+    if (!s.hist) k.textContent = 'Reading your last 90 days of trades…';
+    else {
+      const min = Math.max(0, Math.round((Date.now() - s.hist.updated) / 60000));
+      const ago = min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 48 * 60 ? `${Math.round(min / 60)} h ago` : `${Math.round(min / 1440)} days ago`;
+      k.textContent = `${s.hist.trades} trades read from the last 90 days · updated ${ago}`;
+    }
+  }
 
   if (s.alerts.length) {
     $('alerts').innerHTML = '';

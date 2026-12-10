@@ -243,7 +243,7 @@ async function profile() {
   const h = await history(wallet);
   const trades = C.normalizeTrades(h.trades, []);
   const prof = Mind.profile(trades, C.replay(trades, null, { eligibleOnly: false }));
-  return { profile: prof, personal: Object.fromEntries(Mind.SIGNALS.map((s) => [s.id, personal(s.id)])) };
+  return { profile: prof, personal: Object.fromEntries(Mind.SIGNALS.map((s) => [s.id, personal(s.id)])), trades: h.trades.length, updated: h.fetchedTo };
 }
 
 /**
@@ -362,7 +362,13 @@ async function state() {
   if (wallet && overrides.length) {
     try { const h = await history(wallet); ov = overrideSummary(overrides, C.replay(C.normalizeTrades(h.trades, []), null, { eligibleOnly: false }).buys); } catch (e) { /* offline */ }
   }
-  return { wallet, guards, watch: watchOn, alerts: alerts.slice(0, 6), overrides: ov, stats: S };
+  // what Sophr knows about the wallet, from the stored history only (the popup must open at once)
+  let hist = null;
+  if (wallet) {
+    const got = await chrome.storage.local.get(['hist:' + wallet, 'histTo:' + wallet]), h = got['hist:' + wallet];
+    if (h && h.trades) hist = { trades: h.trades.length, updated: Math.max(h.fetchedTo || 0, got['histTo:' + wallet] || 0) };
+  }
+  return { wallet, hist, guards, watch: watchOn, alerts: alerts.slice(0, 6), overrides: ov, stats: S };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {

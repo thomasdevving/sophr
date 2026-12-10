@@ -116,6 +116,7 @@
   #buy:hover { background: #45dc8c; }
   #buy:active { transform: scale(.975); }
   #buy:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .chart.other svg { opacity: .22; transition: opacity .4s var(--ease); }
   #buy:disabled { cursor: progress; background: #1d3a2b; color: #8fe0b4; }
   #buy .lbl { display: inline-flex; align-items: center; gap: 9px; }
   #buy .lbl.in { animation: lblIn .22s var(--ease); }
@@ -220,7 +221,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     <div class="smain">
       <div class="left">
         <div class="tok">
-          <div class="name"><i></i><div>BONKE <small>/ SOL</small><br><small>Fake token</small></div></div>
+          <div class="name"><i></i><div><span id="tokSym">BONKE</span> <small>/ SOL</small><br><small>Fake token</small></div></div>
           <div class="kv"><span>Price</span><b class="up" id="px">$0.002417</b></div>
           <div class="kv"><span>24h</span><b class="up" id="ch24">+61.8%</b></div>
           <div class="kv"><span>Liquidity</span><b>$412K</b></div>
@@ -235,7 +236,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
       <aside>
         <div class="seg"><span class="on">Buy</span><span>Sell</span></div>
         <div class="field"><span>You pay</span><b>4.5 <small>SOL</small></b></div>
-        <div class="field"><span>You receive (est.)</span><b>412,800 <small>BONKE</small></b></div>
+        <div class="field"><span>You receive (est.)</span><b><span id="recv">412,800</span> <small id="recvSym">BONKE</small></b></div>
         <div class="rows"><div>Slippage <b>15%</b></div><div>Priority fee <b>0.001 SOL</b></div></div>
         <button id="buy" class="hint"><span class="lbl">Buy BONKE</span></button>
       </aside>
@@ -255,15 +256,15 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
 (() => {
   // which buy: the stub reads ?chase= and ?sig= at every check, so switching needs no reload
   const SC = {
-    chase: { chase: 'block', sig: 'none', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE' },
-    chaseN: { chase: 'notify', sig: 'none', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE' },
-    revenge: { chase: 'off', sig: 'block', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE' },
-    fresh: { chase: 'block', sig: 'none', btn: 'wsFresh', label: 'Buy NEWCOIN', swap: '4.5 SOL → NEWCOIN' },
+    chase: { chase: 'block', sig: 'none', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE', sym: 'BONKE' },
+    chaseN: { chase: 'notify', sig: 'none', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE', sym: 'BONKE' },
+    revenge: { chase: 'off', sig: 'block', btn: 'wsAddon', label: 'Buy BONKE', swap: '4.5 SOL → BONKE', sym: 'BONKE' },
+    fresh: { chase: 'block', sig: 'none', btn: 'wsFresh', label: 'Buy NEWCOIN', swap: '4.5 SOL → NEWCOIN', sym: 'NEWCOIN' },
   };
   const $ = (id) => document.getElementById(id), out = $('out'), buy = $('buy'), screen = document.querySelector('.chart');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms) => new Promise((r) => setTimeout(r, calm ? Math.min(ms, 250) : ms));
-  let sc = SC.chase, run = null;
+  let sc = SC.chase, run = null, introDone = false;
   // the outcome panel crossfades instead of jumping
   const say = (cls, html) => { out.className = 'out ' + (cls || ''); out.innerHTML = html; void out.offsetWidth; out.classList.add('swap'); };
   // the Buy button: a label, or a spinner with what the screen is waiting for
@@ -311,15 +312,21 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     history.replaceState(null, '', `?chase=${sc.chase}&sig=${sc.sig}`);
     if (!run) label(sc.label);
     $('wpopSwap').textContent = sc.swap;
+    // the screen shows the token being bought: NEWCOIN has no run behind it, so BONKE's chart steps back
+    const other = sc.sym !== 'BONKE';
+    $('tokSym').textContent = $('recvSym').textContent = sc.sym;
+    $('recv').textContent = Math.round(BUY_USD / PX[sc.sym]).toLocaleString('en-US');
+    if (introDone) { $('px').textContent = '$' + PX[sc.sym].toFixed(6); $('ch24').textContent = other ? '+4.2%' : '+61.8%'; }
+    screen.classList.toggle('other', other);
     say('', `<p>Nothing yet. Press <b>${sc.label}</b>.</p>`);
   };
   document.querySelectorAll('input[name=sc]').forEach((r) => r.addEventListener('change', () => r.checked && pick(r.value)));
-  pick(document.querySelector('input[name=sc]:checked').value);
 
   // the fake wallet's popup: it only opens when Sophr let the buy through
   window.__walletPopup = () => new Promise((resolve) => {
     run.walletOpened = true;
     label('Confirm in wallet', true);
+    if (run.sc.chase !== 'notify' || run.sc.btn === 'wsFresh') say('', '<p><b>Sophr let this buy through.</b> The wallet is open now: confirm or reject it there.</p>');
     const pop = $('wpop');
     pop.classList.remove('hide', 'leave'); $('wpopYes').focus();
     const end = async (ok) => {
@@ -333,6 +340,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
 
   buy.addEventListener('click', () => {
     if (run) return;
+    if (!introDone) finish();
     buy.classList.remove('hint');
     run = { walletOpened: false, decisions: window.__log.length, lines: $('log').textContent.length, sc };
     label('Opening wallet', true);
@@ -354,6 +362,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     if (signed && d && d.decision === 'proceed') say('warn', `<p><b>You bought anyway</b>, and only then did the wallet open.</p><p>Your reason: “${(d.reason || '').replace(/[&<>]/g, '')}”. The extension keeps it in your Sophr log, next to what the token did afterwards.</p>`);
     else if (signed && r.sc.chase === 'notify') say('good', '<p><b>The buy went through with a notice.</b> The wallet opened at once, and the note in the corner showed what this habit has cost.</p>');
     else if (signed) say('good', '<p><b>Nothing matched, so Sophr stayed out of the way.</b> The wallet opened at once.</p>');
+    else if (!r.walletOpened && !/Sophr/.test(line)) say('', '<p><b>The buy did not reach the fake wallet.</b> Another wallet in this browser may have answered instead. Nothing was signed by Sophr.</p>');
     else if (!r.walletOpened) say('good', '<p><b>Sophr stopped the buy before the wallet opened.</b> Nothing was signed or sent.</p><p>In the extension, the Sophr log now shows what the token does next, so you can see whether stopping was right.</p>');
     else say('', '<p>You rejected it in the wallet. Sophr had let it through.</p>');
     label(sc.label);
@@ -409,18 +418,18 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
 
   // the intro: the base, then the run, told in three lines; the choices come in once it has topped out
   const story = [...document.querySelectorAll('#story p')];
-  let introDone = false;
-  function finish() {
+    function finish() {
     if (introDone) return;
     introDone = true; shown = N; part = 1;
-    draw(); follow(1.99, true);
+    draw(); follow(1.99, true); pick(Object.keys(SC).find((k) => SC[k] === sc));
     story.forEach((p) => p.classList.add('on'));
     document.body.classList.remove('intro');
     label(sc.label); buy.classList.add('hint');
   }
+  pick(document.querySelector('input[name=sc]:checked').value);
   if (!document.body.classList.contains('intro')) finish();
   else {
-    label(sc.label); buy.disabled = true; buy.classList.remove('hint');
+    label(sc.label); buy.classList.remove('hint');
     $('skip').onclick = finish;
     const START = 30, RUN = 4600, t0 = performance.now();
     const beats = [[0, 0], [1900, 1], [3900, 2]];

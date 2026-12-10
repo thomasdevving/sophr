@@ -129,9 +129,15 @@
       chip.onclick = async () => { await G.save(sig.id, sg.mode); await renderGuards(); msg('guardMsg', `${sig.label}: ${G.LABEL[sg.mode].toLowerCase()}. Saved.`, 'ok'); };
       li.querySelector('.whyBtn').before(chip);
     }
+    // "Cost you" is the tested rule (enough closed buys, clearly worse than your other buys, a net loss);
+    // a habit can lose money without meeting it, and the summary says so instead of "nothing cost you"
+    const lost = M.SIGNALS.filter((s) => { const p = r.profile[s.id]; return p && p.closed && p.usd < 0 && !p.costYou; }).map((s) => `${s.label} (${usd(r.profile[s.id].usd)})`);
+    const base = Number.isFinite(r.trades) ? ` Based on ${r.trades} trades from the last 90 days.` : '';
     $('gsum').hidden = false;
-    $('gsum').textContent = costly.length ? `Costing you money in the last 90 days: ${costly.join(', ')}.` : 'None of your habits cost you money in the last 90 days.';
-    $('gsum').className = 'gsum' + (costly.length ? ' bad' : ' good');
+    $('gsum').textContent = costly.length ? `Costing you money in the last 90 days: ${costly.join(', ')}.${base}`
+      : lost.length ? `Lost money, but not clearly more than your other buys yet: ${lost.join(', ')}.${base}`
+      : `None of your habits lost money in the last 90 days.${base}`;
+    $('gsum').className = 'gsum' + (costly.length ? ' bad' : lost.length ? ' warn' : ' good');
     $('useSugg').hidden = !todo.length;
     $('useSugg').textContent = `Use suggestions (${todo.length})`;
   }

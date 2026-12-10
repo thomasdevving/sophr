@@ -9,30 +9,30 @@
   </header>
 
   <div class="box">
-    <section class="sec">
+    <section class="sec wal">
       <div class="secHead"><h2>Wallet</h2></div>
       <p class="muted">Picked up when you connect on a dApp. For trading bots and platforms (such as Axiom), paste the wallet address they give you.</p>
       <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button><button class="btn" id="editWallet" hidden>Edit</button><button class="btn" id="cancelWallet" hidden>Cancel</button></div>
       <p class="msg" id="walletMsg" role="status"></p>
+      <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">Use whichever wallet you connect. Turn it off to keep a wallet you pasted.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
     </section>
 
-    <section class="sec">
+    <section class="sec what">
       <div class="secHead"><h2>What Sophr does</h2><span class="acts"><button class="btn primary sm" id="useSugg" hidden>Use suggestions</button><button class="linkBtn" id="resetGuards">Reset to recommended</button></span></div>
-      <p class="muted"><b>Block</b> shows a card before you sign, <b>Notice</b> a note while the buy goes through, <b>Off</b> nothing. Every number starts at the recommended value and can be changed. With a wallet saved, Sophr suggests a setting from your own closed buys; nothing changes until you take it.</p>
+      <p class="muted"><b>Block</b> shows a card before you sign, <b>Notice</b> a note while the buy goes through, <b>Off</b> nothing. Habits that depend on the size of a buy have no Block: Sophr sees the size only once the buy has landed. Every number starts at the recommended value and can be changed. With a wallet saved, Sophr suggests a setting from your own closed buys; nothing changes until you take it.</p>
       <p class="gsum" id="gsum" role="status" hidden></p>
       <ol class="guards" id="guards"></ol>
       <p class="msg" id="guardMsg" role="status"></p>
     </section>
 
-    <section class="sec">
+    <section class="sec where">
       <div class="secHead"><h2>Where it runs</h2></div>
-      <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">Use whichever wallet you connect.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
       <label class="tog"><span class="txt"><b>Trade watcher</b><span class="muted">Checks your trades every minute and notifies you about buys that already landed, on any platform.</span></span><input type="checkbox" class="switch" id="watch"></label>
     </section>
 
   </div>
   <p class="faint note">Read-only: Sophr never signs and never holds keys.</p>
-  <script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}}};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
+  <script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}},trades:214,updated:Date.now()-180000};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
 <script src="../src/mind.js"></script>
   <script src="../ui/habits.js"></script>
   <script src="../ui/guards.js"></script>
