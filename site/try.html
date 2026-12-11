@@ -100,7 +100,7 @@
   .tok .name i { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd36e, #e8892b); }
   .tok .name small { color: var(--s-muted); font-weight: 400; font-size: 12px; }
   .kv { display: grid; gap: 2px; white-space: nowrap; } .kv span { color: var(--s-muted); font-size: 11px; } .kv b { font-weight: 500; }
-  .up { color: var(--up); }
+  .up { color: var(--up); } .down { color: var(--down); }
   .chart { position: relative; min-height: 0; }
   .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .pos { border-top: 1px solid var(--s-line); padding: 12px 20px; }
@@ -154,11 +154,22 @@
   .wpop .no { background: #2e2e38; color: #f2f2f5; } .wpop .yes { background: #ab9ff2; color: #17142b; }
   .wpop .tag { display: inline-block; font-size: 11px; color: #17142b; background: #ab9ff2; border-radius: 5px; padding: 1px 6px; margin-bottom: 10px; font-weight: 700; }
 
+  /* the aftermath: the run gives back what an add-on this high typically lost */
+  .after { position: absolute; left: 20px; right: 110px; bottom: 26px; pointer-events: none; opacity: 0; filter: blur(8px); transform: translateY(8px); transition: opacity .6s var(--ease), filter .6s var(--ease), transform .6s var(--ease); }
+  .after.on { opacity: 1; filter: none; transform: none; }
+  .after span { display: block; font: 600 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color: var(--down); letter-spacing: .02em; margin-bottom: 8px; }
+  .after h3 { margin: 0; font: 600 clamp(22px, 2.6vw, 34px)/1.1 var(--display); letter-spacing: -.03em; color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.6); }
+  .after h3 em { font-style: normal; color: var(--sophr); }
+  .out .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .out .acts a, .out .acts button { font: 600 13px/1 var(--sans); padding: 9px 14px; border-radius: 999px; cursor: pointer; text-decoration: none; border: 1px solid var(--edge); background: none; color: var(--text); }
+  .out .acts a { background: var(--sophr); color: #04170c; border-color: transparent; }
+  .out small { display: block; margin-top: 10px; color: var(--faint); font-size: 12px; line-height: 1.5; }
   @media (max-width: 1100px) { .smain { grid-template-columns: 1fr 280px; } .tok .kv:nth-of-type(n+4) { display: none; } }
   @media (max-width: 900px) {
     .page { grid-template-columns: minmax(0, 1fr); height: auto; } .guide { overflow: visible; } .guide { border-right: 0; border-bottom: 1px solid var(--line); }
     .smain { grid-template-columns: minmax(0, 1fr); } .screen nav { display: none; } .tok .kv:nth-of-type(n+3) { display: none; } .left { grid-template-rows: 64px 220px auto; border-right: 0; }
     .bar nav a:not(:last-child) { display: none; } .wpop { left: 16px; right: 16px; width: auto; }
+    .after { top: 12px; bottom: auto; left: 14px; right: 46%; } .after span { margin-bottom: 4px; } .after h3 { font-size: 19px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .story p, .choices > div, .scen label { transition: none; }
@@ -229,7 +240,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
           <div class="kv"><span>Liquidity</span><b>$412K</b></div>
           <div class="kv"><span>Volume 24h</span><b>$3.1M</b></div>
         </div>
-        <div class="chart"><svg id="chart" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <div class="chart"><svg id="chart" preserveAspectRatio="none" aria-hidden="true"></svg><div class="after" id="after" aria-hidden="true"><span id="afterK"></span><h3>This is why <em>Sophr</em> stops it.</h3></div></div>
         <div class="pos">
           <h4><b>Positions</b><span>Orders</span><span>History</span></h4>
           <table><tbody id="positions"><tr><th>Token</th><th>Amount</th><th>Avg entry</th><th>PnL</th></tr></tbody></table>
@@ -312,7 +323,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
   const pick = (v) => {
     sc = SC[v];
     history.replaceState(null, '', `?chase=${sc.chase}&sig=${sc.sig}`);
-    if (!run) label(sc.label);
+    if (!run) { label(sc.label); rewind(); }
     $('wpopSwap').textContent = sc.swap;
     // the screen shows the token being bought: NEWCOIN has no run behind it, so BONKE's chart steps back
     const other = sc.sym !== 'BONKE';
@@ -343,6 +354,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
   buy.addEventListener('click', () => {
     if (run) return;
     if (!introDone) { if (!introStarted) startIntro(); return; }   // the first press is the early buy
+    rewind();
     buy.classList.remove('hint');
     run = { walletOpened: false, decisions: window.__log.length, lines: $('log').textContent.length, sc };
     label('Opening wallet', true);
@@ -368,6 +380,9 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     else if (!r.walletOpened) say('good', '<p><b>Sophr stopped the buy before the wallet opened.</b> Nothing was signed or sent.</p><p>In the extension, the Sophr log now shows what the token does next, so you can see whether stopping was right.</p>');
     else say('', '<p>You rejected it in the wallet. Sophr had let it through.</p>');
     label(sc.label);
+    // a buy of BONKE at the top, made or stopped: show what the run did next
+    const reached = signed || r.walletOpened || /Sophr/.test(line);
+    if (sym === 'BONKE' && reached) aftermath(signed, r.walletOpened && !signed);
   }).observe($('log'), { childList: true, characterData: true, subtree: true });
 
   // made-up candles: a quiet base around the first entry (1.0), then a run to about 2x (1.99)
@@ -386,12 +401,13 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     c.forEach((x, i) => { const k = i <= ENTRY ? a : a + (b - a) * (i - ENTRY) / (N - 1 - ENTRY); x.o *= k; x.c *= k; x.h *= k; x.l *= k; });
     return c;
   })();
-  const LO = Math.min(...candles.map((x) => x.l)) * 0.9, HI = Math.max(...candles.map((x) => x.h)) * 1.05;
-  let shown = N, part = 1;   // candles on screen, and how far the last one has formed
+  let LO = Math.min(...candles.map((x) => x.l)) * 0.9, span = N;   // span: candle slots across the chart, grows in the aftermath
+  const HI = Math.max(...candles.map((x) => x.h)) * 1.05;
+  let shown = N, part = 1, afterOn = false;   // candles on screen, and how far the last one has formed
   function draw() {
     const W = svg.clientWidth, H = svg.clientHeight;
     if (!W || !H) return;
-    const y = (v) => 24 + (H - 48) * (1 - (v - LO) / (HI - LO)), cw = (W - 90) / N;
+    const y = (v) => 24 + (H - 48) * (1 - (v - LO) / (HI - LO)), cw = (W - 90) / span;
     let s = '';
     for (let g = 0; g < 5; g++) { const yy = 24 + g * (H - 48) / 4; s += `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#171b24"/>`; }
     const ye = y(1.0), held = !!pos.BONKE;   // no entry markers before your first buy
@@ -408,7 +424,8 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     const bx = 16 + ENTRY * cw + cw / 2, by = y(candles[ENTRY].c);
     if (held) s += `<circle cx="${bx}" cy="${by}" r="4.5" fill="#0b0d12" stroke="#e6e9ef" stroke-width="1.5"/><text x="${bx}" y="${by - 14}" fill="#e6e9ef" stroke="#0b0d12" stroke-width="4" paint-order="stroke" font-size="11" font-weight="600" text-anchor="middle">Your buy</text>`;
     const yl = y(last);
-    if (!held || Math.abs(yl - ye) > 22) s += `<line x1="0" x2="${W - 74}" y1="${yl}" y2="${yl}" stroke="#2fd17c" stroke-opacity=".45"/><rect x="${W - 74}" y="${yl - 10}" width="70" height="20" rx="4" fill="#2fd17c"/><text x="${W - 39}" y="${yl + 4}" fill="#04170c" font-size="11" font-weight="700" text-anchor="middle">${Math.min(0.002417, ENTRY_PX * last).toFixed(6)}</text>`;
+    const tc = afterOn ? '#f0506e' : '#2fd17c';   // the live price turns red once the run gives back
+    if (!held || afterOn || Math.abs(yl - ye) > 22) s += `<line x1="0" x2="${W - 74}" y1="${yl}" y2="${yl}" stroke="${tc}" stroke-opacity=".45"/><rect x="${W - 74}" y="${yl - 10}" width="70" height="20" rx="4" fill="${tc}"/><text x="${W - 39}" y="${yl + 4}" fill="#04170c" font-size="11" font-weight="700" text-anchor="middle">${Math.min(0.002417, ENTRY_PX * last).toFixed(6)}</text>`;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
     return last;
   }
@@ -420,6 +437,64 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     PX.BONKE = px; if (pos.BONKE) row('BONKE');
   }
   addEventListener('resize', draw);
+
+  // ---------- the aftermath: the run gives back what add-ons this far above entry lost in the research
+  // the card puts this buy more than 2x above the trader's first entry, so the drop is that band's median (the card's "typical add-on at this level")
+  const D_ = window.SOPHR_STATS && SOPHR_STATS.dose, BAND = (D_ && D_[D_.length - 1]) || { label: '> 2×', r: -0.83 };
+  const DROP = BAND.r, AFTER = 30, TOP = 1.99, PREV24 = TOP / 1.618;
+  const dump = (() => {
+    let seed = 23; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const c = []; let p = TOP;
+    for (let i = 1; i <= AFTER; i++) {
+      const f = i / AFTER, lvl = TOP * (1 + DROP * (1 - Math.pow(1 - f, 2.2)));   // a sharp first leg, then a grind
+      const o = p; p = i === AFTER ? TOP * (1 + DROP) : lvl * (1 + (rnd() - 0.5) * 0.05);
+      c.push({ o, c: p, h: Math.max(o, p) * (1 + rnd() * 0.02), l: Math.min(o, p) * (1 - rnd() * 0.02) });
+    }
+    return c;
+  })();
+  const LO0 = LO, LO1 = Math.min(LO, Math.min(...dump.map((x) => x.l)) * 0.9);
+  function price(v, down) {
+    const px = Math.min(0.002417, ENTRY_PX * v);
+    PX.BONKE = px; $('px').textContent = '$' + px.toFixed(6);
+    const ch = v / PREV24 - 1;
+    $('ch24').textContent = (ch >= 0 ? '+' : '−') + Math.abs(ch * 100).toFixed(1) + '%';
+    $('px').className = $('ch24').className = down && ch < 0 ? 'down' : 'up';
+    if (pos.BONKE) row('BONKE');
+  }
+  function rewind() {
+    if (!afterOn) return;
+    afterOn = false; candles.length = N; span = N; LO = LO0; shown = N; part = 1;
+    $('after').classList.remove('on'); draw(); price(TOP, false);
+  }
+  async function aftermath(bought, rejected) {
+    run = { aftermath: true }; buy.disabled = true;
+    await wait(1500);
+    afterOn = true; candles.push(...dump);
+    const D = 3400, t0 = performance.now();
+    await new Promise((done) => {
+      const tick = (t) => {
+        const k = calm ? 1 : Math.min(1, (t - t0) / D), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const at = N + AFTER * e;
+        span = at; LO = LO0 + (LO1 - LO0) * e;
+        shown = Math.min(candles.length, Math.floor(at) + 1); part = at >= candles.length ? 1 : at - Math.floor(at);
+        price(draw(), true);
+        if (k < 1) requestAnimationFrame(tick); else done();
+      };
+      requestAnimationFrame(tick);
+    });
+    const lost = Math.round(-DROP * 100), left = (4.5 * (1 + DROP)).toFixed(1);
+    $('afterK').textContent = `BONKE −${lost}% after the top`;
+    $('after').classList.add('on');
+    const S = window.SOPHR_STATS, P = S && S.more && S.more.pooled;
+    const head = bought ? `<p><b>BONKE gave back ${lost}% after the top.</b> The 4.5 SOL you added is now worth about ${left} SOL.</p>`
+      : rejected ? `<p><b>BONKE gave back ${lost}% after the top.</b> You rejected it in the wallet, so your 4.5 SOL is still yours. With Sophr's block on, the wallet would not have opened at all.</p>`
+      : `<p><b>BONKE gave back ${lost}% after the top.</b> Sophr held the buy, so your 4.5 SOL never went in.</p>`;
+    say(bought ? 'warn' : 'good', head +
+      `<div class="acts"><a href="./#install">Get Sophr</a><button type="button" id="again">Rewind and try again</button></div>` +
+      `<small>The drop on this made-up chart is the research median: add-ons ${BAND.label.replace('>', 'more than')} the first entry, like this one on the card, returned ${lost > 0 ? '−' : ''}${lost}%. Not every one falls${P ? `: blocking them helped ${Math.round(P.beat * 100)}% of ${P.wallets.toLocaleString('en-US')} wallets` : ''}.</small>`);
+    $('again').onclick = () => { rewind(); say('', `<p>Back at the top. Press <b>${sc.label}</b>.</p>`); buy.focus(); };
+    run = null; buy.disabled = false;
+  }
 
   // the intro: the base, then the run, told in three lines; the choices come in once it has topped out
   const story = [...document.querySelectorAll('#story > p')];
