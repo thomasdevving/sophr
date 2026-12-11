@@ -200,6 +200,22 @@ Other (non-pyramid) lots: median r -6%.
 - **Every placebo fails.** Neutral add-ons, averaging down, first buys and random lots at the same rate all do no better than uniform, and some do worse.
 - **The effect rises with the dose.** The higher above your entry you add, the worse the lot does: median -29% between 1.1× and 1.5×, -50% between 1.5× and 2×, -83% above 2×.
 
+## 5b. Two later draws (not pre-registered as a separate study; rule and metrics unchanged)
+After the holdout verdict, two more random draws of 2,000 wallets were fetched from the same pool list with `src/fetch_wallets.py` (`w3` and `w4`). No wallet is in two of `w`, `w2`, `w3`, `w4` (checked in the script). Both cover the same 5 Sep – 4 Dec 2026 window. They were used earlier for other questions (`signals2_results.md`, `calm_chase.md`), never to pick or tune `pyramid · block`.
+
+`src/validate_more.py` scores `pyramid · block` on them with `recipes.evaluate`, exactly as `validate.py` scores the holdout. Rerunning it on the holdout reproduces the row in section 4 (612 wallets, 67%, +2.9). Output: `results/validation_more.csv`.
+
+| set | wallets | coverage | beat (both) | beat $ | beat DD | Δ pts (95% CI) | moonshot-excl. beat |
+|---|---|---|---|---|---|---|---|
+| holdout (`w2`) | 612 | 86% | **67%** | 78% | 70% | +2.9 (+2.4…+3.3) | 67% |
+| second draw (`w3`) | 879 | 85% | **68%** | 76% | 70% | +2.7 (+2.4…+3.1) | 70% |
+| third draw (`w4`) | 900 | 86% | **68%** | 76% | 70% | +2.8 (+2.5…+3.2) | 67% |
+| all three | 2,391 | 86% | **68%** | 77% | 70% | +2.8 (+2.6…+3.0) | 68% |
+| all three, before 2 Nov | 1,268 | 83% | 66% | 78% | 70% | +2.8 (+2.5…+3.1) | 68% |
+| all three, from 2 Nov | 2,282 | 81% | 67% | 76% | 69% | +3.0 (+2.8…+3.3) | 68% |
+
+The rule replicates in both later draws at the same size as on the holdout. Median max drawdown across all three goes from $153 to $107 with the block. The caveats in section 6 apply unchanged: these wallets come from the same kind of pools, so this is a replication on the same population, not on a different one.
+
 ## 6. Caveats
 - **Dollar totals are dominated by a few large wallets.** For example, dev-train is −$11,346 versus uniform. The per-wallet beat rate and the normalized Δ are the robust metrics; quote totals only next to medians.
 - **The typical wallet is small.** Median capital is $776 over 90 days, with a median gain of $17 versus doing nothing.
@@ -248,6 +264,7 @@ python src/fetch_wallets.py w2 1400 11 # holdout (disjoint)
 for d in w w2; do python src/build_buys.py $d && python src/fetch_market.py $d && python src/market_features.py $d; done
 python src/search.py                   # dev-train search -> results/search_train.csv, results/frozen.json
 python src/validate.py                 # dev-test + holdout -> results/validation.csv, results/holdout_wallets_*.csv
+python src/validate_more.py            # the rule on two later draws -> results/validation_more.csv
 python src/robustness.py               # post-hoc checks -> results/robustness_holdout.csv
 python src/report.py                   # regenerates this file from section "Deviation 3" on
 node extension/test/parity.js data/tilt/parity_expected.json   # JS extension core == Python pipeline

@@ -1,6 +1,6 @@
 # Sophr browser extension
 
-Sophr warns you **before you sign** a buy that adds to a Solana token you already hold, at a price more than 10% above your first entry. That habit is "chasing your own winner". It is the one tilt state that held up out-of-sample in our research: on 612 independent holdout wallets, blocking these buys beat simply trading smaller in 67% of them.
+Sophr warns you **before you sign** a buy that adds to a Solana token you already hold, at a price more than 10% above your first entry. That habit is "chasing your own winner". It is the one tilt state that held up out-of-sample in our research: on 612 independent holdout wallets, blocking these buys beat simply trading smaller in 67% of them, and in 68% of 2,391 once two later draws are added.
 
 ## Install (unpacked)
 1. Open `chrome://extensions`, switch on **Developer mode**, click **Load unpacked**, and pick this folder (the one with `manifest.json` directly inside). From the download, that is the `sophr-extension` folder you get when you unzip it.

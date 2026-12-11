@@ -38,7 +38,7 @@
 ## The problem
 Adding to a winner feels like conviction. In our data it is the habit that costs the most. On independent holdout wallets, add-ons above 1.1× the first entry returned a median **−53%**, while every other buy returned **−6%**.
 
-The test: if a rule had blocked those buys, would the wallet have done better than just trading smaller with the same capital? That held for **67% of 612** holdout wallets. On 778 fresh wallets fetched later, it was 67% again. Every number is pre-registered and reproducible in [`research/`](research/).
+The test: if a rule had blocked those buys, would the wallet have done better than just trading smaller with the same capital? That held for **67% of 612** holdout wallets. Two later draws, scored with the rule and the metrics unchanged, gave 68% of 879 and 68% of 900: **68% of 2,391** wallets the rule never saw. The [evidence page](https://sophr.vercel.app/evidence.html) has the breakdown. Every number is pre-registered and reproducible in [`research/`](research/).
 
 Sophr also tracks the rest of your game: how you trade after a loss, sizing up to win it back, long sessions and overtrading. By default these get a notice instead of a block, because blocking them did not beat trading smaller on either wallet set. Each warning is your call: off, notice or block, and every threshold can be changed (each starts at the recommended value the research tested).
 

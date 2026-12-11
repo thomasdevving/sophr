@@ -24,7 +24,7 @@
   <nav class="navL" aria-label="Sections">
     <a href="#how">How it works</a>
     <a href="#replay">Replay</a>
-    <a href="#evidence">Evidence</a>
+    <a href="evidence.html">Evidence</a>
     <a href="#game">Your game</a>
     <a href="#log">Log</a>
     <a href="#install">Install</a>
@@ -157,39 +157,6 @@
     <div class="rpCta" data-reveal>
       <a class="cta" href="app/ui/replay.html">Open the replay<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
       <span class="faint">Runs in your browser, no install. Your own wallet works in the extension.</span>
-    </div>
-  </section>
-
-  <!-- EVIDENCE -->
-  <section class="sec" id="evidence">
-    <div class="secHead" data-reveal>
-      <span class="kicker">Evidence</span>
-      <h2>Tested on wallets it never saw</h2>
-      <p class="secSub">Rules frozen first, then scored on <span id="nEv"></span> independent Solana wallets, 5 Sep – 4 Dec 2026.</p>
-    </div>
-
-    <div class="kpis">
-      <div class="kpi glass" data-reveal style="--d:0"><span class="num v g" id="kBeat"></span><span class="k">beat “just trade smaller” on PnL and drawdown</span></div>
-      <div class="kpi glass" data-reveal style="--d:1"><span class="num v" id="kDD"></span><span class="k">median max drawdown, before → with Sophr</span></div>
-      <div class="kpi glass" data-reveal style="--d:2"><span class="num v" id="kDelta"></span><span class="k">return on deployed capital, <span id="kCI"></span></span></div>
-    </div>
-
-    <div class="evGrid">
-      <article class="panel glass" data-reveal>
-        <div class="panelHead">
-          <div><h3>Replay of a real wallet</h3><span class="faint" id="evLabel"></span></div>
-          <div class="seg" id="evSrc"><button data-src="win" aria-pressed="true">Typical win</button><button data-src="miss" aria-pressed="false">Typical miss</button></div>
-        </div>
-        <div class="legend"><span class="lg act">Actual</span><span class="lg uni">Trade smaller</span><span class="lg til">With Sophr</span></div>
-        <div class="bigChart"><svg id="evChart" viewBox="0 0 800 300" preserveAspectRatio="none" aria-label="Equity curves: actual, trade smaller, with Sophr"></svg><div class="axis" id="evAxis"></div></div>
-        <div class="evFoot"><span><b class="num" id="evAct"></b> actual</span><span><b class="num" id="evUni"></b> trade smaller</span><span><b class="num g" id="evTil"></b> with Sophr</span></div>
-      </article>
-
-      <article class="panel glass" data-reveal style="--d:1">
-        <div class="panelHead"><div><h3>Only this habit costs money</h3><span class="faint">Share of wallets better off if a rule blocks those buys</span></div></div>
-        <ul class="checks" id="checks"></ul>
-        <p class="faint small">Below 50%, blocking them hurts. Random blocking does not help.</p>
-      </article>
     </div>
   </section>
 

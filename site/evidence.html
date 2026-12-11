@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sophr · Evidence</title>
+<meta name="description" content="How Sophr's blocking rule was frozen first and then scored on 2,391 Solana wallets it never saw, in three independent draws.">
+<meta name="theme-color" content="#040706">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/chivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <nav class="navL" aria-label="Sections">
+    <a href="./#how">How it works</a>
+    <a href="./#replay">Replay</a>
+    <a href="evidence.html" aria-current="page">Evidence</a>
+    <a href="./#game">Your game</a>
+    <a href="./#log">Log</a>
+    <a href="./#install">Install</a>
+  </nav>
+  <a class="brand" href="./" aria-label="Sophr home"><svg class="logo"><use href="#logo"/></svg>Sophr</a>
+  <div class="navR">
+    <a class="navLink navReplay" href="app/ui/replay.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Open replay</a>
+    <a class="btn white" href="download/sophr-extension.zip" download>Download</a>
+  </div>
+</header>
+
+<main id="top" class="evMain">
+  <!-- EVIDENCE -->
+  <section class="sec evPage" id="evidence">
+    <div class="secHead" data-reveal>
+      <span class="kicker">Evidence</span>
+      <h1 class="evH">Tested on <span id="nEv"></span> wallets it never saw</h1>
+      <p class="secSub">The rule was frozen on a separate set of wallets first. Then it was scored, unchanged, on three independent draws of Solana traders, 5 Sep – 4 Dec 2026.</p>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi glass" data-reveal style="--d:0"><span class="num v g" id="kBeat"></span><span class="k">beat “just trade smaller” on PnL and drawdown</span></div>
+      <div class="kpi glass" data-reveal style="--d:1"><span class="num v" id="kDD"></span><span class="k">median max drawdown, before → with Sophr</span></div>
+      <div class="kpi glass" data-reveal style="--d:2"><span class="num v" id="kDelta"></span><span class="k">return on deployed capital, <span id="kCI"></span></span></div>
+    </div>
+
+    <article class="panel glass draws" data-reveal>
+      <div class="panelHead"><div><h3>Three draws, one answer</h3><span class="faint">Share of wallets that beat “just trade smaller” on both PnL and drawdown when Sophr blocks chasing a winner</span></div></div>
+      <ul class="checks" id="draws"></ul>
+      <p class="faint small">The line marks 50%. Each draw is a fresh random sample of traders from trending and new Solana pools, with no wallet in two draws.</p>
+    </article>
+
+    <div class="evGrid">
+      <article class="panel glass" data-reveal>
+        <div class="panelHead">
+          <div><h3>Replay of a real wallet</h3><span class="faint" id="evLabel"></span></div>
+          <div class="seg" id="evSrc"><button data-src="win" aria-pressed="true">Typical win</button><button data-src="miss" aria-pressed="false">Typical miss</button></div>
+        </div>
+        <div class="legend"><span class="lg act">Actual</span><span class="lg uni">Trade smaller</span><span class="lg til">With Sophr</span></div>
+        <div class="bigChart"><svg id="evChart" viewBox="0 0 800 300" preserveAspectRatio="none" aria-label="Equity curves: actual, trade smaller, with Sophr"></svg><div class="axis" id="evAxis"></div></div>
+        <div class="evFoot"><span><b class="num" id="evAct"></b> actual</span><span><b class="num" id="evUni"></b> trade smaller</span><span><b class="num g" id="evTil"></b> with Sophr</span></div>
+      </article>
+
+      <article class="panel glass" data-reveal style="--d:1">
+        <div class="panelHead"><div><h3>Only this habit costs money</h3><span class="faint">Holdout: share of wallets better off if a rule blocks those buys</span></div></div>
+        <ul class="checks" id="checks"></ul>
+        <p class="faint small">Below 50%, blocking them hurts. Random blocking does not help.</p>
+      </article>
+    </div>
+
+    <article class="panel glass method" data-reveal>
+      <div class="panelHead"><div><h3>How it was tested</h3></div></div>
+      <ol>
+        <li><b>Rules written down first.</b> Ten habits, seven ways to intervene and a pass bar were written before any result was looked at.</li>
+        <li><b>Picked on a dev set.</b> 297 wallets, trades before 2 Nov only. Three candidate rules came out of it.</li>
+        <li><b>Frozen, then scored on the holdout.</b> 612 wallets none of the rules had seen. The pass bar asked, among other things, for at least 60% of wallets better on both PnL and drawdown. Blocking chasing a winner passed with <span id="mHold"></span>. The other candidates are shown in RESULTS.md.</li>
+        <li><b>Scored again on two later draws.</b> <span id="mMore"></span> more wallets, drawn after the holdout verdict, with the rule and the metrics unchanged.</li>
+      </ol>
+      <p class="faint small">“Just trade smaller” puts the same capital into every buy at a smaller size, so a better result is not just from trading less. Every figure is from the CoinGecko on-chain API. Full protocol, deviations and caveats: <a class="ghost" href="https://github.com/thomasdevving/sophr/blob/main/research/RESULTS.md">RESULTS.md</a>.</p>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="./"><svg class="logo"><use href="#logo"/></svg>Sophr</a>
+  <span class="faint"><a href="https://www.coingecko.com/" style="color:inherit">Data provided by CoinGecko</a> (on-chain API). Research figures from a frozen holdout. Not financial advice.</span>
+  <span class="footLinks"><a class="navLink" href="privacy.html">Privacy</a><a class="navLink" href="https://github.com/thomasdevving/sophr/issues/new?template=feedback.md">Feedback</a><a class="navLink" href="https://github.com/thomasdevving/sophr">GitHub</a></span>
+</footer>
+
+<script src="app/src/core.js"></script>
+<script src="app/ui/stats.js"></script>
+<script src="app/ui/demo-data.js"></script>
+<script src="evidence.js"></script>
+</body>
+</html>
