@@ -71,6 +71,7 @@
   .stage { position: relative; display: grid; gap: 20px; }
   .story { position: absolute; inset: 0 0 auto; display: grid; gap: 14px; padding-top: 4px; transition: opacity .4s var(--ease); }
   .story p { margin: 0; font: 600 19px/1.3 var(--display); letter-spacing: -.01em; color: var(--muted); opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease), transform .5s var(--ease), color .5s var(--ease); }
+  .story .pre { display: grid; gap: 14px; } .story .pre b { color: var(--sophr); font-weight: 600; }
   .story p.on { opacity: 1; transform: none; } .story p.now { color: var(--text); } .story p em { font-style: normal; color: var(--sophr); }
   .skip { justify-self: start; margin-top: 6px; background: none; border: 1px solid var(--line); color: var(--faint); font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 6px 10px; border-radius: 8px; cursor: pointer; transition: color .2s, border-color .2s; }
   .skip:hover { color: var(--text); border-color: var(--edge); }
@@ -185,6 +186,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     </div>
     <div class="stage">
     <div class="story" id="story" aria-live="polite">
+      <div class="pre" id="storyPre"><p class="on now">BONKE is new and quiet, at <em>$0.0012</em>.</p><p class="on">Press <b>Buy BONKE</b> to get in early.</p></div>
       <p>You bought BONKE early, at <em>$0.0012</em>.</p>
       <p>It ran. You are up <em>99%</em>.</p>
       <p>Now you want more.</p>
@@ -275,7 +277,8 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
 
   // positions on the made-up screen: adding to BONKE moves its amount and average entry; NEWCOIN gets a row
   const PX = { BONKE: 0.002417, NEWCOIN: 0.000821 }, BUY_USD = 997.7;   // 4.5 SOL at about $221.7
-  const pos = { BONKE: { amt: 1920000, cost: 1920000 * 0.001215 } };
+  const pos = {};   // the first buy of BONKE is yours: the intro starts when you press Buy
+  const EARLY = { amt: 1920000, cost: 1920000 * 0.001215 };
   const amtTxt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.round(n).toLocaleString('en-US'));
   const pnlTxt = (p) => { const v = p.amt * PX[p.sym] - p.cost, r = v / p.cost; return `${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 })} (${r >= 0 ? '+' : '−'}${Math.abs(Math.round(r * 100))}%)`; };
   function row(sym, cls) {
@@ -286,7 +289,6 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     if (cls) { tr.classList.remove('flash', 'new'); void tr.offsetWidth; tr.classList.add(cls); }
     return tr;
   }
-  row('BONKE');
   // counts the amount up from the old value, so the change reads as a fill
   function fill(sym) {
     const p = pos[sym] || (pos[sym] = { amt: 0, cost: 0 }), from = p.amt, got = BUY_USD / PX[sym], isNew = !from;
@@ -340,7 +342,7 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
 
   buy.addEventListener('click', () => {
     if (run) return;
-    if (!introDone) finish();
+    if (!introDone) { if (!introStarted) startIntro(); return; }   // the first press is the early buy
     buy.classList.remove('hint');
     run = { walletOpened: false, decisions: window.__log.length, lines: $('log').textContent.length, sc };
     label('Opening wallet', true);
@@ -412,15 +414,19 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
     const px = done ? 0.002417 : Math.min(0.002417, ENTRY_PX * v), gain = Math.max(0, (v - 1) / 0.99);
     $('px').textContent = '$' + px.toFixed(6);
     $('ch24').textContent = '+' + (done ? 61.8 : 61.8 * gain).toFixed(1) + '%';
-    PX.BONKE = px; row('BONKE');
+    PX.BONKE = px; if (pos.BONKE) row('BONKE');
   }
   addEventListener('resize', draw);
 
   // the intro: the base, then the run, told in three lines; the choices come in once it has topped out
-  const story = [...document.querySelectorAll('#story p')];
+  const story = [...document.querySelectorAll('#story > p')];
+  let introStarted = false, startIntro = () => {};
+  // the early buy: the position appears with its entry, then the token runs
+  function holdEarly(cls) { if (!pos.BONKE) { pos.BONKE = { ...EARLY }; row('BONKE', cls); } }
     function finish() {
     if (introDone) return;
     introDone = true; shown = N; part = 1;
+    holdEarly(); $('storyPre').hidden = true;
     draw(); follow(1.99, true); pick(Object.keys(SC).find((k) => SC[k] === sc));
     story.forEach((p) => p.classList.add('on'));
     document.body.classList.remove('intro');
@@ -429,11 +435,13 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
   pick(document.querySelector('input[name=sc]:checked').value);
   if (!document.body.classList.contains('intro')) finish();
   else {
-    label(sc.label); buy.classList.remove('hint');
+    label(sc.label); buy.classList.add('hint');
     $('skip').onclick = finish;
-    const START = 30, RUN = 4600, t0 = performance.now();
+    const START = 30, RUN = 4600;
     const beats = [[0, 0], [1900, 1], [3900, 2]];
+    let t0 = 0;
     shown = START; follow(draw(), false);
+    $('px').textContent = '$0.001215'; $('ch24').textContent = '+0.0%';
     const tick = (t) => {
       if (introDone) return;
       const e = t - t0, k = Math.min(1, e / RUN), eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -443,7 +451,15 @@ if (matchMedia('(min-width: 901px) and (prefers-reduced-motion: no-preference)')
       for (const [at, i] of beats) if (e >= at && !story[i].classList.contains('on')) { story.forEach((p) => p.classList.remove('now')); story[i].classList.add('on', 'now'); }
       if (e >= RUN + 900) finish(); else requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    startIntro = () => {
+      introStarted = true;
+      $('storyPre').hidden = true;
+      holdEarly('new');
+      toast('ok', 'Bought 1.92M BONKE <small>at $0.0012 · fake wallet, nothing sent</small>');
+      label('Holding BONKE', true); buy.classList.remove('hint');
+      t0 = performance.now();
+      requestAnimationFrame(tick);
+    };
   }
 })();
 </script>

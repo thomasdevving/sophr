@@ -148,6 +148,7 @@
 <div class="fUi">
   <button type="button" class="fPlay" aria-label="Pause">${PLAY}</button>
   <div class="fSteps" role="group" aria-label="Chapters">${CHAPTERS.map((c, i) => `<button type="button" data-i="${i}" aria-label="${c.label}: ${c.h}"><i><b></b></i><span>${c.label}</span></button>`).join('')}</div>
+  <button type="button" class="fNext" aria-label="Skip to the next part">Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <div class="fMobile" aria-hidden="true"><b class="fMCh"></b><h3 class="fMH"></h3><p class="fMS"></p></div>
 <p class="fSr">${CHAPTERS.map((c) => `${c.h}. ${c.s}`).join(' ')} Read-only. Never signs. Fails open.</p>`;
@@ -332,7 +333,16 @@
     const sync = () => (wantPlay && visible && !document.hidden ? play() : pause());
     playBtn.addEventListener('click', () => { wantPlay = !playing; sync(); });
     const seekTo = (i) => { t = reduced && !wantPlay ? CHAPTERS[i].end - 0.05 : CHAPTERS[i].t + 0.01; render(t); };
-    for (const b of [...E.uiSteps, ...E.steps]) b.addEventListener('click', () => seekTo(+b.dataset.i));
+    // a jump dims the frame, moves, and lets the new part's own entrances bring it back in
+    let jumpT = 0;
+    const jump = (i) => {
+      if (reduced) return seekTo(i);
+      clearTimeout(jumpT); st.classList.add('jump');
+      jumpT = setTimeout(() => { seekTo(i); st.classList.remove('jump'); }, 220);
+    };
+    const current = () => { let k = -1; CHAPTERS.forEach((c, i) => { if (t >= c.t) k = i; }); return k; };
+    for (const b of [...E.uiSteps, ...E.steps]) b.addEventListener('click', () => jump(+b.dataset.i));
+    root.querySelector('.fNext').addEventListener('click', () => { const k = current(); jump(k + 1 < CHAPTERS.length && t < OUTRO ? k + 1 : 0); });
     render(t); setBtn();
     if (opts.export) { window.__seek = (x) => render(x); window.__dur = DUR; return; }
     if (window.IntersectionObserver) new IntersectionObserver((es) => { visible = es[0].isIntersecting; sync(); }, { threshold: 0.35 }).observe(root);

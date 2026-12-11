@@ -205,6 +205,13 @@
 .fPlay svg { width: 16px; height: 16px; }
 .fPlay .pl, .fPlay.paused .pa { display: none; }
 .fPlay.paused .pl { display: inline; }
+.fStage { transition: opacity .32s var(--ease), filter .32s var(--ease); }
+.fStage.jump { opacity: 0; filter: blur(6px); transition-duration: .2s; }
+.fNext { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border-radius: 18px; border: 1px solid var(--edge-hi); background: var(--glass); color: var(--muted); font: 600 13px/1 var(--sans); cursor: pointer; transition: color .2s, background .2s, transform .15s var(--ease); }
+.fNext:hover { color: var(--text); background: var(--glass-hi); }
+.fNext:active { transform: scale(.96); }
+.fNext svg { width: 14px; height: 14px; transition: transform .2s var(--ease); }
+.fNext:hover svg { transform: translateX(2px); }
 .fSteps { flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .fSteps button { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--faint); font: 600 13px/1 var(--sans); transition: color .2s; }
 .fSteps button:hover { color: var(--text); }
@@ -221,8 +228,14 @@
 .fMS { margin: 0; color: var(--muted); font-size: 15px; }
 .filmWrap.narrow .fSteps { gap: 6px; }
 .filmWrap.narrow .fSteps span { font-size: 11px; }
+.filmWrap.narrow .fUi { gap: 12px; }
+.filmWrap.narrow .fSteps button span { white-space: nowrap; opacity: 0; transition: opacity .2s; }
+.filmWrap.narrow .fSteps button.on span { opacity: 1; }
+.filmWrap.narrow .fNext { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; font-size: 0; gap: 0; }
+.filmWrap.narrow .fNext svg { width: 16px; height: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
   .fHoldSpin { animation: none; }
   .fMobile.swap { animation: none; }
+  .fStage, .fStage.jump { transition: none; opacity: 1; filter: none; }
 }
