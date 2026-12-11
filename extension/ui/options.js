@@ -159,6 +159,7 @@
   let savedWallet = s.wallet || '';
   function walletMode(editing) {
     const lock = !editing && !!savedWallet, inp = $('wallet');
+    document.body.classList.toggle('hasWallet', lock);
     inp.readOnly = lock; inp.tabIndex = lock ? -1 : 0;
     inp.classList.toggle('locked', lock);
     $('saveWallet').hidden = lock; $('editWallet').hidden = !lock;
@@ -188,6 +189,11 @@
     await renderGuards();   // history and suggestions for this wallet
   };
   for (const id of ['autoWallet', 'watch']) $(id).onchange = () => chrome.storage.local.set({ [id]: $(id).checked });
+  $('introMore').onclick = () => {
+    const open = $('introLong').classList.toggle('open');
+    $('introMore').textContent = open ? 'Less' : 'More';
+    $('introMore').setAttribute('aria-expanded', String(open));
+  };
   const openTab = (path) => (chrome.tabs ? chrome.tabs.create({ url: chrome.runtime.getURL(path) }) : open(path));
   $('openLog').onclick = () => openTab('ui/log.html');
   $('openReplay').onclick = () => openTab('ui/replay.html');

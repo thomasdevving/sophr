@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sophr: your worst habits, caught before the trade",
   "short_name": "Sophr",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Reads your trading history, learns your bad habits, and catches them before you sign. Read-only.",
   "homepage_url": "https://sophr.vercel.app",
   "icons": {
