@@ -10,53 +10,94 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="app/ui/sophr.css">
 <style>
-  body { max-width: 760px; margin: 0 auto; padding: 0 24px 72px; line-height: 1.65; }
-  .head { display: flex; align-items: center; justify-content: space-between; height: 72px; }
-  .head a { color: var(--muted); text-decoration: none; font-size: 13px; }
-  .head a:hover { color: var(--text); }
-  h1 { font: 500 30px/1.15 var(--display); letter-spacing: -0.02em; margin: 24px 0 6px; }
-  h2 { font: 500 16px/1.3 var(--display); letter-spacing: -0.01em; margin: 36px 0 8px; }
+  body { margin: 0; min-height: 100vh; line-height: 1.65; background: radial-gradient(1200px 600px at 12% -10%, rgba(62,224,143,.08), transparent 60%), var(--bg, #040706); }
+  .head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 clamp(20px, 4vw, 56px); background: rgba(4,7,6,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .head .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none; }
+  .head .brand svg { width: 16px; height: 20px; color: var(--sophr); }
+  .head .back { color: var(--muted); text-decoration: none; font-size: 13px; transition: color .2s; }
+  .head .back:hover { color: var(--text); }
+  .wrap { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; gap: clamp(24px, 4vw, 64px); padding: clamp(28px, 4vw, 56px) clamp(20px, 4vw, 56px) 72px; max-width: 1760px; margin: 0 auto; }
+  .side { position: sticky; top: 96px; align-self: start; display: grid; gap: 18px; }
+  .kicker { font: 600 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sophr); }
+  h1 { font: 600 clamp(30px, 3vw, 44px)/1.08 var(--display); letter-spacing: -.035em; margin: 0; text-wrap: balance; }
+  .date { margin: 0; font-size: 13px; color: var(--faint); }
+  .short { border: 1px solid rgba(62,224,143,.25); border-radius: var(--r); background: rgba(62,224,143,.06); padding: 18px 20px; }
+  .short p { margin: 0; color: var(--text); font-size: 15px; }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: t; }
+  .toc li { counter-increment: t; }
+  .toc a { display: flex; gap: 12px; padding: 7px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 14px; transition: background .2s, color .2s; }
+  .toc a::before { content: counter(t, decimal-leading-zero); font: 500 12px/1.9 var(--mono); color: var(--faint); }
+  .toc a:hover, .toc a.on { background: rgba(255,255,255,.04); color: var(--text); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; align-content: start; }
+  .card { border: 1px solid var(--edge); border-radius: var(--r); background: var(--glass); padding: 24px 28px; scroll-margin-top: 88px; }
+  .card.wide { grid-column: 1 / -1; }
+  .card.wide ul { columns: 2 380px; column-gap: 40px; }
+  .card.wide li { break-inside: avoid; }
+  h2 { font: 600 18px/1.3 var(--display); letter-spacing: -.02em; margin: 0 0 10px; color: var(--text); }
   p, li { font-size: 15px; color: var(--muted); }
+  .card p { margin: 0; }
   b, strong { color: var(--text); font-weight: 600; }
-  ul { padding-left: 20px; }
-  li + li { margin-top: 6px; }
+  ul { padding-left: 20px; margin: 0; }
+  li + li { margin-top: 8px; }
   code { font: 13px var(--mono); color: var(--text); }
   a { color: var(--sophr); }
-  .short { border: 1px solid var(--edge); border-radius: var(--r); background: var(--glass); padding: 18px 22px; margin-top: 22px; }
-  .short p { margin: 0; color: var(--text); }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; }
+    .side { position: static; }
+    .card { padding: 20px; }
+  }
 </style>
 </head>
 <body>
 <header class="head">
-  <a class="brand" href="./" style="color:var(--text);font-weight:600;font-size:15px">Sophr</a>
-  <a href="./">Back to the site</a>
+  <a class="brand" href="./"><svg viewBox="0 0 60 76" aria-hidden="true"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr</a>
+  <a class="back" href="./">Back to the site</a>
 </header>
-<main>
-  <h1>Privacy</h1>
-  <p class="faint">Last updated 7 December 2026. Applies to the Sophr Chrome extension, the Sophr Telegram bot, buying from the bot with Phantom, and the Sophr Blink.</p>
-
-  <div class="short"><p><b>In short:</b> Sophr reads your public wallet address and the buy you are about to make. It looks up your public trade history and token prices. The extension keeps its results in your browser; the bot keeps a small record per chat until you delete it. Sophr never sees private keys and never signs. It has no accounts, no analytics and no ads, and sells nothing.</p></div>
-
-  <h2>Who is responsible</h2>
-  <p>Sophr is built and run by its developer, <a href="https://github.com/thomasdevving">thomasdevving</a> on GitHub, who decides how this data is used (the controller). For questions or requests about your data, see the end of this page.</p>
-
-  <h2>What the extension reads</h2>
-  <ul>
-    <li><b>Your public wallet address.</b> Sophr takes the first wallet you connect on a site (in the page itself, never in a frame inside it), or the one you paste into settings. If a site later connects a different wallet, Sophr asks before it switches.</li>
+<main class="wrap">
+  <aside class="side">
+    <span class="kicker">Privacy</span>
+    <h1>What Sophr reads, and what it keeps</h1>
+    <p class="date">Last updated 11 December 2026. Applies to the Sophr Chrome extension, the Sophr Telegram bot, buying from the bot with Phantom, and the Sophr Blink.</p>
+    <div class="short"><p><b>In short:</b> Sophr reads your public wallet address and the buy you are about to make. It looks up your public trade history and token prices. The extension keeps its results in your browser; the bot keeps a small record per chat until you delete it. Sophr never sees private keys and never signs. It has no accounts, no analytics and no ads, and sells nothing.</p></div>
+    <nav class="toc" aria-label="On this page"><ol>
+      <li><a href="#who-is-responsible">Who is responsible</a></li>
+      <li><a href="#what-the-extension-reads">What the extension reads</a></li>
+      <li><a href="#what-the-bot-and-the-blink-read">What the bot and the Blink read</a></li>
+      <li><a href="#where-it-goes">Where it goes</a></li>
+      <li><a href="#what-is-public-for-good">What is public for good</a></li>
+      <li><a href="#what-is-kept-and-for-how-long">What is kept, and for how long</a></li>
+      <li><a href="#what-sophr-never-does">What Sophr never does</a></li>
+      <li><a href="#your-rights-and-questions">Your rights and questions</a></li>
+    </ol></nav>
+  </aside>
+  <div class="cards">
+    <section class="card" id="who-is-responsible">
+      <h2>Who is responsible</h2>
+      <p>Sophr is built and run by its developer, <a href="https://github.com/thomasdevving">thomasdevving</a> on GitHub, who decides how this data is used (the controller). For questions or requests about your data, see the end of this page.</p>
+    </section>
+    <section class="card" id="what-the-extension-reads">
+      <h2>What the extension reads</h2>
+      <ul>
+    <li><b>Your public wallet address.</b> Sophr takes the first wallet you connect on a site (in the page itself, never in a frame inside it), or the one you paste into settings. If a site later connects a different wallet, Sophr asks before it switches. With <b>Follow connected wallet</b> turned off in settings, Sophr ignores the wallets you connect and keeps the one you pasted.</li>
     <li><b>The transaction you are about to sign.</b> Before your wallet's popup opens, Sophr reads which token the transaction buys, from the transaction's account keys and the page address. It does not change the transaction. It either lets the wallet open, or stops it when you press Cancel.</li>
     <li><b>The page address on trading sites.</b> On sites such as Jupiter, Raydium or Axiom, Sophr reads the address of the token you are looking at, to start fetching its price early. It does not store the page or keep any browsing history.</li>
     <li><b>The label of the button you click.</b> When you click a button, Sophr reads its label (such as "Buy" or "Sell") to tell a sale from a buy, so a sale never gets a warning. The label stays in memory for 15 seconds and is never stored or sent anywhere.</li>
+    <li><b>Your new trades, for the trade watcher.</b> If the watcher is on, the extension asks the Sophr servers for your wallet's newest trades every minute while you trade on a site, and every 10 minutes otherwise. An alert is a Chrome notification made on your computer. You can turn the watcher off in settings.</li>
+    <li><b>Nothing more in the side panel.</b> Settings can open in Chrome's side panel next to the page. The panel shows the same settings and reads nothing from the page beside it.</li>
   </ul>
-
-  <h2>What the bot and the Blink read</h2>
-  <ul>
+    </section>
+    <section class="card" id="what-the-bot-and-the-blink-read">
+      <h2>What the bot and the Blink read</h2>
+      <ul>
     <li><b>The bot</b> reads the messages you send it in a private chat: commands, wallet addresses, token addresses or links, and the reason you give when you buy past a warning. It does not work in groups.</li>
     <li><b>Buying from the bot.</b> When you connect Phantom with <code>/connect</code>, Phantom gives the bot your public address and a session. Each buy builds a swap that Phantom shows you; when you approve it there, Phantom hands the signed transaction back and the bot sends it to Solana.</li>
     <li><b>The Sophr Blink</b> reads the address of the wallet you connect on the Blink page and the amount you pick.</li>
+    <li><b>The try page</b> on this site uses a made-up wallet and runs entirely in your browser. It sends nothing and stores nothing.</li>
   </ul>
-
-  <h2>Where it goes</h2>
-  <ul>
+    </section>
+    <section class="card wide" id="where-it-goes">
+      <h2>Where it goes</h2>
+      <ul>
     <li><b>The Sophr servers</b> (on Vercel, at <code>sophr.vercel.app</code>) receive wallet and token addresses from the extension, the bot and the Blink, to look up public trade history and prices.</li>
     <li><b>Coingecko</b> receives those public addresses, to return trade history and prices. The extension never talks to Coingecko directly and holds no API key.</li>
     <li><b>Jupiter</b> receives your wallet address, the token and the amount when you buy through the bot or the Blink, to build the swap.</li>
@@ -65,28 +106,42 @@
     <li><b>Telegram</b> delivers your messages to the bot. <b>Phantom</b> shows you each swap and signs it. <b>Vercel</b> hosts the site and servers and keeps standard request logs for a limited time.</li>
     <li>Each of these has its own privacy policy. Sophr shares no data with anyone else and sells nothing.</li>
   </ul>
-
-  <h2>What is public for good</h2>
-  <p>When you buy past a warning through the bot or the Blink, the reason you give is written onchain with the buy, in a memo. Anyone can read it, and it cannot be deleted. Sophr tells you this before you type it.</p>
-
-  <h2>What is kept, and for how long</h2>
-  <ul>
-    <li><b>The extension</b> keeps your settings, your wallet address, a cache of your trade history and the Sophr log only in your browser (<code>chrome.storage.local</code>). The log records each card and notice, what you chose, the reason you typed and what happened after. Uninstalling the extension deletes all of it.</li>
-    <li><b>The bot, per chat</b>: your chat id with your wallet address and alert settings; if you connected Phantom, your public address, Phantom's public encryption key and the session (the bot's own encryption key is derived from a server secret and never stored); and while you are deciding on a buy, the token and the warning. Kept until you send <code>/forget</code> (everything) or <code>/disconnect</code> (the Phantom part), or until you block the bot.</li>
-    <li><b>Server caches</b> of public data: a wallet's trade history (3 days), token symbols (7 days) and which token a pool trades (30 days).</li>
+    </section>
+    <section class="card" id="what-is-public-for-good">
+      <h2>What is public for good</h2>
+      <p>When you buy past a warning through the bot or the Blink, the reason you give is written onchain with the buy, in a memo. Anyone can read it, and it cannot be deleted. Sophr tells you this before you type it.</p>
+    </section>
+    <section class="card wide" id="what-is-kept-and-for-how-long">
+      <h2>What is kept, and for how long</h2>
+      <ul>
+    <li><b>The extension</b> keeps your settings, your wallet address, a cache of your trade history and the Sophr log only in your browser (<code>chrome.storage.local</code>). The log records each card and notice, what you chose, the reason you typed and what happened after. The history cache is kept only for the wallet Sophr checks: when that wallet changes, the other one's cache is dropped. Uninstalling the extension deletes all of it.</li>
+    <li><b>The bot, per chat</b>: your chat id with your wallet address and alert settings, and for <code>/watch</code> the time of the last trade it checked and of the last alert; if you connected Phantom, your public address, Phantom's public encryption key and the session (the bot's own encryption key is derived from a server secret and never stored); and while you are deciding on a buy, the token and the warning. Kept until you send <code>/forget</code> (everything) or <code>/disconnect</code> (the Phantom part), or until you block the bot.</li>
+    <li><b>Server caches</b> of public data: a wallet's trade history (3 days), token symbols (7 days) and which token a pool trades (30 days). Vercel's edge cache also keeps the answers to public-data requests, for 15 seconds up to a day.</li>
     <li><b>The result of a buy</b> you signed in the bot, so a page reload does not send it twice: 1 hour. Telegram message ids, so a message is answered once: 15 minutes.</li>
     <li><b>Rate-limit counters</b>, per minute and per day, under an id made from your IP address (or chat id) with a secret key that changes every day, so it cannot be turned back into the address or linked across days. They expire within 25 hours.</li>
   </ul>
-
-  <h2>What Sophr never does</h2>
-  <ul>
+    </section>
+    <section class="card" id="what-sophr-never-does">
+      <h2>What Sophr never does</h2>
+      <ul>
     <li>It never asks for, reads or stores seed phrases or private keys.</li>
     <li>It never signs a transaction. It sends one only when you buy from the bot, after you signed it in Phantom.</li>
     <li>It never uses your data for advertising, credit decisions or anything other than the checks and warnings you see.</li>
   </ul>
-
-  <h2>Your rights and questions</h2>
-  <p>You can see, correct or delete what Sophr keeps: in the extension, in its settings or by uninstalling it; in the bot, with <code>/forget</code>. For anything else, including access or deletion requests, open an issue at <a href="https://github.com/thomasdevving/sophr/issues">github.com/thomasdevving/sophr</a>, or ask there for a private channel. If you are in the EU, you can also complain to your data protection authority. All the code is public there, so you can check every point on this page.</p>
+    </section>
+    <section class="card" id="your-rights-and-questions">
+      <h2>Your rights and questions</h2>
+      <p>You can see, correct or delete what Sophr keeps: in the extension, in its settings or by uninstalling it; in the bot, with <code>/forget</code>. For anything else, including access or deletion requests, open an issue at <a href="https://github.com/thomasdevving/sophr/issues">github.com/thomasdevving/sophr</a>, or ask there for a private channel. If you are in the EU, you can also complain to your data protection authority. All the code is public there, so you can check every point on this page.</p>
+    </section>
+  </div>
 </main>
+<script>
+  // marks the section you are reading in the contents list
+  (() => {
+    const links = new Map([...document.querySelectorAll('.toc a')].map((a) => [a.getAttribute('href').slice(1), a]));
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { links.forEach((a) => a.classList.remove('on')); links.get(e.target.id)?.classList.add('on'); } }), { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('.card').forEach((c) => io.observe(c));
+  })();
+</script>
 </body>
 </html>
