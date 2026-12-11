@@ -239,7 +239,7 @@ div.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
 .evGrid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 18px; }
 .panel { padding: 24px 26px; min-width: 0; }
 .panelHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-.panel h3 { margin: 0 0 4px; font: 600 18px/1.25 var(--display); letter-spacing: -.02em; }
+.panel h3, .panel .panelHead h2 { margin: 0 0 4px; font: 600 18px/1.25 var(--display); letter-spacing: -.02em; }
 .panelHead .faint { font-size: 13px; }
 .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--glass); border: 1px solid var(--edge); }
 .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 999px; color: var(--muted); font: 500 13px/1 var(--sans); cursor: pointer; transition: color .2s, background .25s var(--ease); }
