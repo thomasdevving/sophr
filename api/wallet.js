@@ -4,6 +4,7 @@
  *   ?a=connected   Phantom's answer: your address and a session, saved for the chat
  *   ?a=buy         Jupiter builds a fresh swap for the connected wallet; a button opens it in Phantom to sign
  *   ?a=signed      Phantom's answer: the signed swap, which this sends to Solana; the bot posts the result
+ *   ?a=status      where a sent swap stands (sent, confirming / bought / failed); checks again when opened
  *
  * Every link is signed by the bot (api/_lib/phantom.js) and expires. Sophr never signs and never sees a key: Phantom
  * shows you the swap and you approve or reject it there. */
@@ -11,14 +12,16 @@ const KV = require('./_lib/kv.js');
 const T = require('./_lib/sophr.js');
 const tg = require('./_lib/telegram.js');
 const P = require('./_lib/phantom.js');
+const TX = require('./_lib/tx.js');
 const { swap, swapWithMemo, clean } = require('./_lib/jup.js');
 
-const RPC = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
+// one deadline for sending and following a swap, well inside the function's 30 s (vercel.json): what is not
+// confirmed by then shows as "sent, confirming", and the status page or the watcher's next run finds the outcome
+const SEND_MS = Number(process.env.SOPHR_SEND_MS) || 20000;   // shorter in tests
 const QUOTE = new Set(['So11111111111111111111111111111111111111112', 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
 const MIN = 60000;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const short = (a) => a.slice(0, 4) + '…' + a.slice(-4);
-const solscan = (sig) => `https://solscan.io/tx/${sig}`;
 
 const LIMIT = 30, WINDOW = 60000, hits = new Map();
 function limited(ip, now = Date.now()) {
@@ -29,7 +32,7 @@ function limited(ip, now = Date.now()) {
 
 let botName = null;
 async function backToChat() {
-  if (!botName) { try { const r = await tg.call('getMe', {}); botName = r && r.result && r.result.username; } catch (e) { /* no name: plain text */ } }
+  if (!botName) { try { const r = await tg.call('getMe', {}, 3000); botName = r && r.result && r.result.username; } catch (e) { /* no name: plain text */ } }
   return botName ? `https://t.me/${botName}` : null;
 }
 
@@ -71,39 +74,31 @@ async function back(res, tag, title, text, tone) {
   return page(res, { title, tone, body: `<span class="tag">${esc(tag)}</span><h1>${esc(title)}</h1>${text}`, button: chat ? { href: chat, label: 'Back to Telegram' } : null });
 }
 const old = (res) => back(res, 'Expired', 'This button is old', '<p>Buy buttons work for 15 minutes after a check, so the check is still fresh. Paste the token in the chat again.</p>', 'warn');
+const moved = (res) => back(res, 'Check again', 'Run the check again', '<p>This button was made for another wallet or an earlier Phantom session. Paste the token in the chat again for a fresh check.</p>', 'warn');
+/** True when a buy link was made for the chat's wallet and session as they are now. */
+const sameSession = (q, s, ph) => q.w === ph.wallet && String(q.v || '') === String((s && s.sv) || '');
 
-async function rpc(method, params) {
-  const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(8000) });
-  return r.json();
-}
-/** Sends a signed transaction and waits up to ~15 s for it: 'confirmed', 'failed', 'pending', or an error text. */
-async function sendSigned(raw) {
-  const r = await rpc('sendTransaction', [Buffer.from(raw).toString('base64'), { encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 5 }]);
-  if (r.error) {
-    // the reason is in the message, the error code or the program logs of the simulation
-    const d = r.error.data || {}, err = JSON.stringify(d.err || ''), m = [r.error.message, err, ...(d.logs || []).slice(-6)].join(' ');
-    if (/blockhash ?not ?found|block height exceeded/i.test(m)) return { error: 'The swap expired before it was sent (a swap lasts about a minute). Tap the amount again for a fresh one.' };
-    if (/insufficient (funds|lamports)|no record of a prior credit|InvalidAccountForFee|AccountNotFound|InsufficientFunds/i.test(m)) return { error: 'Not enough SOL in the wallet for this buy and its fees.' };
-    if (/0x1771|6001|slippage/i.test(m)) return { error: 'The price moved past the slippage limit before it was sent.' };
-    return { error: `Solana's check of the swap failed (${clean(err.replace(/"/g, '') || r.error.message, 80)}).` };
-  }
-  const sig = r.result;
-  for (let i = 0; i < 10; i++) {
-    await new Promise((ok) => setTimeout(ok, 1500));
-    const s = await rpc('getSignatureStatuses', [[sig]]).catch(() => null);
-    const v = s && s.result && s.result.value && s.result.value[0];
-    if (v && v.err) return { sig, state: 'failed' };
-    if (v && (v.confirmationStatus === 'confirmed' || v.confirmationStatus === 'finalized')) return { sig, state: 'confirmed' };
-  }
-  return { sig, state: 'pending' };
+/** Where a sent swap stands, as a page: the outcome, or "sent, confirming" with a Solscan link and a page that looks again. */
+function outcome(res, rec, chat, q) {
+  if (rec.state === 'error') return back(res, 'Not sent', 'Solana did not take it', `<p>${esc(rec.error)} Nothing was spent.</p>`, 'bad');
+  const scan = `<a href="${TX.solscan(rec.sig)}">See it on Solscan</a>.`;
+  if (rec.state === 'failed') return back(res, 'Failed', 'The swap failed onchain', `<p>Only the network fee was spent. ${scan}</p>`, 'bad');
+  if (rec.state === 'dropped') return back(res, 'Not bought', 'The swap did not land', `<p>It expired before it landed onchain. Nothing was spent. ${scan}</p>`, 'warn');
+  if (rec.state === 'confirmed') return back(res, 'Bought', `Bought ${rec.what}`, `<p>${scan} The bot posted it in the chat.</p>`);
+  const status = P.link({ a: 'status', c: chat, g: rec.sig, m: q.m, x: q.x }, 60 * MIN);
+  return page(res, { title: 'Sent, confirming', tone: 'warn', button: { href: status, label: 'Check again' },
+    body: `<span class="tag">Confirming</span><h1>Sent, not confirmed yet</h1><p>Solana took the swap, but it is not confirmed onchain yet, so this is not the outcome. ${scan}</p>` +
+      '<p class="small">This page checks again by itself. The bot posts the outcome in the chat.</p>',
+    script: '<script>setTimeout(()=>{if(document.visibilityState==="visible")location.replace(document.querySelector(".btn").href)},5000)</script>' });
 }
 
 // each request in its own context: a deadline inside maxDuration, and the chat's share of the bot's Coingecko budget
 module.exports = (req, res) => {
   const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams);
-  return T.run({ channel: 'bot', client: /^-?\d+$/.test(String(q.c)) ? q.c : null, ms: 25000 }, () => handle(req, res, q));
+  const t0 = Date.now();
+  return T.run({ channel: 'bot', client: /^-?\d+$/.test(String(q.c)) ? q.c : null, ms: 25000 }, () => handle(req, res, q, t0));
 };
-async function handle(req, res, q) {
+async function handle(req, res, q, t0 = Date.now()) {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   if (limited(ip)) return back(res, 'Slow down', 'Too many taps', '<p>Try again in a minute.</p>', 'warn');
   if (!KV.enabled || !process.env.TELEGRAM_BOT_TOKEN) return back(res, 'Not set up', 'Buying from the bot is off', '<p>This bot runs without storage, so it cannot keep a wallet connection. Checks still work in the chat.</p>', 'warn');
@@ -130,7 +125,9 @@ async function handle(req, res, q) {
       if (!d || !T.B58.test(String(d.public_key || '')) || !d.session) return back(res, 'Not connected', 'Phantom\'s answer did not open', '<p>Send /connect in the chat and try again.</p>', 'bad');
       const saved = (await KV.getChat(chat)) || {};
       const changed = saved.wallet && saved.wallet !== d.public_key;
-      await KV.setChat(chat, { ...saved, wallet: d.public_key, since: changed ? Date.now() : saved.since || Date.now(), phantom: { wallet: d.public_key, pk, session: d.session, at: Date.now() } }, true);
+      // a new session version: buy buttons made before this connect stop working
+      await KV.setChat(chat, { ...saved, wallet: d.public_key, since: changed ? Date.now() : saved.since || Date.now(), sv: P.newSession(), check: null, ask: null,
+        phantom: { wallet: d.public_key, pk, session: d.session, at: Date.now() } }, true);
       await tg.send(chat, `🟢 <b>Phantom connected</b> · <code>${short(d.public_key)}</code>\n` +
         (changed ? 'Sophr now checks this wallet instead of the one you set before.\n' : '') +
         'Paste a token before you buy: you get Sophr\'s check, with buy buttons under it. Each buy opens Phantom for you to sign. /disconnect drops the session.').catch(() => {});
@@ -142,19 +139,23 @@ async function handle(req, res, q) {
       const s = await KV.getChat(chat);
       const ph = s && s.phantom;
       if (!ph) return back(res, 'Not connected', 'Connect Phantom first', '<p>Send /connect in the chat.</p>', 'warn');
+      // made for this wallet and this session? A link from before a /disconnect, /connect or /wallet does not buy
+      if (!sameSession(q, s, ph)) return moved(res);
       const amount = Number(q.x), mint = String(q.m || '');
       if (!T.B58.test(mint) || QUOTE.has(mint) || !(amount >= 0.001 && amount <= 50)) return back(res, 'Broken link', 'This buy is not valid', '<p>Paste the token in the chat again.</p>', 'bad');
+      // past a warning (the verdict in the signed link), the reason goes onchain with the buy: never the swap without it
+      const memo = q.k === 'chase';
+      if (memo && !(q.f && q.r)) return moved(res);
       const sym = await T.symbol(mint).catch(() => short(mint));
-      // past a warning, the reason goes onchain with the buy: never the swap without it
-      const memo = !!(q.f && q.r);
       const sw = memo ? await swapWithMemo(ph.wallet, mint, amount, `sophr: bought anyway (${clean(q.f, 24)}). Reason: ${clean(q.r, 80)}`) : await swap(ph.wallet, mint, amount);
       if (sw.error) return back(res, 'No swap', 'Jupiter could not build this buy', `<p>${esc(sw.error)}</p>`, 'warn');
       const tx = sw.tx;
-      const signed = P.link({ a: 'signed', c: chat, m: mint, x: String(amount), f: q.f, r: memo ? q.r : undefined }, 10 * MIN);
+      const signed = P.link({ a: 'signed', c: chat, m: mint, x: String(amount), f: memo ? q.f : undefined, r: memo ? q.r : undefined, w: q.w, v: q.v, k: q.k }, 10 * MIN);
       const url = P.signUrl(chat, ph, tx, signed);
-      const anyway = q.f ? `<blockquote>You buy past a warning (${esc(q.f)}).${memo ? ` Your reason goes onchain with it: “${esc(q.r)}”` : ''}</blockquote>` : '';
-      return page(res, { title: `Buy ${sym}`, tone: q.f ? 'warn' : 'ok', button: { href: url, label: 'Sign in Phantom' },
-        body: `<span class="tag">${q.f ? 'Buy anyway' : 'Buy'}</span><h1>${esc(amount)} SOL of ${esc(sym)}</h1>${anyway}` +
+      const anyway = memo ? `<blockquote>You buy past a warning (${esc(q.f)}). Your reason goes onchain with it: “${esc(q.r)}”</blockquote>`
+        : q.k === 'na' ? '<blockquote>Sophr had no verdict on this buy (no live price, or the check could not finish). Your call.</blockquote>' : '';
+      return page(res, { title: `Buy ${sym}`, tone: memo ? 'warn' : 'ok', button: { href: url, label: 'Sign in Phantom' },
+        body: `<span class="tag">${memo ? 'Buy anyway' : 'Buy'}</span><h1>${esc(amount)} SOL of ${esc(sym)}</h1>${anyway}` +
           `<p>Jupiter built this swap for <b>${short(ph.wallet)}</b>, 5% slippage at most. Phantom shows you what it does before you sign.</p>` +
           `<p class="small">Nothing is sent until you approve it in Phantom. On a computer? <a href="${P.SITE}/blink.html?token=${esc(mint)}">Use the Sophr Blink</a>.</p>`,
         // a swap is only valid for about a minute: rebuild it if the page sat open
@@ -164,6 +165,7 @@ async function handle(req, res, q) {
     if (q.a === 'signed') {
       const s = await KV.getChat(chat);
       const ph = s && s.phantom;
+      T.setDeadline(4000);   // the symbol is a nicety: it must not eat the time for sending
       const sym = await T.symbol(String(q.m)).catch(() => 'the token');
       if (q.errorCode) {
         await tg.send(chat, `Not bought: you rejected the ${esc(sym)} swap in Phantom. Nothing was sent.`).catch(() => {});
@@ -171,30 +173,22 @@ async function handle(req, res, q) {
       }
       if (v === 'old') return old(res);
       if (!ph) return back(res, 'Not connected', 'The Phantom session is gone', '<p>Send /connect in the chat and try again.</p>', 'warn');
+      if (!sameSession(q, s, ph)) return back(res, 'Not sent', 'The wallet or session changed', '<p>Nothing was sent. Paste the token in the chat again for a fresh check.</p>', 'warn');
       const d = P.decrypt(q.data, q.nonce, P.shared(chat, ph.pk));
       if (!d || typeof d.transaction !== 'string') return back(res, 'Not sent', 'Phantom\'s answer did not open', '<p>Nothing was sent. Try the buy again from the chat.</p>', 'bad');
       const raw = require('./_lib/memo.js').b58decode(d.transaction);
       const sigId = P.b58encode(raw.slice(1, 65));
-      // a reload of this page must not send it twice, or post twice in the chat: the first visit keeps the result
-      const kk = `sophr:tg:tx:${sigId}`;
-      let r;
-      if ((await KV.cmd('SET', kk, '{}', 'EX', 3600, 'NX')) === 'OK') {
-        r = await sendSigned(raw);
-        await KV.cmd('SET', kk, JSON.stringify(r), 'EX', 3600).catch(() => {});
-        const what = `${esc(q.x)} SOL of ${esc(sym)}`, link = r.sig ? `<a href="${solscan(r.sig)}">Solscan</a>` : '';
-        const reason = q.r ? `\nYour reason is onchain with it: “${esc(clean(q.r, 80))}”` : '';
-        await tg.send(chat, r.error ? `❌ <b>Not bought</b>: ${what}. ${esc(r.error)} Nothing was spent.`
-          : r.state === 'failed' ? `❌ <b>The swap failed onchain</b>: ${what}. Often the price moved too fast. Only the network fee was spent. ${link}`
-          : (r.state === 'confirmed' ? `✅ <b>Bought</b> ${what}. ${link}` : `Sent: ${what}. Not confirmed yet: ${link}`) + reason).catch(() => {});
-      } else {
-        r = JSON.parse((await KV.cmd('GET', kk)) || '{}');
-        if (!r.error && !r.state) return back(res, 'Sending', 'Still sending', '<p>The bot posts the result in the chat.</p>', 'warn');
-      }
-      if (r.error) return back(res, 'Not sent', 'Solana did not take it', `<p>${esc(r.error)} Nothing was spent.</p>`, 'bad');
-      const scan = `<a href="${solscan(r.sig)}">See it on Solscan</a>.`;
-      if (r.state === 'failed') return back(res, 'Failed', 'The swap failed onchain', `<p>Only the network fee was spent. ${scan}</p>`, 'bad');
-      return back(res, r.state === 'confirmed' ? 'Bought' : 'Sent', r.state === 'confirmed' ? `Bought ${q.x} SOL of ${sym}` : 'Sent, not confirmed yet',
-        `<p>${scan} The bot posted it in the chat.</p>`);
+      // the record is saved under the signature before the send; a reload of this page never sends it twice, it
+      // picks up where the record stands. Followed until one deadline; what is still open shows as "sent, confirming"
+      const rec = await TX.track(raw, sigId, { chat, what: `${clean(q.x, 10)} SOL of ${clean(sym, 20)}`, reason: q.r ? clean(q.r, 80) : undefined }, t0 + SEND_MS);
+      return outcome(res, rec, chat, q);
+    }
+
+    if (q.a === 'status') {
+      if (v === 'old') return back(res, 'Expired', 'This link is old', '<p>The bot posted the outcome in the chat, with a Solscan link.</p>', 'warn');
+      const rec = await TX.get(String(q.g || ''));
+      if (!rec || String(rec.chat) !== String(chat)) return back(res, 'Not found', 'No record of this swap', '<p>The bot posts the outcome of each buy in the chat.</p>', 'warn');
+      return outcome(res, await TX.settle(rec, Date.now() + 10000), chat, q);
     }
     return back(res, 'Broken link', 'Unknown step', '<p>Open buttons from the chat itself.</p>', 'bad');
   } catch (e) {

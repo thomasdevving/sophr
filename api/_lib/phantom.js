@@ -6,7 +6,9 @@
  * Phantom encrypts with NaCl box (x25519 + XSalsa20-Poly1305). The bot's encryption key for a chat is derived from a
  * server secret, so it is never stored: the store holds only Phantom's public encryption key and the session, and
  * those alone cannot ask Phantom for anything. Links the bot hands out carry an HMAC, so nobody can forge one for
- * another chat or change its amount. */
+ * another chat or change its amount. A buy link also names the wallet that was checked, the verdict and the chat's
+ * session version (sv, new on every connect, disconnect and wallet change): a link made for wallet A, or before a
+ * reconnect, no longer buys. */
 const crypto = require('crypto');
 const nacl = require('tweetnacl');
 const { b58decode } = require('./memo.js');
@@ -45,8 +47,9 @@ function decrypt(data, nonce, key) {
   } catch (e) { return null; }
 }
 
-// a link of ours: its fields, an expiry and a signature over both
-const FIELDS = ['a', 'c', 'm', 'x', 'f', 'r', 't'];
+// a link of ours: its fields, an expiry and a signature over both. a action, c chat, m token, x amount, f flag,
+// r reason, w checked wallet, v session version, k verdict ('ok', 'chase', 'na' = no verdict), g signature, t expiry
+const FIELDS = ['a', 'c', 'm', 'x', 'f', 'r', 'w', 'v', 'k', 'g', 't'];
 const sigOf = (q) => hmac('link', FIELDS.map((k) => `${k}=${q[k] ?? ''}`).join('&')).toString('base64url').slice(0, 24);
 function link(q, ttlMs) {
   const p = { ...q, t: String(Date.now() + ttlMs) };
@@ -62,8 +65,12 @@ function check(q) {
 
 const MIN = 60000;
 const connectLink = (chat) => link({ a: 'connect', c: String(chat) }, 15 * MIN);
-/** A buy button: a fresh swap is built when it is opened, for a check that is at most 15 minutes old. */
-const buyLink = (chat, mint, amount, flag, reason) => link({ a: 'buy', c: String(chat), m: mint, x: String(amount), f: flag, r: reason }, 15 * MIN);
+/** A buy button: a fresh swap is built when it is opened, for a check that is at most 15 minutes old, made for
+ * `bind` = { wallet, sv, verdict } (the wallet checked, the chat's session version, the verdict). */
+const buyLink = (chat, mint, amount, flag, reason, bind = {}) =>
+  link({ a: 'buy', c: String(chat), m: mint, x: String(amount), f: flag, r: reason, w: bind.wallet, v: bind.sv, k: bind.verdict }, 15 * MIN);
+/** A new session version for a chat: links signed under the old one stop working. */
+const newSession = () => crypto.randomBytes(6).toString('base64url');
 
 /** Phantom's connect deeplink; Phantom comes back to `back` with the address and session. */
 function connectUrl(chat, back) {
@@ -77,4 +84,4 @@ function signUrl(chat, phantom, txBase64, back) {
     dapp_encryption_public_key: b58encode(dappKeys(chat).publicKey), nonce, redirect_link: back, payload });
 }
 
-module.exports = { b58encode, dappKeys, shared, encrypt, decrypt, link, check, connectLink, buyLink, connectUrl, signUrl, SITE };
+module.exports = { b58encode, dappKeys, shared, encrypt, decrypt, link, check, connectLink, buyLink, newSession, connectUrl, signUrl, SITE };

@@ -47,7 +47,19 @@ async function saveWatchState(chat, wallet, patch) {
 async function countWatchers() { return (await cmd('SCARD', WATCHERS)) || 0; }
 /** True the first time an id is seen within ttl seconds (Telegram resends an update it got no 200 for). */
 async function firstTime(id, ttl = 900) { return enabled ? (await cmd('SET', `sophr:tg:upd:${id}`, '1', 'EX', ttl, 'NX')) === 'OK' : true; }
-async function forget(chat) { await cmd('EVAL', LUA.forget, 2, key(chat), WATCHERS, String(chat)); }
+// The watcher's outbox per chat: alerts that are stored before they are sent, and leave only once Telegram took them
+// (or after a few tries). OUTQ lists the chats with something in it, so the next run retries them first.
+const OUT = (chat) => `sophr:tg:out:${chat}`, OUTQ = 'sophr:tg:outq';
+async function forget(chat) {
+  await pipeline([['EVAL', LUA.forget, 2, key(chat), WATCHERS, String(chat)], ['DEL', OUT(chat)], ['SREM', OUTQ, String(chat)]]);
+}
 async function watchers() { return (await cmd('SMEMBERS', WATCHERS)) || []; }
+/** [{ id, text, tries }] waiting to be sent to the chat */
+async function getOutbox(chat) { const v = await cmd('GET', OUT(chat)); return v ? JSON.parse(v) : []; }
+async function setOutbox(chat, items) {
+  if (items.length) await pipeline([['SET', OUT(chat), JSON.stringify(items), 'EX', 86400], ['SADD', OUTQ, String(chat)]]);
+  else await pipeline([['DEL', OUT(chat)], ['SREM', OUTQ, String(chat)]]);
+}
+async function outboxChats() { return (await cmd('SMEMBERS', OUTQ)) || []; }
 
-module.exports = { enabled, cmd, pipeline, LUA, getChat, setChat, saveWatchState, countWatchers, firstTime, forget, watchers };
+module.exports = { enabled, cmd, pipeline, LUA, getChat, setChat, saveWatchState, countWatchers, firstTime, forget, watchers, getOutbox, setOutbox, outboxChats };

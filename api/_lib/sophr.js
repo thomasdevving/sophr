@@ -23,11 +23,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // fast instead of being killed), its budget channel and its client. Kept per request, not per instance: a warm
 // instance serves many requests, and with concurrent requests a shared deadline would be another request's.
 const ctx = new AsyncLocalStorage();
-const NONE = { deadline: Infinity, channel: 'bot', client: null };
+const NONE = { deadline: Infinity, channel: 'bot', client: null, meter: null };
 const here = () => ctx.getStore() || NONE;
-/** Runs fn with its own deadline (ms from now), budget channel ('bot', 'watch', 'blink') and client (chat id, wallet or IP). */
-function run({ ms = 20000, channel = 'bot', client = null } = {}, fn) {
-  return ctx.run({ deadline: Date.now() + ms, channel, client: client == null ? null : B.hid(channel + '|' + client) }, fn);
+/** Runs fn with its own deadline (ms from now), budget channel ('bot', 'watch', 'blink') and client (chat id, wallet or
+ * IP). `meter` ({ n }) counts the Coingecko calls made, so the watcher can stop at its per-run budget. */
+function run({ ms = 20000, channel = 'bot', client = null, meter = null } = {}, fn) {
+  return ctx.run({ deadline: Date.now() + ms, channel, client: client == null ? null : B.hid(channel + '|' + client), meter }, fn);
 }
 /** Moves the current request's deadline (no effect outside run()). */
 const setDeadline = (ms) => { const c = ctx.getStore(); if (c) c.deadline = Date.now() + ms; };
@@ -40,6 +41,7 @@ async function cg(path, params = {}) {
   const b = await B.take(c.client, Date.now(), c.channel);
   if (b === 'client' || b === 'clientday') throw new Limited(b === 'clientday');
   if (b) throw new OutOfTime('Sophr is busy');   // the shared budget that protects the key's quota
+  if (c.meter) c.meter.n++;
   const key = process.env.COINGECKO_API_KEY;
   if (!key) throw new Error('COINGECKO_API_KEY is not set');
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null));
@@ -152,13 +154,15 @@ async function prices(mints) {
   return out;
 }
 
-/** Everything Sophr knows about a wallet from its trades. */
+/** Everything Sophr knows about a wallet from its trades. `pos` is the position view: like the extension, a sale
+ * Coingecko could not price still sold the units, so it ends a holding and the next buy starts a new one (its
+ * proceeds stay out of every return: the core's replay skips them). Holdings, entries and chase flags use `pos`. */
 async function load(wallet, maxAge) {
   const h = await history(wallet, maxAge);
   const trades = C.normalizeTrades(h.trades, []);
   const rp = C.replay(trades, null, { eligibleOnly: false });
-  // held: like the extension, a sale Coingecko could not price still counts as a sale
-  return { wallet, trades, rp, held: C.heldMints(C.normalizeTrades(h.trades, [], { keepUnpricedSells: true })), profile: Mind.profile(trades, rp), mirror: Mind.mirror(trades, rp) };
+  const pos = C.normalizeTrades(h.trades, [], { keepUnpricedSells: true });
+  return { wallet, trades, rp, pos, posRp: C.replay(pos, null, { eligibleOnly: false }), held: C.heldMints(pos), profile: Mind.profile(trades, rp), mirror: Mind.mirror(trades, rp) };
 }
 
 /** The pre-trade check for one token, as the extension does before you sign. */
@@ -168,11 +172,16 @@ async function checkToken(w, addr) {
   const { mint, mk } = r;
   const sym = await symbol(mint);
   const out = { found: true, mint, symbol: sym, holding: w.held.has(mint) };
-  if (out.holding && mk && mk.price > 0) {
-    const v = C.checkBuy(w.trades, mint, mk.price, Date.now(), mk.vol24);
-    Object.assign(out, { rel: v.rel, flagged: v.flagged, level: v.level, population: S.dose[v.rel > 2 ? 2 : v.rel > 1.5 ? 1 : 0], band: Mind.profile(w.trades, w.rp, Date.now(), v.rel).chase.band });
+  if (out.holding) {
+    let price = mk && mk.price > 0 ? mk.price : NaN;
+    // no pool price: try the simple price endpoint; a price that cannot be had is "unknown", never "not chasing"
+    if (!(price > 0)) { try { price = (await prices([mint]))[mint]; } catch (e) { price = NaN; } }
+    if (price > 0) {
+      const v = C.checkBuy(w.pos || w.trades, mint, price, Date.now(), mk ? mk.vol24 : NaN);
+      Object.assign(out, { rel: v.rel, flagged: v.flagged, level: v.level, population: S.dose[v.rel > 2 ? 2 : v.rel > 1.5 ? 1 : 0], band: Mind.profile(w.trades, w.rp, Date.now(), v.rel).chase.band });
+    } else out.priceUnknown = true;
   }
-  out.signals = Mind.pending(w.trades, mint).map((f) => ({ ...f, holdout: HB.signals[f.id] && HB.signals[f.id].holdout }));
+  out.signals = Mind.pending(w.trades, mint);
   return out;
 }
 
@@ -184,7 +193,7 @@ async function chasing(w, max = 5) {
   const rows = [];
   for (const m of mints) {
     if (!(px[m] > 0)) continue;
-    const v = C.checkBuy(w.trades, m, px[m], Date.now(), NaN);
+    const v = C.checkBuy(w.pos || w.trades, m, px[m], Date.now(), NaN);
     if (v.flagged) rows.push({ mint: m, rel: v.rel, level: v.level });
   }
   rows.sort((a, b) => b.rel - a.rel);

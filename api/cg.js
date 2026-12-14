@@ -55,9 +55,12 @@ async function limited(ip, now = Date.now()) { return limitedLocal(ip, now) || N
 // own requests carry chrome-extension://<id>; scripts without a browser are held by the limits above)
 const ORIGIN_OK = (o) => !o || /^chrome-extension:\/\/[a-p]{32}$/.test(o) || o === 'https://sophr.vercel.app';
 // snap time parameters to the whole minute so the edge cache can answer repeat requests. from and to both round
-// down: a window keeps its width (never past Coingecko's 30-day limit) and never reaches into the future
+// down: a window keeps its width (never past Coingecko's 30-day limit) and never reaches into the future.
+// A 'to' within the last 2 minutes stays exact (the newest trades decide a check), and is cached for 5 s only.
+const RECENT_S = 120;
+const isRecent = (v) => v >= Date.now() / 1000 - RECENT_S;
 const down = (v) => Math.floor(v / 60) * 60, up = (v) => Math.ceil(v / 60) * 60;
-const SNAP = { to: down, from: down, before_timestamp: up };
+const SNAP = { to: (v) => (isRecent(v) ? v : down(v)), from: down, before_timestamp: up };
 
 module.exports = async (req, res) => {
   const send = (code, body, extra = {}) => { res.statusCode = code; for (const [k, v] of Object.entries({ 'content-type': 'application/json', ...extra })) res.setHeader(k, v); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
@@ -85,7 +88,8 @@ module.exports = async (req, res) => {
   try {
     const r = await fetch(UPSTREAM + path + (qs.toString() ? '?' + qs : ''), { headers: { 'x-cg-pro-api-key': key, accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
     const body = await r.text();
-    const cache = r.ok ? `public, s-maxage=${route.ttl}, stale-while-revalidate=${route.ttl}` : 'no-store';
+    const ttl = qs.has('to') && isRecent(+qs.get('to')) ? 5 : route.ttl;
+    const cache = r.ok ? `public, s-maxage=${ttl}, stale-while-revalidate=${ttl}` : 'no-store';
     return send(r.status, body, { 'cache-control': cache });
   } catch (e) {
     return send(502, { error: 'Upstream unreachable' });

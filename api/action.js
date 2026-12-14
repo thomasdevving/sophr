@@ -4,13 +4,15 @@
  *
  *   GET  /api/action?token=<mint or pool>            the action: pick an amount
  *   POST /api/action?step=check&token=..&amount=..   runs the check for the wallet in the body, answers with the next action
- *   POST /api/action?step=buy&token=..&amount=..     the Jupiter swap (plus the memo when you bought anyway)
+ *   POST /api/action?step=buy&token=..&amount=..&cid=..  the Jupiter swap (plus the memo when you bought anyway),
+ *                                                    only for the check `cid` names (same wallet, token, amount; 10 min)
  *   POST /api/action?step=cancel                     the end, when you cancel after a warning
  *
  * Spec: https://solana.com/docs/advanced/actions. Blink: https://dial.to/?action=solana-action:<this url> */
+const crypto = require('crypto');
 const T = require('./_lib/sophr.js');
 const { swap, swapWithMemo, clean } = require('./_lib/jup.js');
-const { S, HB } = T;
+const { S } = T;
 
 const SITE = 'https://sophr.vercel.app';
 const ICON = `${SITE}/assets/blink.png`;
@@ -46,6 +48,38 @@ function amountOf(v) {
   return Number.isFinite(a) && a >= 0.001 && a <= MAX_SOL ? Math.round(a * 1000) / 1000 : null;
 }
 const href = (q) => '/api/action?' + new URLSearchParams(q).toString().replace(/%7B(\w+)%7D/g, '{$1}');
+
+// The check a buy stands on. The check step hands out an id signed by the server: the verdict ('chase', 'ok', or 'na'
+// when there is none: the check could not run, or no live price), the flag and the time, signed together with the
+// wallet, token and amount. The buy step builds a swap only for a fresh id that matches all three, and asks for the
+// memo when the recorded verdict says so, whatever the client sends.
+const CHECK_TTL = 10 * 60000;
+const secret = () => {
+  const s = process.env.SOPHR_LINK_SECRET || process.env.TELEGRAM_WEBHOOK_SECRET || process.env.COINGECKO_API_KEY;   // the key: only the server has it
+  if (!s) throw new Error('no secret');
+  return s;
+};
+const macOf = (account, mint, amount, body) => crypto.createHmac('sha256', secret()).update(`blink-check\n${account}\n${mint}\n${amount}\n${body}`).digest('base64url').slice(0, 32);
+function checkId(account, mint, amount, verdict, flag = '', now = Date.now()) {
+  const body = Buffer.from(JSON.stringify({ v: verdict, f: flag, t: now })).toString('base64url');
+  return body + '.' + macOf(account, mint, String(amount), body);
+}
+/** The recorded check for this wallet, token and amount, or { bad: 'missing' | 'mismatch' | 'expired' }. */
+function readCheck(id, account, mint, amount, now = Date.now()) {
+  const [body, mac] = String(id || '').split('.');
+  if (!body || !mac) return { bad: 'missing' };
+  const want = macOf(account, mint, String(amount), body);
+  if (mac.length !== want.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(want))) return { bad: 'mismatch' };
+  let c;
+  try { c = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); } catch (e) { return { bad: 'mismatch' }; }
+  if (!(now - c.t < CHECK_TTL) || c.t > now + 60000) return { bad: 'expired' };
+  return c;
+}
+const WHY = { missing: 'This buy has no Sophr check behind it.', mismatch: 'This check was for another wallet, token or amount.', expired: 'This check is more than 10 minutes old, and prices move.' };
+/** Back to the check, as the next action (nothing is built). */
+const recheck = (token, amount, bad) => ({ type: 'post', links: { next: { type: 'inline', action: { type: 'action', icon: ICON, label: 'Check again', title: 'Run the check again first',
+  description: `${WHY[bad]} Sophr builds the swap only right after a check of this wallet, token and amount. ${CREDIT}`,
+  links: { actions: [{ type: 'post', label: `Check ${amount} SOL buy`, href: href({ step: 'check', token, amount: String(amount) }) }] } } } } });
 
 // token -> { mint, symbol } for ten minutes, so unfurling a Blink does not spend Coingecko calls each time
 const known = new Map();
@@ -88,6 +122,7 @@ async function checkAction(account, addr, amount) {
   if (!tok) return { error: 'Coingecko knows no Solana token or pool at that address.' };
   if (QUOTE.has(tok.mint)) return { error: 'That is SOL or a stablecoin, the side you pay with. Use the token you want to buy.' };
   const buy = (q, label, parameters) => ({ type: 'transaction', label, href: href({ step: 'buy', token: tok.mint, amount: String(amount), ...q }), ...(parameters ? { parameters } : {}) });
+  const cid = (verdict, flag) => checkId(account, tok.mint, amount, verdict, flag);
   let w, r;
   try {
     T.setDeadline(20000);
@@ -97,7 +132,7 @@ async function checkAction(account, addr, amount) {
     // fails open, like the extension: a check that cannot finish never stands between you and your trade
     return { next: { type: 'action', icon: ICON, title: 'Sophr could not finish the check', label: 'Buy',
       description: `Coingecko did not answer in time, so Sophr has no verdict on this buy. It is your call. ${CREDIT}`,
-      links: { actions: [buy({}, `Buy ${amount} SOL of ${tok.symbol}`)] } } };
+      links: { actions: [buy({ cid: cid('na') }, `Buy ${amount} SOL of ${tok.symbol}`)] } } };
   }
   const L = [];
   const notes = r.signals.map((f) => {
@@ -109,23 +144,24 @@ async function checkAction(account, addr, amount) {
     L.push(`You already hold ${tok.symbol}, ${pct(r.rel - 1)} vs your first buy. Adding now buys it at a worse price.`);
     L.push(`Add-ons ${r.population.label} above entry lost a median ${pct(r.population.r)} in our holdout.`);
     if (c.closed) L.push(`Your own add-ons: ${c.lost}/${c.closed} lost, ${usd(c.usd)}.`);
-    const ph = HB.personal.chase && HB.personal.chase.holdout;
-    L.push(c.costYou && ph ? `For wallets whose history showed chasing cost them, blocking it helped ${Math.round(ph.beat * 100)}% of ${ph.n}.` : `Blocking these buys helped ${Math.round(S.beat * 100)}% of ${S.walletsEvaluated} tested wallets.`);
+    L.push(`Add-ons above 1.1× lost a median ${pct(S.pyramidMedianR)} in our research; other buys ${pct(S.otherMedianR)}.`);
     L.push(...notes);
     L.push('Cancel is the default. To buy anyway, say why: your reason is written onchain with the buy (public), so you can read it back later.', CREDIT);
     return { next: { type: 'action', icon: ICON, title: `Hold on: this is chasing ${tok.symbol}`, label: 'Buy anyway', description: L.join('\n'),
       links: { actions: [
         { type: 'post', label: 'Cancel buy', href: href({ step: 'cancel', token: tok.mint, amount: String(amount) }) },
-        buy({ flag: `chase ${pct(r.rel - 1)}`, reason: '{reason}' }, `Buy ${amount} SOL anyway`,
+        buy({ cid: cid('chase', `chase ${pct(r.rel - 1)}`), reason: '{reason}' }, `Buy ${amount} SOL anyway`,
           [{ type: 'text', name: 'reason', label: 'Why? (goes onchain, public)', required: true, pattern: '^.{3,80}$', patternDescription: '3 to 80 characters' }])] } } };
   }
-  if (r.holding) L.push(`You hold ${tok.symbol}${Number.isFinite(r.rel) ? `, ${pct(r.rel - 1)} vs your first buy` : ''}. Not above 1.1×, so this is not chasing.`);
+  if (r.priceUnknown) L.push(`You hold ${tok.symbol}, but Sophr could not get a live price for it, so it cannot tell whether this buy is chasing. It is your call.`);
+  else if (r.holding) L.push(`You hold ${tok.symbol}${Number.isFinite(r.rel) ? `, ${pct(r.rel - 1)} vs your first buy` : ''}. Not above 1.1×, so this is not chasing.`);
   else L.push(`You don't hold ${tok.symbol}, so this is not an add-on.`);
   if (notes.length) L.push(...notes);
   else L.push('No habit from your last 90 days matches this buy.');
   L.push(CREDIT);
-  return { next: { type: 'action', icon: ICON, title: notes.length ? `${tok.symbol}: worth knowing first` : `Nothing from Sophr for ${tok.symbol}`, label: 'Buy',
-    description: L.join('\n'), links: { actions: [buy({}, `Buy ${amount} SOL of ${tok.symbol}`)] } } };
+  const title = r.priceUnknown ? `Sophr has no live price for ${tok.symbol}` : notes.length ? `${tok.symbol}: worth knowing first` : `Nothing from Sophr for ${tok.symbol}`;
+  return { next: { type: 'action', icon: ICON, title, label: 'Buy',
+    description: L.join('\n'), links: { actions: [buy({ cid: cid(r.priceUnknown ? 'na' : 'ok') }, `Buy ${amount} SOL of ${tok.symbol}`)] } } };
 }
 
 async function body(req) {
@@ -172,11 +208,15 @@ async function handle(req, res) {
     }
     if (q.step === 'buy') {
       if (QUOTE.has(token)) return fail(res, 400, 'That is SOL or a stablecoin, the side you pay with.');
+      // only for a fresh check of this wallet, token and amount; otherwise back to the check
+      const ck = readCheck(q.cid, account, token, amount);
+      if (ck.bad) return send(res, 200, recheck(token, amount, ck.bad));
+      // past a warning (the recorded verdict, not anything the client says), the reason goes onchain with the buy:
+      // never the swap without it
+      const memo = ck.v === 'chase';
       const reason = clean(q.reason && q.reason !== '{reason}' ? q.reason : data.reason, 80);
-      if (q.flag && reason.length < 3) return fail(res, 400, 'Say why you buy anyway (3 to 80 characters).');
-      // past a warning, the reason goes onchain with the buy: never the swap without it
-      const memo = !!q.flag;
-      const s = memo ? await swapWithMemo(account, token, amount, `sophr: bought anyway (${clean(q.flag, 24)}). Reason: ${reason}`) : await swap(account, token, amount);
+      if (memo && reason.length < 3) return fail(res, 400, 'Say why you buy anyway (3 to 80 characters).');
+      const s = memo ? await swapWithMemo(account, token, amount, `sophr: bought anyway (${clean(ck.f, 24)}). Reason: ${reason}`) : await swap(account, token, amount);
       if (s.error) return fail(res, 502, s.error);
       const tx = s.tx;
       return send(res, 200, {
@@ -194,3 +234,5 @@ async function handle(req, res) {
 }
 module.exports.getAction = getAction;
 module.exports.checkAction = checkAction;
+module.exports.checkId = checkId;
+module.exports.readCheck = readCheck;
