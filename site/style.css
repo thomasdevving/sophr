@@ -422,6 +422,11 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
 @media (max-width: 700px) {
   .tgGrid { grid-template-columns: 1fr; gap: 36px; }
 }
+/* very small phones: the replay link drops out of the header, so the logo and Download still fit */
+@media (max-width: 380px) {
+  .navR .navReplay { display: none; }
+  .nav { gap: 12px; padding: 0 16px; }
+}
 @media (max-width: 460px) {
   .tc { width: calc(100vw - 32px); }
   .tcBig .num { font-size: 36px; }
