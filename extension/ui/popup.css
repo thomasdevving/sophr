@@ -1,8 +1,7 @@
-/* Chrome draws the popup window itself as a rectangle, and a popup cannot be see-through (a transparent page shows
-   white). So the window is plain near-black and Sophr sits inside it as a card with soft corners. */
-html { background: #020403; }
-body { width: 340px; padding: 0 16px 16px; min-height: 0; margin: 6px; border-radius: 22px; border: 1px solid var(--edge-hi); overflow: hidden; background: var(--page);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
+/* On web pages this page is Sophr's floating panel (content.js), whose frame gives it the soft corners. Chrome's own
+   popup, used only where a page can't host the panel, is always a hard rectangle, so there it simply fills the window. */
+body { width: 340px; padding: 0 16px 16px; min-height: 0; }
+html.embed, html.embed body { overflow: hidden; }
 header { display: flex; align-items: center; justify-content: space-between; height: 54px; margin-bottom: 4px; }
 
 .known { font-size: 11px; margin-top: 3px; }

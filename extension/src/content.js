@@ -403,4 +403,44 @@
       wire(root, host, resolve, (decision) => ({ type: 'DECISION', decision, mint: v.mint, symbol: v.symbol, rel: v.rel, level: v.level, site: location.hostname }));
     });
   }
+
+  // ---------- the Sophr panel: what the toolbar button opens on a web page, floating top right with soft corners.
+  // It is the extension's own popup page in a frame; the page can't read it. Escape or a click outside closes it.
+  if (window === window.top) {
+    let panel = null, frame = null;
+    const closePanel = () => {
+      if (!panel) return;
+      const p = panel; panel = frame = null;
+      p.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px) scale(.98)' }], { duration: 140, easing: 'ease-in' }).onfinish = () => p.remove();
+    };
+    const openPanel = () => {
+      panel = document.createElement('div');
+      const root = panel.attachShadow({ mode: 'closed' });
+      frame = document.createElement('iframe');
+      frame.src = chrome.runtime.getURL('ui/popup.html') + '?embed=1';
+      frame.title = 'Sophr';
+      frame.setAttribute('allowtransparency', 'true');
+      const st = document.createElement('style');
+      st.textContent = `:host { all: initial; position: fixed; top: 10px; right: 12px; z-index: 2147483647; }
+        iframe { display: block; width: 340px; height: 420px; border: 1px solid rgba(255,255,255,.14); border-radius: 22px; background: #050807;
+          box-shadow: 0 30px 80px -20px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.4); color-scheme: dark; transition: height .2s ease; }`;
+      root.append(st, frame);
+      document.documentElement.appendChild(panel);
+      panel.animate([{ opacity: 0, transform: 'translateY(-8px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    };
+    chrome.runtime.onMessage.addListener((m, s, reply) => {
+      if (!m || m.type !== 'PANEL_TOGGLE') return;
+      panel ? closePanel() : openPanel();
+      reply({ ok: true });
+    });
+    // the panel page tells its height and when it is done (it opened a tab or the side panel)
+    addEventListener('message', (e) => {
+      if (!frame || e.source !== frame.contentWindow || !e.data || typeof e.data.sophrPanel !== 'string') return;
+      if (e.data.sophrPanel === 'size' && e.data.h > 0) frame.style.height = Math.min(Math.ceil(e.data.h) + 2, innerHeight - 20) + 'px';
+      if (e.data.sophrPanel === 'close') closePanel();
+    });
+    addEventListener('keydown', (e) => { if (panel && e.key === 'Escape') closePanel(); }, true);
+    addEventListener('pointerdown', (e) => { if (panel && !e.composedPath().includes(panel)) closePanel(); }, true);
+    send({ type: 'PANEL_READY' });
+  }
 })();

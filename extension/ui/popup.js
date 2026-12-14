@@ -1,5 +1,14 @@
 (async () => {
   const $ = (id) => document.getElementById(id);
+  // embedded: shown as Sophr's floating panel on a web page (see content.js) rather than as Chrome's popup
+  const embed = new URLSearchParams(location.search).has('embed') && window.parent !== window;
+  const done = () => (embed ? parent.postMessage({ sophrPanel: 'close' }, '*') : window.close());
+  if (embed) {
+    document.documentElement.classList.add('embed');
+    const tell = () => parent.postMessage({ sophrPanel: 'size', h: document.documentElement.scrollHeight }, '*');
+    new ResizeObserver(tell).observe(document.body); tell();
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') done(); });
+  }
   // the window this popup belongs to, looked up now: the side panel has to open straight from the click
   const win = chrome.sidePanel && chrome.windows ? chrome.windows.getCurrent().catch(() => null) : Promise.resolve(null);
   let winId = null; win.then((w) => { winId = w && w.id; });
@@ -47,14 +56,14 @@
   requestAnimationFrame(() => { $('barP').style.transform = `scaleX(${(Math.abs(p) / m).toFixed(4)})`;
   $('barO').style.transform = `scaleX(${(Math.abs(q) / m).toFixed(4)})`; });
 
-  $('replay').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/replay.html') });
+  $('replay').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('ui/replay.html') }); done(); };
   // the log and settings open in Chrome's side panel, next to the page you are on; where there is none, in a tab.
   // setOptions and open go out in the same click, so the click still counts as the user's gesture for open().
-  const inTab = (page) => (page === 'ui/options.html' ? chrome.runtime.openOptionsPage() : chrome.tabs.create({ url: chrome.runtime.getURL(page) }));
+  const inTab = (page) => { (page === 'ui/options.html' ? chrome.runtime.openOptionsPage() : chrome.tabs.create({ url: chrome.runtime.getURL(page) })); done(); };
   const openPanel = (page) => {
     if (!chrome.sidePanel || winId == null) return inTab(page);
     chrome.sidePanel.setOptions({ path: page, enabled: true }).catch(() => {});
-    chrome.sidePanel.open({ windowId: winId }).then(() => window.close(), () => inTab(page));
+    chrome.sidePanel.open({ windowId: winId }).then(done, () => inTab(page));
   };
   $('log').onclick = () => openPanel('ui/log.html');
   $('settings').onclick = $('settings2').onclick = () => openPanel('ui/options.html');

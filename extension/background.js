@@ -427,6 +427,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     try {
       if (msg.type === 'CHECK' || msg.type === 'WARM') markActive();   // someone is trading: the watcher looks every minute
       if (msg.type === 'CHECK') return reply(await check(msg));
+      if (msg.type === 'PANEL_READY') {                    // this page can host the floating panel: the button shows it there
+        if (sender.tab && sender.frameId === 0) await chrome.action.setPopup({ tabId: sender.tab.id, popup: '' });
+        return reply({ ok: true });
+      }
       if (msg.type === 'WALLET') {                         // a dApp connected a wallet
         // the top frame only; the first wallet is taken as it is, a different one only after you say so (any page
         // can fake a wallet provider, and a silent switch would point every check at someone else's history)
@@ -481,6 +485,18 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     } catch (e) { reply({ error: e.message || String(e) }); }
   })();
   return true;
+});
+
+// The toolbar button. A Chrome popup is always a hard-edged rectangle, so on a web page Sophr shows its panel floating
+// over the page instead, with soft corners like the rest of Sophr. Pages that can't host it (chrome:// pages, the new
+// tab page, the Web Store, plain http) keep the regular popup: the manifest's default_popup, cleared per tab only once
+// the page's content script reports in. If the tab later moves to a page without it, the click finds no panel to
+// toggle and opens the regular popup after all.
+chrome.action.onClicked.addListener(async (tab) => {
+  const ok = await chrome.tabs.sendMessage(tab.id, { type: 'PANEL_TOGGLE' }, { frameId: 0 }).then((r) => !!(r && r.ok), () => false);
+  if (ok) return;
+  await chrome.action.setPopup({ tabId: tab.id, popup: 'ui/popup.html' });
+  if (chrome.action.openPopup) chrome.action.openPopup({ windowId: tab.windowId }).catch(() => {});
 });
 
 chrome.runtime.onInstalled.addListener(async (d) => {
