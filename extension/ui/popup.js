@@ -48,12 +48,15 @@
   $('barO').style.transform = `scaleX(${(Math.abs(q) / m).toFixed(4)})`; });
 
   $('replay').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/replay.html') });
-  $('log').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('ui/log.html') });
-  // settings open in Chrome's side panel, next to the dApp; where there is none, in a tab
-  const openSettings = () => {
-    if (chrome.sidePanel && winId != null) chrome.sidePanel.open({ windowId: winId }).then(() => window.close(), () => chrome.runtime.openOptionsPage());
-    else chrome.runtime.openOptionsPage();
+  // the log and settings open in Chrome's side panel, next to the page you are on; where there is none, in a tab.
+  // setOptions and open go out in the same click, so the click still counts as the user's gesture for open().
+  const inTab = (page) => (page === 'ui/options.html' ? chrome.runtime.openOptionsPage() : chrome.tabs.create({ url: chrome.runtime.getURL(page) }));
+  const openPanel = (page) => {
+    if (!chrome.sidePanel || winId == null) return inTab(page);
+    chrome.sidePanel.setOptions({ path: page, enabled: true }).catch(() => {});
+    chrome.sidePanel.open({ windowId: winId }).then(() => window.close(), () => inTab(page));
   };
-  $('settings').onclick = $('settings2').onclick = openSettings;
-  if (chrome.sidePanel) { $('settings').title = $('settings2').title = 'Opens next to the page'; }
+  $('log').onclick = () => openPanel('ui/log.html');
+  $('settings').onclick = $('settings2').onclick = () => openPanel('ui/options.html');
+  if (chrome.sidePanel) { $('settings').title = $('settings2').title = $('log').title = 'Opens next to the page'; }
 })();

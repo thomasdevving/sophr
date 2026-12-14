@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Sophr</title><link rel="icon" href="../icons/48.png" type="image/png">
+<link rel="stylesheet" href="sophr.css">
+<link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg class="logo" viewBox="0 0 60 76" aria-hidden="true"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr</div>
+  <div class="topR"><span class="faint" id="count">1 / 7</span><a class="btn" href="options.html" id="skip">Skip to settings</a></div>
+</header>
+
+<main id="steps">
+
+  <!-- 0. thanks -->
+  <section class="step" data-step="0">
+    <div class="copy">
+      <p class="kick">Thanks for installing</p>
+      <h1>Your worst habits, caught <span class="g">before the trade.</span></h1>
+      <p class="lead">A one-minute tour of what Sophr does and how to use it. You can skip it any time and go straight to settings.</p>
+      <div class="acts"><button class="btn primary big" data-go="next">Show me how it works</button><a class="btn big" href="options.html">Skip to settings</a></div>
+    </div>
+    <div class="stage hero">
+      <div class="orb"></div>
+      <svg class="bigLogo" viewBox="0 0 60 76" aria-hidden="true"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>
+      <span class="chip c1"><i></i>Free</span><span class="chip c2"><i></i>Read-only</span><span class="chip c3"><i></i>Never signs</span>
+    </div>
+  </section>
+
+  <!-- 1. pin -->
+  <section class="step" data-step="1">
+    <div class="copy">
+      <p class="kick">Step 1 · Pin it</p>
+      <h2>Keep Sophr one click away</h2>
+      <p class="lead">Click the puzzle piece in Chrome's toolbar, then the pin next to Sophr. The popup shows your wallet, recent alerts and the way to your log and settings.</p>
+      <p class="try">Try it here: press the pin.</p>
+    </div>
+    <div class="stage">
+      <div class="chrome">
+        <div class="cbar"><i></i><i></i><i></i><div class="omni">jup.ag</div>
+          <div class="tools"><span class="tIcon pinned" id="pinnedIcon" aria-hidden="true"><svg viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg></span>
+            <span class="tIcon puzzle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 3.5a2 2 0 0 1 4 0V5h4a1 1 0 0 1 1 1v4h-1.5a2 2 0 0 0 0 4H19v4a1 1 0 0 1-1 1h-4v-1.5a2 2 0 0 0-4 0V19H6a1 1 0 0 1-1-1v-4h1.5a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z"/></svg></span></div></div>
+        <div class="menu">
+          <p class="faint">Extensions</p>
+          <div class="mrow"><span class="mlogo"><svg viewBox="0 0 60 76"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg></span>Sophr
+            <button class="pin" id="pin" aria-pressed="false" aria-label="Pin Sophr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg></button></div>
+          <div class="mrow dim"><span class="mlogo grey"></span>Phantom<span class="pin off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/></svg></span></div>
+        </div>
+        <p class="pinMsg" id="pinMsg" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. connect -->
+  <section class="step" data-step="2">
+    <div class="copy">
+      <p class="kick">Step 2 · Connect</p>
+      <h2>Connect your wallet, as you always do</h2>
+      <p class="lead">On any Solana dApp, connect Phantom, Solflare or Backpack. Sophr picks up that wallet and reads its public trades from the last 90 days, through the CoinGecko API. They stay on this computer.</p>
+      <p class="try">Try it: press Connect.</p>
+    </div>
+    <div class="stage">
+      <div class="panel conn">
+        <div class="connTop"><span class="label">Any Solana dApp</span><button class="btn primary" id="connect">Connect</button></div>
+        <div class="connRows">
+          <div class="crow" data-k="0"><span>Wallet connected</span><b class="g">✓</b></div>
+          <div class="crow" data-k="1"><span>Reading your last 90 days</span><b class="num" id="tradesN">0 trades</b></div>
+          <div class="cbarL"><i id="readBar"></i></div>
+          <div class="crow" data-k="2"><span>Your habits, from your own trades</span><b class="g">Ready</b></div>
+        </div>
+        <div class="status" id="connStatus"><span class="tag"><span id="connTxt">Setup needed</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. the check -->
+  <section class="step" data-step="3">
+    <div class="copy">
+      <p class="kick">Step 3 · Before you sign</p>
+      <h2>A buy you'll likely regret gets stopped first</h2>
+      <p class="lead">Buy more of a token you already hold, far above your first buy, and Sophr shows a card <b>before your wallet opens</b>: how far above your entry you are, how buys like this usually end, and how yours went. Cancel is the default. Buying anyway asks for a reason.</p>
+      <p class="try">Try it: press Swap.</p>
+    </div>
+    <div class="stage">
+      <div class="panel swapP" id="swapP">
+        <div class="swTok"><em></em>BONKE <span class="faint">/ SOL</span><b class="g">+140% since your first buy</b></div>
+        <div class="fld"><small>You pay</small><div>0.5 <span>SOL</span></div></div>
+        <div class="fld"><small>You receive</small><div>82,600 <span>BONKE</span></div></div>
+        <button class="btn primary swapBtn" id="swap">Swap</button>
+      </div>
+      <div class="card" id="card" hidden>
+        <div class="ctop"><svg class="logo" viewBox="0 0 60 76" aria-hidden="true"><g fill="currentColor"><path d="M0 27 Q0 25 1.85 24.23 L60 0 L60 13 L0 38 Z"/><path d="M0 50.5 L60 25.5 L60 36.5 Q60 38.5 58.15 39.27 L0 63.5 Z"/><path d="M17.5 68.7 L45.5 57 L45.5 67 L30.5 76 Z"/></g></svg>Sophr<span class="ctag">Far above entry</span></div>
+        <div class="cbig"><span class="num">+140%</span><span>vs your first buy</span></div>
+        <h3>You already hold BONKE</h3>
+        <p class="muted">Adding now buys it at a worse price.</p>
+        <div class="gauge"><div class="track"><span></span><span></span><span></span><span></span><i style="left:93%"></i></div></div>
+        <div class="facts">
+          <div class="frow"><span>Median add-on, 612 wallets</span><b class="neg">−53%</b></div>
+          <div class="frow"><span>Your add-ons <i class="cost">Cost you</i></span><b>12 of 21 lost</b></div>
+        </div>
+        <div class="cbtns"><button class="btn primary" id="cancel">Cancel buy</button><button class="btn" id="anyway">Buy anyway</button></div>
+        <div class="why" id="why" hidden><input type="text" id="reason" placeholder="Why is this one different?" maxlength="120" aria-label="Reason for buying anyway"><button class="btn" id="confirm" disabled>Confirm buy</button></div>
+        <p class="cfoot">Sample card. Your own card uses your trades.</p>
+      </div>
+      <div class="result" id="result" hidden><p id="resultTxt"></p><button class="linkBtn" id="again">Try again</button></div>
+    </div>
+  </section>
+
+  <!-- 4. habits -->
+  <section class="step" data-step="4">
+    <div class="copy">
+      <p class="kick">Step 4 · Your rules</p>
+      <h2>Every habit is your call</h2>
+      <p class="lead"><b>Block</b> shows a card before you sign. <b>Notice</b> shows a note while the buy goes through. <b>Off</b> does nothing. Adding to a winner starts on Block, because it's the one habit our research backs a block for; the rest start on Notice.</p>
+      <p class="try">Try it: switch a few.</p>
+      <p class="modeMsg" id="modeMsg" role="status"></p>
+    </div>
+    <div class="stage">
+      <ol class="panel habs" id="habs"></ol>
+    </div>
+  </section>
+
+  <!-- 5. after -->
+  <section class="step" data-step="5">
+    <div class="copy">
+      <p class="kick">Step 5 · Afterwards</p>
+      <h2>See what happened next</h2>
+      <p class="lead">The Sophr log keeps every card and notice, what you chose, and what the token did after, including when Sophr was wrong. Settings and the log open next to the page you're on, in Chrome's side panel.</p>
+    </div>
+    <div class="stage">
+      <div class="trio">
+        <div class="panel mini" style="--d:0"><p class="kick">Sophr log</p><div class="lrow"><span>BONKE · Cancelled</span><b class="g">−62% after</b></div><div class="lrow"><span>POPCAT2 · Cancelled</span><b class="am">+18%: Sophr was wrong</b></div><div class="lrow"><span>WIFHAT · Bought anyway</span><b class="g">−31% after</b></div></div>
+        <div class="panel mini" style="--d:1"><p class="kick">Trade watcher</p><p>On Axiom or a trading bot there's no wallet popup. Paste that wallet in settings and Sophr notifies you right after a buy lands.</p></div>
+        <div class="panel mini" style="--d:2"><p class="kick">On your phone</p><p>@sophr_bot on Telegram runs the same check. Paste a token or a link.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. done -->
+  <section class="step" data-step="6">
+    <div class="copy">
+      <p class="kick">You're set</p>
+      <h1>Trade as usual. <span class="g">Sophr checks first.</span></h1>
+      <p class="lead">Connect your wallet on a dApp and Sophr starts guarding. In settings you can paste a wallet yourself, tune each habit and turn on the trade watcher.</p>
+      <div class="acts"><a class="btn primary big" href="options.html">Open settings</a><a class="btn big" href="https://sophr.vercel.app/try.html" target="_blank" rel="noopener">Try it on a made-up trade</a></div>
+      <p class="faint small">Read-only: Sophr never signs and never holds keys. <a href="https://www.coingecko.com/en/api/?utm_source=sophr&amp;utm_medium=referral" target="_blank" rel="noopener">Powered by Coingecko API</a></p>
+    </div>
+    <div class="stage hero">
+      <div class="orb"></div>
+      <div class="done"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="rgba(62,224,143,.1)" stroke="currentColor" stroke-width="5"/><path d="M36 61l16 16 32-34" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+  </section>
+</main>
+
+<footer class="nav">
+  <button class="btn" id="back">Back</button>
+  <div class="dots" id="dots" role="tablist" aria-label="Tour steps"></div>
+  <button class="btn primary" id="next">Next</button>
+</footer>
+<script src="../src/mind.js"></script>
+<script src="tabs.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

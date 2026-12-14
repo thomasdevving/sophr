@@ -485,7 +485,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 
 chrome.runtime.onInstalled.addListener(async (d) => {
   chrome.alarms.create('tilt-watch', { periodInMinutes: 1 });
-  if (d.reason === 'install') { await store.set('watchSince', Date.now()); await store.set('installedAt', Date.now()); chrome.runtime.openOptionsPage(); }
+  if (d.reason === 'install') { await store.set('watchSince', Date.now()); await store.set('installedAt', Date.now()); chrome.tabs.create({ url: chrome.runtime.getURL('ui/welcome.html') }); }
   else if (!(await store.get('installedAt', null))) await store.set('installedAt', Date.now());
   // versions before 0.1.0 could hold an own Coingecko key; that option is gone, so the key is not kept around
   await chrome.storage.local.remove(['cgKey', 'cgKeyError', 'axiomGuard']);

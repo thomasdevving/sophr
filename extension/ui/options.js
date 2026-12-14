@@ -189,7 +189,7 @@
     $('introMore').setAttribute('aria-expanded', String(open));
   };
   const openTab = (path) => (chrome.tabs ? chrome.tabs.create({ url: chrome.runtime.getURL(path) }) : open(path));
-  $('openLog').onclick = () => openTab('ui/log.html');
+  $('openLog').onclick = () => { location.href = 'log.html'; };   // stays in the side panel when it is one
   $('openReplay').onclick = () => openTab('ui/replay.html');
   // in the side panel this page stays open while you trade: when the wallet's history is topped up, the
   // record per habit follows (not while a number is being typed)

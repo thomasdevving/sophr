@@ -39,14 +39,14 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { background: var(--bg); }
-body { margin: 0; color: var(--text); font: 400 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh;
-  background:
+/* the page glow sits on html, so it fills the whole window even where body is a narrow column */
+html { --page:
     radial-gradient(60% 50% at 50% 0%, rgba(30, 150, 95, .22), transparent 70%),
     radial-gradient(45% 40% at 85% 90%, rgba(20, 110, 100, .16), transparent 70%),
     radial-gradient(40% 35% at 10% 70%, rgba(40, 180, 110, .08), transparent 70%),
     var(--bg);
-  background-attachment: fixed; }
+  background: var(--page); background-attachment: fixed; min-height: 100%; }
+body { margin: 0; color: var(--text); font: 400 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; }
 ::selection { background: var(--sophr); color: var(--sophr-ink); }
 button { font: inherit; color: inherit; }
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; letter-spacing: -0.01em; }
