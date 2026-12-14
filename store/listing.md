@@ -53,7 +53,7 @@ Sophr never signs, never sees private keys and never changes a transaction. If i
 Works with Phantom, Solflare, Backpack and other Wallet Standard wallets, on Jupiter, Raydium, pump.fun and other Solana dApps. On your phone, the Sophr Telegram bot runs the same check.
 
 Code and research: https://github.com/thomasdevving/sophr
-Data provided by CoinGecko. Not financial advice.
+Powered by Coingecko API. Not financial advice.
 ```
 
 **Images** (in `store/images/`, built by `sh store/make_images.sh`; all 24-bit PNG without alpha, as the dashboard asks, except the icon)

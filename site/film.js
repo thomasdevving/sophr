@@ -62,7 +62,7 @@
           <li><span class="k">Sell</span><b>POPCAT</b><span class="v g">+$12</span><span class="d">21 Nov</span></li>
           <li><span class="k buy">Buy</span><b>MEW</b><span class="v">$40</span><span class="d">29 Nov</span></li>
         </ol>
-        <span class="fSrc">Data provided by CoinGecko</span>
+        <span class="fSrc">Powered by Coingecko API</span>
       </div>
 
       <div class="fChart">
@@ -117,7 +117,7 @@
             <div><span>Your add-ons</span><b class="num">12/21 lost</b></div>
           </div>
           <div class="fBtns"><span class="fCancel">Cancel buy</span><span class="fAnyway">Buy anyway</span></div>
-          <span class="fCardFoot">Read-only · Data provided by CoinGecko</span>
+          <span class="fCardFoot">Read-only · Powered by Coingecko API</span>
         </div>
         <div class="fDone"><span class="fDoneIcon">${CHECK}</span><b>Buy cancelled</b><span>Nothing was signed. Your wallet never opened.</span></div>
       </div>

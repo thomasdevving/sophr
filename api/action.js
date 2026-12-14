@@ -18,7 +18,7 @@ const SOL = 'So11111111111111111111111111111111111111112';
 const QUOTE = new Set([SOL, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
 const AMOUNTS = ['0.1', '0.5', '1'];
 const MAX_SOL = 50;
-const CREDIT = 'Data provided by CoinGecko. Swap by Jupiter. Not financial advice.';
+const CREDIT = 'Powered by Coingecko API. Swap by Jupiter. Not financial advice.';
 
 const HEADERS = {
   'Access-Control-Allow-Origin': '*',

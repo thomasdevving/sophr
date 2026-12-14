@@ -10,6 +10,8 @@
 - **On your phone:** a Telegram bot. Paste a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, and it answers with the same check. Connect Phantom with `/connect` and buy buttons come with the check: you sign each buy in Phantom ([how](#telegram-bot)).
 
 ## For judges
+**Demo video (3 min):** [watch it here](VIDEO_LINK)
+
 **See it work, fastest first:**
 1. **[Try the card](https://sophr.vercel.app/try.html)** (1 minute, nothing to install). A made-up trading screen with a fake wallet. Press Buy: the extension's real card code stops the buy before the wallet opens. Pick another buy on the left to see a notice, a different habit, or no warning at all.
 2. **[The Sophr Blink](https://sophr.vercel.app/blink.html)** (needs a wallet; it never asks you to sign before you choose to buy). Open it with a token in the link (`/blink.html?token=<mint>`, which is how the bot links it), or paste one. Pick an amount and connect a wallet. Sophr runs the check on that wallet's own 90 days of trades with live Coingecko data. Then Jupiter builds a swap for you to sign. If you buy past a warning, you have to type why, and the reason goes onchain with the buy, in a Memo.
@@ -61,7 +63,7 @@ Sophr also tracks the rest of your game: how you trade after a loss, sizing up t
 | ![Your game](store/images/4-your-game.png) | ![The Sophr log](store/images/5-log.png) |
 
 ## How Coingecko API is used
-Coingecko's on-chain API is the only data source. Every number Sophr shows comes from it, from the research or from the live check. On screen it is credited as "Data provided by CoinGecko".
+Coingecko's on-chain API is the only data source. Every number Sophr shows comes from it, from the research or from the live check. On screen it is credited next to the data as "Powered by Coingecko API", linked to the API page, as the [attribution guide](https://brand.coingecko.com/resources/attribution-guide) asks for on-chain data.
 
 | Endpoint | What Sophr does with it |
 |---|---|

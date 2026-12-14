@@ -18,7 +18,7 @@ const amountRow = (chat, mint, flag, reason) => AMOUNTS.map((a) => ({ text: `${f
 const SITE = 'https://sophr.vercel.app';
 const NOTICE_GAP = 30 * 60000;
 const MAX_WATCHERS = Number(process.env.SOPHR_MAX_WATCHERS) || 200;   // each watcher costs Coingecko calls every run
-const CREDIT = '<a href="https://www.coingecko.com/">Data provided by CoinGecko</a>';
+const CREDIT = '<a href="https://www.coingecko.com/en/api/?utm_source=sophr&amp;utm_medium=referral">Powered by Coingecko API</a>';
 // the Sophr Blink for a token: the same check, then a Jupiter swap you sign in your own wallet (api/action.js,
 // opened in site/blink.html; any other Blink client can open solana-action:<SITE>/api/action?token=<mint>)
 const blink = (mint) => `${SITE}/blink.html?token=${mint}`;

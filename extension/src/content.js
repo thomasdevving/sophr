@@ -333,7 +333,7 @@
     return mineRow('Your add-ons', p) + band;
   }
   /** The research line: for a history like yours when the strict rule matches, else for all tested wallets. */
-  const CG_CREDIT = '<a class="cg" href="https://www.coingecko.com/" target="_blank" rel="noopener">Data provided by CoinGecko</a>';
+  const CG_CREDIT = '<a class="cg" href="https://www.coingecko.com/en/api/?utm_source=sophr&amp;utm_medium=referral" target="_blank" rel="noopener">Powered by Coingecko API</a>';
   function foot(v) {
     const P = v.personal;
     if (v.profile && v.profile.costYou && P) return `Read-only. For wallets whose history showed chasing cost them, blocking it afterwards helped ${Math.round(P.beat * 100)}% of ${P.n}.`;

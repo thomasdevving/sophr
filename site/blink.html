@@ -122,9 +122,9 @@
   function render(a) {
     card.className = 'card' + (/^Hold on/.test(a.title) ? ' warn' : '');
     const lines = String(a.description || '').split('\n');
-    const credit = lines.length > 1 && /CoinGecko/.test(lines[lines.length - 1]) ? lines.pop() : null;
+    const credit = lines.length > 1 && /Coingecko/i.test(lines[lines.length - 1]) ? lines.pop() : null;
     let h = `<div class="head"><img src="${esc(a.icon)}" alt=""><div><div class="src">sophr.vercel.app</div><h1>${esc(a.title)}</h1></div></div><div class="body">`;
-    h += `<div class="desc">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}${credit ? `<p class="credit">${esc(credit)}</p>` : ''}</div>`;
+    h += `<div class="desc">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}${credit ? `<p class="credit">${esc(credit).replace('Powered by Coingecko API', '<a href="https://www.coingecko.com/en/api/?utm_source=sophr&amp;utm_medium=referral" target="_blank" rel="noopener">Powered by Coingecko API</a>')}</p>` : ''}</div>`;
     const acts = (a.links && a.links.actions) || [];
     // the primary button: Cancel when there is one (Cancel is the default), else the only or the buying one
     const hasCancel = acts.some((x) => /^Cancel/.test(x.label));

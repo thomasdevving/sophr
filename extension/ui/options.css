@@ -80,3 +80,4 @@ input.knob { width: 6ch; margin: 0 3px; letter-spacing: 0; padding: 0 4px; heigh
 input.knob:hover { border-color: var(--sophr); } input.knob:focus { outline: none; border-color: var(--sophr); box-shadow: 0 0 0 3px rgba(62, 224, 143, .18); }
 .recBtn { border: 0; background: none; padding: 0; color: var(--sophr); font: 500 12px/1 var(--sans); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(62, 224, 143, .4); }
 input.knob.lead { margin-left: 0; }
+.note a.cg { color: inherit; text-underline-offset: 3px; }
