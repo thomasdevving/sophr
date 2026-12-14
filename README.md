@@ -31,11 +31,9 @@
 **Built during the hackathon.** Everything here was built from 1 December 2026 onwards: the first commit is from 4 December 2026, and nothing existed before it.
 
 ## The problem
-Adding to a winner feels like conviction. In our data it is the habit that costs the most. On independent holdout wallets, add-ons above 1.1× the first entry returned a median **−53%**, while every other buy returned **−6%**.
+Most traders know their PnL, but not the habits behind it. Chasing a winner, revenge after a loss, sizing up to win it back, long sessions, overtrading: in the moment each one feels like a decision. Your trading history shows what each one has cost you, but nobody looks at it in the second before they sign.
 
-The test: if a rule had blocked those buys, would the wallet have done better than just trading smaller with the same capital? That held for **67% of 612** holdout wallets. Two later draws, scored with the rule and the metrics unchanged, gave 68% of 879 and 68% of 900: **68% of 2,391** wallets the rule never saw. The [evidence page](https://sophr.vercel.app/evidence.html) has the breakdown. Every number is pre-registered and reproducible in [`research/`](research/).
-
-Sophr also tracks the rest of your game: how you trade after a loss, sizing up to win it back, long sessions and overtrading. By default these get a notice instead of a block, because blocking them did not beat trading smaller on either wallet set. Each warning is your call: off, notice or block, and every threshold can be changed (each starts at the recommended value the research tested).
+Sophr does. Every buy is measured against your own history. The costliest habit is stopped before you sign, and the rest get a notice. Each one is your call: off, notice or block. The [evidence page](https://sophr.vercel.app/evidence.html) shows how the rules were tested on wallets they never saw, and everything is reproducible in [`research/`](research/).
 
 ## What you get
 | | |
@@ -93,7 +91,6 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 - **Read-only.** The extension and the bot never sign, never see private keys and never change a transaction you made. The extension can only let your wallet's popup open, or stop it when you press Cancel.
 - **The Blink builds, you sign.** The Sophr Blink returns an unsigned Jupiter swap for the wallet you connect. The only thing Sophr adds is the memo with your reason, and only when you buy past a warning. Your wallet shows the whole transaction before you sign.
 - **Buying from the bot: Phantom signs, not Sophr.** `/connect` uses [Phantom's deeplinks](https://docs.phantom.com/phantom-deeplinks): Phantom gives the bot your public address and a session that lets it *ask* for a signature. Each buy button has Jupiter build a fresh swap and opens it in Phantom, where you approve or reject it. The bot only sends what you signed. Its encryption key per chat is derived from a server secret and never stored; the store keeps only Phantom's public key and the session. Every link the bot hands out is signed and expires after 15 minutes. `/disconnect` or `/forget` drops the session.
-- **Fails open.** If Sophr cannot decide within 8 seconds, or anything errors, your transaction goes through as normal.
 - **Data.** Prices and trades come from the Coingecko on-chain API through a small proxy (`api/cg.js`) that forwards only read-only endpoints. The API key lives only in the Vercel environment. The extension keeps your settings and log in `chrome.storage.local`. The bot keeps a record per chat (wallet, alert settings, and the Phantom session if you connected one) until `/forget`, plus short-lived caches of public data. Everything kept, where it goes and for how long is in the [privacy policy](https://sophr.vercel.app/privacy.html).
 - **The bot works in private chats only.** In a group, everyone would see the wallet and its habits, and any member could change them.
 - **One Coingecko budget, split by channel.** The proxy, the bot, its watcher and the Blink each get their own share of the key's budget, and each IP, chat or Blink user their own minute and day, so one of them running hot cannot stop the others. When a check cannot run, the buy goes through as normal (fail-open), so this is what keeps Sophr checking for everyone.
