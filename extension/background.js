@@ -118,9 +118,17 @@ async function dueNotice(id, now = Date.now()) {
 }
 
 // buys Sophr let through in the last minutes, per wallet: Coingecko can take a moment to list a trade, and until then
-// the history does not show that buy (a second buy right after it would look like a first one)
+// the history does not show that buy (a second buy right after it would look like a first one). A buy counts only once
+// the wallet actually signed it: a request rejected in the wallet is no buy (the page reports SIGNED with the passId).
 const RECENT_MS = 3 * 60000;
 const recentPass = [];
+const heldPass = new Map();   // passId -> { wallet, mints, ts }: let through, not signed (yet)
+function holdPass(wallet, mints) {
+  const now = Date.now(), id = 'p' + now.toString(36) + Math.random().toString(36).slice(2, 7);
+  for (const [k, v] of heldPass) if (now - v.ts > 10 * 60000) heldPass.delete(k);
+  heldPass.set(id, { wallet, mints, ts: now });
+  return id;
+}
 function notePass(wallet, mints) {
   const now = Date.now();
   for (const mint of mints) if (isAddr(mint)) recentPass.unshift({ wallet, mint, ts: now });
@@ -149,7 +157,7 @@ async function check({ wallet, candidates = [], keys = [], swaps = [], sellHint 
   const rp = C.replay(trades, null, { eligibleOnly: false });
   // what this transaction buys: from the instructions when Sophr can read them, else the page's hints and the
   // transaction's accounts (a hint, not proof: those name both sides of a swap)
-  const target = bought.length ? bought : [...candidates, ...keys.filter((k) => traded.has(k) && !STABLE.has(k))].filter((m) => m !== sellHint);
+  const target = (bought.length ? bought : [...candidates, ...keys.filter((k) => traded.has(k))]).filter((m) => m !== sellHint && !STABLE.has(m));
   const cands = [...new Set(target)].filter((m) => held.has(m));
   let best = null;
   const picks = G.chase === 'off' ? [] : cands.slice(0, 3);
@@ -183,7 +191,7 @@ async function check({ wallet, candidates = [], keys = [], swaps = [], sellHint 
     }
     const lastBuy = (m) => { let t = 0; for (const x of trades) if (x.kind === 'buy' && x.token === m) t = x.ts; return t; };
     const missing = recentPass.find((x) => x.wallet === wallet && target.includes(x.mint) && lastBuy(x.mint) < x.ts - 30000);
-    if (missing) {
+    if (missing && (await dueNotice('recent:' + missing.mint))) {
       const sym = await symbol(missing.mint), min = Math.max(1, Math.round((Date.now() - missing.ts) / 60000));
       signals.push({ id: 'recent', mode: 'notify', label: 'Your last buy is not listed yet', note: `Your buy of ${sym} ${min} min ago is not in the data yet, so this check may miss it`, text: `Your buy of ${esc(sym)} ${min} min ago is not in the data yet, so this check may miss it.` });
     }
@@ -193,8 +201,8 @@ async function check({ wallet, candidates = [], keys = [], swaps = [], sellHint 
     if (best.mode === 'notify' && !(await dueNotice('chase:' + best.mint))) best = null;
   }
   const allowed = !best && !signals.some((x) => x.mode === 'block');
-  if (allowed && target.length) notePass(wallet, [...new Set(target)].slice(0, 2));
-  if (!best) return signals.length ? { flagged: false, signals, logId: await logShown(null, signals, buying, trades, wallet) } : { ok: true, checked: cands.length };
+  const passId = allowed && target.length ? holdPass(wallet, [...new Set(target)].slice(0, 2)) : null;
+  if (!best) return signals.length ? { flagged: false, signals, passId, logId: await logShown(null, signals, buying, trades, wallet) } : { ok: true, checked: cands.length, passId };
   best.symbol = await symbol(best.mint);
   best.population = S.dose[best.rel > 2 ? 2 : best.rel > 1.5 ? 1 : 0];
   best.stats = { pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR, dose: S.dose };
@@ -439,6 +447,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           if (!prev) await useWallet(msg.wallet);
           else if (prev !== msg.wallet) await askSwitch(prev, msg.wallet, sender);
         }
+        return reply({ ok: true });
+      }
+      if (msg.type === 'SIGNED') {                       // the wallet signed a buy Sophr let through
+        const p = typeof msg.passId === 'string' && heldPass.get(msg.passId);
+        if (p) { heldPass.delete(msg.passId); notePass(p.wallet, p.mints); }
         return reply({ ok: true });
       }
       if (msg.type === 'SHOWN' || msg.type === 'SIG') {

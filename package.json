@@ -6,7 +6,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node scripts/test.js && node scripts/test-api.js"
+    "test": "node scripts/test.js && node scripts/test-api.js && node extension/test/bg-recent.js"
   },
   "dependencies": {
     "tweetnacl": "1.0.3"

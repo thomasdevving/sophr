@@ -88,6 +88,7 @@
     return withTimeout(send({ type: 'CHECK', wallet, keys, swaps, candidates: hints.candidates || [], sellHint: hints.sellHint || null, side: sideNow(), deadline }), Math.max(0, deadline - Date.now()));
   }
   const logOf = new Map();   // check id -> its log entry, so the signature of the buy that went ahead can be added
+  const passOf = new Map();  // check id -> the background's pass, confirmed only once the wallet signed
 
   // ---------- page hook bridge (only the hook holds the other end of this port)
   port.onmessage = async (m) => {
@@ -99,9 +100,10 @@
       walletSeen = true; startWarm(); warmUp(true); return;
     }
     if (d.type === 'sent') {                     // the wallet sent the buy: its signature ties the log entry to the trade
-      const logId = logOf.get(d.id);
+      const logId = logOf.get(d.id), passId = passOf.get(d.id);
       if (logId && typeof d.signature === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(d.signature)) send({ type: 'SIG', logId, signature: d.signature });
-      logOf.delete(d.id); return;
+      if (passId) send({ type: 'SIGNED', passId });
+      logOf.delete(d.id); passOf.delete(d.id); return;
     }
     if (d.type !== 'check' || typeof d.id !== 'string') return;
     const t0 = Date.now();
@@ -113,6 +115,7 @@
     try {
       const r = await runCheck(d.payload || {}, t0);
       if (r && r.logId) { logOf.set(d.id, r.logId); if (logOf.size > 50) logOf.delete(logOf.keys().next().value); }
+      if (r && r.passId) { passOf.set(d.id, r.passId); if (passOf.size > 50) passOf.delete(passOf.keys().next().value); }
       allow = await present(r);
     } catch (err) { allow = true; }
     clearInterval(hb);
