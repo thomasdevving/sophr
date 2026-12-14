@@ -6,16 +6,19 @@ their median return is >= 10 points below the wallet's other buys, and they lost
 a loose rule without the 10 points and the net loss is reported too). Later, the habit is blocked and scored
 with the main metric. Raw output: `personal_oos.txt`.
 
+**Corrected 14 Dec 2026.** The first version of this script used each wallet's full-period replay as its history, so lots bought in the first 60% carried exits and end-of-data prices from the later part (look-ahead). The history is now replayed from the trades before the cut only, with open positions marked at the last trade price before the cut (`src/pit.js`). The tables below are from the corrected run; the earlier numbers are in git history.
+
+
 | habit | holdout: flagged, block later helped | fresh: flagged, block later helped |
 |---|---|---|
-| chase | 78% (72–83), n=209 | 76% (71–81), n=271 |
-| revengeSize | 50% (33–67), n=28 | 37% (24–52), n=41 |
-| revengeFast | 50% (33–67), n=30 | 49% (36–62), n=53 |
-| getEven | 16% (7–32), n=32 | 34% (22–48), n=47 |
-| martingale | 25% (11–47), n=20 | 44% (29–61), n=34 |
-| tiltSessionDeep | 51% (36–67), n=37 | 43% (30–57), n=49 |
-| longSession | 57% (37–74), n=23 | 58% (41–74), n=31 |
-| overtradeDay | 35% (25–48), n=62 | 34% (24–44), n=83 |
-| hotHand | 46% (29–65), n=26 | 36% (22–53), n=33 |
+| chase | 74% (66–80), n=141 | 74% (67–79), n=186 |
+| revengeSize | 50% (31–69), n=24 | 33% (20–48), n=40 |
+| revengeFast | 42% (26–59), n=31 | 50% (35–65), n=38 |
+| getEven | 25% (11–47), n=20 | 32% (19–49), n=34 |
+| martingale | 29% (15–49), n=24 | 32% (16–53), n=22 |
+| tiltSessionDeep | 65% (46–81), n=26 | 52% (39–65), n=52 |
+| longSession | 67% (39–86), n=12 | 73% (52–87), n=22 |
+| overtradeDay | 33% (21–48), n=45 | 44% (32–58), n=54 |
+| hotHand | 38% (21–57), n=24 | 33% (17–55), n=21 |
 
-**Reading.** For chasing a winner, a costly history predicts that blocking it later helps (78% and 76%, against 59% for all wallets). For the mental-game habits it does not: a costly history still leaves blocking below 60%. Tilt therefore tags "Cost you" for every habit, but only says blocking is likely to help for chasing.
+**Reading.** For chasing a winner, a costly history still predicts that blocking it later helps (74% on both sets, against 59% for all wallets). For most mental-game habits it does not. Long sessions come out above 60% on both sets, but on 12 and 22 wallets, with lower bounds of 39% and 52%: not enough to act on. The extension tags "Cost you" for every habit from your own closed buys, and makes no claim on the card or in settings about what blocking will do for you.

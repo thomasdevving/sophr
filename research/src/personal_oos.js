@@ -7,6 +7,7 @@
 // usage (cwd = tilt-research): node src/personal_oos.js <tilt>/extension <dir> [<dir> ...]
 const fs = require('fs');
 const path = require('path');
+const { pastAt } = require('./pit.js');
 const args = process.argv.slice(2);
 const habitsOut = args.includes('--habits') ? args.splice(args.indexOf('--habits'), 2)[1] : null;
 const SETNAME = { w: 'dev', w2: 'holdout', w3: 'fresh' };
@@ -38,7 +39,9 @@ for (const dir of args) {
     Mind.annotate(tr, rp.buys);
     const lots = rp.scored.slice().sort((a, b) => a.ts - b.ts);
     if (lots.length < 10) continue;
-    const cut = Math.floor(lots.length * 0.6), past = lots.slice(0, cut), later = lots.slice(cut);
+    const cut = Math.floor(lots.length * 0.6), later = lots.slice(cut);
+    // the history as it stood when the later part began (no exits or prices from after that): see pit.js
+    const past = pastAt(core, Mind, tr, lots, later[0].ts);
     if (later.length < 5) continue;
     wallets++;
     for (const s of SIGNALS) {
@@ -64,8 +67,8 @@ for (const dir of args) {
 if (habitsOut) {
   const src = fs.readFileSync(habitsOut, 'utf8'), g = {};
   new Function('globalThis', src)(g);
-  g.TILT_HABITS.personal = personal;
-  g.TILT_HABITS.personalRule = 'history = first 60% of a wallet\'s scored buys; flagged when >= 5 hits, their median return >= 10 points below the rest, and a net loss; then blocked in the last 40%';
-  fs.writeFileSync(habitsOut, src.split('\n')[0] + '\nglobalThis.TILT_HABITS = ' + JSON.stringify(g.TILT_HABITS, null, 1) + ';\n');
+  g.SOPHR_HABITS.personal = personal;
+  g.SOPHR_HABITS.personalRule = 'history = first 60% of a wallet\'s scored buys; flagged when >= 5 hits, their median return >= 10 points below the rest, and a net loss; then blocked in the last 40%';
+  fs.writeFileSync(habitsOut, src.split('\n')[0] + '\nglobalThis.SOPHR_HABITS = ' + JSON.stringify(g.SOPHR_HABITS, null, 1) + ';\n');
   console.log('wrote personal results to', habitsOut);
 }

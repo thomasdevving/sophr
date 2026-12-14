@@ -163,12 +163,18 @@ export COINGECKO_API_KEY=...          # Analyst plan, or put it in .env
 python src/collect_wallets.py          # wallet discovery -> data/tilt/wallets_seen.json
 python src/fetch_wallets.py w 450 7    # dev set
 python src/fetch_wallets.py w2 1400 11 # holdout (disjoint)
-for d in w w2; do python src/build_buys.py $d && python src/fetch_market.py $d && python src/market_features.py $d; done
+python src/fetch_wallets.py w3 2000 11 # second draw, after the holdout verdict (disjoint from w, w2)
+python src/fetch_wallets.py w4 2000 11 # third draw (disjoint from w, w2, w3)
+for d in w w2 w3 w4; do python src/build_buys.py $d && python src/fetch_market.py $d && python src/market_features.py $d; done
 python src/search.py                   # dev-train search -> results/search_train.csv, results/frozen.json
 python src/validate.py                 # dev-test + holdout -> results/validation.csv, results/holdout_wallets_*.csv
 python src/robustness.py               # post-hoc checks -> results/robustness_holdout.csv
 python src/report.py                   # regenerates this file from section "Deviation 3" on
+python src/parity_expected.py          # the Python pipeline's per-wallet totals -> data/tilt/parity_expected.json
 node extension/test/parity.js data/tilt/parity_expected.json   # JS extension core == Python pipeline
+node src/personal_oos.js <sophr>/extension data/tilt/w2 data/tilt/w3   # "cost you" tests, results/personal_*.md
+node src/personal_chase.js <sophr>/extension data/tilt/w data/tilt/w2 data/tilt/w3
+node src/calm_chase.js <sophr>/extension data/tilt/w4
 ```
 The wallet sample depends on when `collect_wallets.py` runs, because trending pools change. Exact numbers will therefore differ on a rerun; the protocol is fixed.
 """)

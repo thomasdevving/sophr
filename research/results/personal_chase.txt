@@ -1,21 +1,21 @@
 
 === w: 208 wallets with >= 10 scored buys
-personal threshold chosen: {"1":72,"2":1,"1.1":23,"1.25":7,"1.5":8} | none: 97
-personal rule       77% (68–84) n=103
-global 1.1, same    70% (61–78) n=105
-head to head: personal keeps more PnL in 69% (58–79) of 75 wallets (ties excluded)
-no personal T, global 1.1: 46% (34–58) n=61
+personal threshold chosen: {"1":46,"2":10,"1.1":14,"1.5":7,"1.25":6} | none: 125
+personal rule       78% (67–86) n=72
+global 1.1, same    68% (57–78) n=76
+head to head: personal keeps more PnL in 58% (46–70) of 62 wallets (ties excluded)
+no personal T, global 1.1: 56% (45–65) n=90
 
 === w2: 615 wallets with >= 10 scored buys
-personal threshold chosen: {"1":212,"2":10,"1.5":9,"1.25":18,"1.1":55} | none: 311
-personal rule       69% (64–74) n=297
-global 1.1, same    68% (62–73) n=290
-head to head: personal keeps more PnL in 65% (58–71) of 209 wallets (ties excluded)
-no personal T, global 1.1: 44% (37–51) n=179
+personal threshold chosen: {"1":118,"2":18,"1.25":20,"1.1":50,"1.5":11} | none: 398
+personal rule       72% (65–78) n=203
+global 1.1, same    70% (64–76) n=203
+head to head: personal keeps more PnL in 56% (48–64) of 152 wallets (ties excluded)
+no personal T, global 1.1: 50% (44–56) n=266
 
 === w3: 875 wallets with >= 10 scored buys
-personal threshold chosen: {"1":284,"2":15,"1.1":77,"1.5":16,"1.25":31} | none: 452
-personal rule       66% (61–70) n=408
-global 1.1, same    69% (64–73) n=394
-head to head: personal keeps more PnL in 66% (60–71) of 293 wallets (ties excluded)
-no personal T, global 1.1: 46% (40–52) n=287
+personal threshold chosen: {"1":158,"2":25,"1.25":42,"1.1":68,"1.5":31} | none: 551
+personal rule       70% (64–75) n=310
+global 1.1, same    71% (66–76) n=300
+head to head: personal keeps more PnL in 53% (46–59) of 235 wallets (ties excluded)
+no personal T, global 1.1: 49% (44–54) n=381

@@ -2,6 +2,7 @@
 // usage (cwd = tilt-research): node src/personal_chase.js <tilt>/extension <dir> [<dir> ...]
 const fs = require('fs');
 const path = require('path');
+const { pastAt } = require('./pit.js');
 const args = process.argv.slice(2);
 const ext = path.resolve(args.shift());
 const core = require(path.join(ext, 'src/core.js'));
@@ -37,7 +38,9 @@ for (const dir of args) {
     const rp = core.replay(tr, core.tokenExits(tr, j.pnl), { mode: 'block' });
     const lots = rp.scored.slice().sort((a, b) => a.ts - b.ts);
     if (lots.length < 10) continue;
-    const cut = Math.floor(lots.length * 0.6), past = lots.slice(0, cut), later = lots.slice(cut);
+    const cut = Math.floor(lots.length * 0.6), later = lots.slice(cut);
+    // the history as it stood when the later part began (no exits or prices from after that): see pit.js
+    const past = pastAt(core, null, tr, lots, later[0].ts);
     if (later.length < 5) continue;
     wallets++;
     const T = personalT(past);
