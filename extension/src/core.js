@@ -14,7 +14,7 @@
     'USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB',  // USD1
   ]);
   const STABLE_SYMBOLS = new Set(['USDC', 'USDT', 'USD1', 'PYUSD', 'USDS', 'USDH', 'UXD', 'EURC']);
-  const PYRAMID = 1.1;          // amber: pre-registered `pyramid` state (holdout: 67% of wallets beat uniform)
+  const PYRAMID = 1.1;          // amber: pre-registered `pyramid` state (holdout: these add-ons returned a median −53%, other buys −6%)
   const RED_REL = 1.65;         // red: frozen `tree` state, add-on > 1.65x entry ...
   const RED_VOL = 1547927.75;   // ... in a pool with < $1.55M of 24h volume (holdout: 73% beat)
   const RED_FALLBACK = 2.0;     // when pool volume is unknown: > 2x entry (dose bucket, median lot -83%)
@@ -42,11 +42,11 @@
       const usd = num(t.volume_in_usd);
       if (opts.keepUnpricedSells && !buy && token !== SOL && !stable.has(token) && units > 0 && (t.is_anomalous || !(usd > 0) || !(px > 0))) {
         // a sale Coingecko could not price still sold the units: keep it for "do you still hold this?", nothing else
-        out.push({ ts: Date.parse(t.block_timestamp), kind: 'sell', token, units, px: NaN, usd: 0, pool: t.pool_address, idx, vol24: NaN, unpriced: true });
+        out.push({ ts: Date.parse(t.block_timestamp), kind: 'sell', token, units, px: NaN, usd: 0, pool: t.pool_address, idx, vol24: NaN, unpriced: true, tx: t.tx_hash || null });
         continue;
       }
       if (token === SOL || stable.has(token) || !(usd > 0) || !(px > 0) || !(units > 0)) continue;
-      out.push({ ts: Date.parse(t.block_timestamp), kind: buy ? 'buy' : 'sell', token, units, px, usd, pool: t.pool_address, idx, vol24: num(t.vol24) });
+      out.push({ ts: Date.parse(t.block_timestamp), kind: buy ? 'buy' : 'sell', token, units, px, usd, pool: t.pool_address, idx, vol24: num(t.vol24), tx: t.tx_hash || null });
     }
     // same order as the research: time, buys before sells within a block, then oldest-first API position
     out.sort((a, b) => a.ts - b.ts || (a.kind === b.kind ? 0 : a.kind === 'buy' ? -1 : 1) || b.idx - a.idx);
@@ -100,7 +100,7 @@
         const flagged = addon && rel > PYRAMID;
         const lot = { i: buys.length, ts: t.ts, token: tok, usd: t.usd, px: t.px, units0: t.units, open: t.units,
           proceeds: 0, addon, rel, flagged, level: flagged ? levelOf(rel, t.vol24) : null,
-          scored: elig(tok), exitTs: null, realized: 0, vol24: t.vol24, label: t.label };
+          scored: elig(tok), exitTs: null, realized: 0, vol24: t.vol24, label: t.label, tx: t.tx || null };
         buys.push(lot);
         if (!lotsByTok.has(tok)) lotsByTok.set(tok, []);
         lotsByTok.get(tok).push(lot);

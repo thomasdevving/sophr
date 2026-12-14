@@ -26,8 +26,10 @@
   }
   const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
   // the API wants UNIX seconds; whole minutes, so repeat requests share one URL and the Sophr proxy's edge cache can answer them
-  // from and to both round down to the minute: a 30-day window keeps its width and never reaches into the future
+  // from and to both round down to the minute: a 30-day window keeps its width and never reaches into the future.
+  // The newest window is the exception: its end is the exact second, so a buy from a few seconds ago is in the check.
   const minDown = (ms) => Math.floor(ms / 60000) * 60, minUp = (ms) => Math.ceil(ms / 60000) * 60;
+  const RECENT = 120000;   // a window ending less than 2 minutes ago asks up to the second
   const redact = (p) => p.replace(/[1-9A-HJ-NP-Za-km-z]{32,44}/g, '…');
 
   /** Wallet trades between fromMs and toMs. Returns API attributes, oldest window first, newest first inside one.
@@ -36,14 +38,16 @@
    * `getter(path, params)` makes the call: the proxy here, Coingecko itself on the server (api/_lib/sophr.js uses
    * this same function, so the extension, the bot and the Blink see the same trades). */
   async function tradesWith(getter, wallet, fromMs, toMs = Date.now(), maxPagesPerWindow = 25) {
-    toMs = Math.min(toMs, Date.now() - 5000);   // 'to' may not be in the future
+    const now = Date.now();
+    toMs = Math.min(toMs, now - 2000);   // 'to' may not be in the future
+    const endOf = (end) => (end >= now - RECENT ? Math.floor(end / 1000) : minDown(end));
     const wins = [];
     for (let start = fromMs; start < toMs; start += WINDOW) wins.push([start, Math.min(start + WINDOW, toMs)]);
     const one = async ([start, end]) => {
       const part = [];
       let cursor;
       for (let page = 0; page < maxPagesPerWindow; page++) {
-        const j = await getter(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: minDown(start), to: minDown(end), per_page: 300, cursor });
+        const j = await getter(`/onchain/networks/solana/wallets/${wallet}/trades`, { from: minDown(start), to: endOf(end), per_page: 300, cursor });
         for (const x of (j && j.data) || []) part.push(x.attributes);
         cursor = j && j.meta && j.meta.next_cursor;
         if (!cursor) break;
@@ -61,6 +65,9 @@
       const k = `${t.tx_hash}|${t.kind}|${t.from_token_address}|${t.to_token_address}`;
       if (!seen.has(k)) { seen.add(k); out.push(t); }
     }
+    // up to when these trades are complete (ms): callers keep it, so a top-up starts there and a check can tell
+    // how fresh its history is. Coingecko itself may index a trade a little later.
+    out.coveredTo = wins.length ? endOf(wins[wins.length - 1][1]) * 1000 : toMs;
     return out;
   }
   const WINDOW = 10 * DAY;

@@ -16,11 +16,29 @@
     return b.length >= 5 ? median(b) : NaN;
   }
 
-  /** The buy that followed a log entry: same token, from 1 min before to 10 min after (or the exact landed buy). */
-  function matchBuy(rp, e) {
+  /** The buy that followed a log entry. In order: the exact transaction (its signature, when the wallet returned one),
+   * the exact landed buy (watcher entries), else the first unclaimed buy of that token from 5 s before to 10 min after.
+   * A buy only from the minute before counts too, marked uncertain. A card nobody answered claims nothing. */
+  function matchBuy(rp, e, claimed = new Set()) {
     if (!rp || !e.mint) return null;
-    if (e.buyTs) return rp.buys.find((l) => l.token === e.mint && l.ts === e.buyTs) || null;
-    return rp.buys.find((l) => l.token === e.mint && l.ts >= e.ts - 60000 && l.ts <= e.ts + 10 * 60000) || null;
+    const free = (l) => l.token === e.mint && !claimed.has(l.i);
+    if (e.sig) { const l = rp.buys.find((x) => x.tx === e.sig && free(x)); if (l) return { lot: l, sure: true }; }
+    if (e.buyTs) { const l = rp.buys.find((x) => x.ts === e.buyTs && free(x)); return l ? { lot: l, sure: true } : null; }
+    if (e.kind === 'card' && e.decision !== 'proceed') return null;
+    const after = rp.buys.find((l) => free(l) && l.ts >= e.ts - 5000 && l.ts <= e.ts + 10 * 60000);
+    if (after) return { lot: after, sure: true };
+    const before = rp.buys.filter((l) => free(l) && l.ts >= e.ts - 60000 && l.ts < e.ts - 5000).pop();
+    return before ? { lot: before, sure: false } : null;
+  }
+  /** One buy per log entry: oldest entries pick first, and a buy is never given to two entries. Map id -> match. */
+  function matchBuys(rp, entries) {
+    const out = new Map(), claimed = new Set();
+    for (const e of [...entries].sort((a, b) => a.ts - b.ts)) {
+      if (e.decision === 'cancel') continue;
+      const m = matchBuy(rp, e, claimed);
+      if (m) { claimed.add(m.lot.i); out.set(e.id, m); }
+    }
+    return out;
   }
 
   /** Result of a buy you made: sold part at the sale prices, the rest at the current price. */
@@ -89,7 +107,7 @@
       .map((l) => ({ ts: l.ts, mint: l.token, usd: l.usd, rel: l.rel, r: l.r, pnl: l.pnl, level: l.level }));
   }
 
-  const api = { usualSize, matchBuy, buyResult, closeAt, counterfactual, summarize, before, HOUR, DAY };
+  const api = { usualSize, matchBuy, matchBuys, buyResult, closeAt, counterfactual, summarize, before, HOUR, DAY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SophrLog = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

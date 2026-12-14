@@ -29,36 +29,41 @@ const key = (t) => `${t.tx_hash}|${t.kind}|${t.from_token_address}|${t.to_token_
 async function history(wallet, force = false, maxAge = FRESH_MS) {
   const k = wallet + (force ? ':force' : '');
   if (mem.histP.has(k)) return mem.histP.get(k);
-  const p = loadHistory(wallet, force, maxAge).finally(() => mem.histP.delete(k));
+  const p = (async () => loadHistory(wallet, force, maxAge, (await store.get('wallet', null)) === wallet))().finally(() => mem.histP.delete(k));
   mem.histP.set(k, p);
   return p;
 }
-async function loadHistory(wallet, force, maxAge) {
+// Only the wallet in settings is kept on disk (as the privacy policy says). Another wallet that signs is checked
+// from memory, and its history is gone when the browser closes.
+async function loadHistory(wallet, force, maxAge, persist) {
   let h = mem.hist.get(wallet);
-  if (!h) {
+  if (!h && persist) {
     // the history (a few MB) is written only when it changed; when it was last topped up is a small key of its own
     const got = await chrome.storage.local.get(['hist:' + wallet, 'histTo:' + wallet]);
     h = got['hist:' + wallet] || null;
     const to = got['histTo:' + wallet];
     if (h && to > h.fetchedTo) h = { ...h, fetchedTo: to, checkedAt: to };
+    if (h) mem.hist.set(wallet, h);
   }
   const now = Date.now();
   if (h && !force && now - h.checkedAt < maxAge) return h;
   let changed = true;
   if (!h || now - h.fetchedTo > 25 * DAY) {
-    const trades = (await CG.walletTrades(wallet, now - HISTORY_DAYS * DAY, now)).map(slim);
-    h = { trades, fetchedTo: now, checkedAt: now };
+    const got = await CG.walletTrades(wallet, now - HISTORY_DAYS * DAY, now);
+    h = { trades: got.map(slim), fetchedTo: got.coveredTo || now, checkedAt: now };
   } else {
-    const fresh = (await CG.walletTrades(wallet, h.fetchedTo - 10 * 60000, now)).map(slim);
+    const got = await CG.walletTrades(wallet, h.fetchedTo - 10 * 60000, now), fresh = got.map(slim);
     const seen = new Set(h.trades.map(key));
     const add = fresh.filter((t) => !seen.has(key(t)));
     const cutoff = now - HISTORY_DAYS * DAY;
     changed = add.length > 0 || h.trades.some((t) => Date.parse(t.block_timestamp) < cutoff);
-    h = { trades: changed ? add.concat(h.trades).filter((t) => Date.parse(t.block_timestamp) >= cutoff) : h.trades, fetchedTo: now, checkedAt: now };
+    h = { trades: changed ? add.concat(h.trades).filter((t) => Date.parse(t.block_timestamp) >= cutoff) : h.trades, fetchedTo: got.coveredTo || now, checkedAt: now };
   }
   mem.hist.set(wallet, h);
-  if (changed) await chrome.storage.local.set({ ['hist:' + wallet]: h, ['histTo:' + wallet]: now });
-  else await store.set('histTo:' + wallet, now);
+  if (mem.hist.size > 4) mem.hist.delete(mem.hist.keys().next().value);
+  if (!persist) return h;
+  if (changed) await chrome.storage.local.set({ ['hist:' + wallet]: h, ['histTo:' + wallet]: h.fetchedTo });
+  else await store.set('histTo:' + wallet, h.fetchedTo);
   return h;
 }
 
@@ -85,7 +90,12 @@ async function fetchMarket(mint) {
     for (const p of j.data || []) {
       const base = p.relationships && p.relationships.base_token && p.relationships.base_token.data;
       if (base && base.id === 'solana_' + mint) {
-        return { price: parseFloat(p.attributes.base_token_price_usd), vol24: parseFloat(p.attributes.volume_usd && p.attributes.volume_usd.h24), pool: p.attributes.address || String(p.id || '').replace(/^solana_/, '') };
+        const price = parseFloat(p.attributes.base_token_price_usd);
+        const found = { price, vol24: parseFloat(p.attributes.volume_usd && p.attributes.volume_usd.h24), pool: p.attributes.address || String(p.id || '').replace(/^solana_/, '') };
+        if (price > 0) return found;
+        let px = NaN;   // a pool with no usable price: the simple price endpoint may still have one
+        try { px = await CG.tokenPrice(mint); } catch (e) { /* no price */ }
+        return { ...found, price: px };
       }
     }
   } catch (e) { /* fall through */ }
@@ -98,7 +108,6 @@ async function fetchMarket(mint) {
 const knobs = async () => Mind.setThresholds(await store.get('thresholds', null));
 const isChase = (l) => Mind.SIGNALS[0].test(l);   // a flagged add-on above your chase threshold
 const guardModes = async () => { await knobs(); return Mind.guards(await store.get('guards', null)); };
-const research = (id) => { const r = HB && HB.signals[id]; return r ? { beat: r.holdout && r.holdout.beat, wallets: HB.sets.holdout.wallets, fresh: r.fresh && r.fresh.beat } : null; };
 
 /** Notices are rate-limited per signal; blocks always show. */
 async function dueNotice(id, now = Date.now()) {
@@ -108,56 +117,93 @@ async function dueNotice(id, now = Date.now()) {
   return true;
 }
 
-/** Pre-sign check. candidates: mints named by the page URL; keys: static account keys of the transaction. */
-async function check({ wallet, candidates = [], keys = [], sellHint = null, side = null }) {
-  const t0 = Date.now();
-  if (side === 'sell') return { ok: true, side: 'sell' };   // the user clicked Sell: a sale is never an add-on or a re-entry
+// buys Sophr let through in the last minutes, per wallet: Coingecko can take a moment to list a trade, and until then
+// the history does not show that buy (a second buy right after it would look like a first one)
+const RECENT_MS = 3 * 60000;
+const recentPass = [];
+function notePass(wallet, mints) {
+  const now = Date.now();
+  for (const mint of mints) if (isAddr(mint)) recentPass.unshift({ wallet, mint, ts: now });
+  while (recentPass.length > 30 || (recentPass.length && now - recentPass[recentPass.length - 1].ts > RECENT_MS)) recentPass.pop();
+}
+const STABLE = new Set([C.SOL, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
+
+/** Pre-sign check. wallet: the wallet that signs (that is the one checked). candidates: mints named by the page;
+ * keys: static account keys of the transaction; swaps: { in, out } mints read from the swap instructions, when known. */
+async function check({ wallet, candidates = [], keys = [], swaps = [], sellHint = null, side = null, deadline = Date.now() + 8000 }) {
+  if (!(deadline > Date.now())) deadline = Date.now() + 8000;
+  const late = () => Date.now() > deadline - 1000;
+  swaps = (Array.isArray(swaps) ? swaps : []).filter((x) => x && (isAddr(x.in) || isAddr(x.out)));
+  // the instructions say what is bought: a swap into SOL or a stablecoin is a sale, whatever the page or the button say
+  const bought = swaps.map((x) => x.out).filter((m) => isAddr(m) && !STABLE.has(m));
+  if (swaps.length && !bought.length && swaps.some((x) => STABLE.has(x.out))) return { ok: true, side: 'sell' };
+  if (!bought.length && side === 'sell') return { ok: true, side: 'sell' };   // the user clicked Sell and the transaction does not say otherwise
   wallet = isAddr(wallet) ? wallet : await store.get('wallet', null);
   if (!isAddr(wallet)) return { skip: 'no-wallet' };
   candidates = addrs(candidates); keys = addrs(keys); sellHint = isAddr(sellHint) ? sellHint : null;
   const G = await guardModes();
   const h = await history(wallet);
   const trades = C.normalizeTrades(h.trades, []), tradesAll = heldView(h);
-  // mints the wallet currently holds (only those can be add-ons)
-  const held = C.heldMints(tradesAll);
+  // mints the wallet currently holds (only those can be add-ons), and every token it traded (a re-buy of one it sold)
+  const held = C.heldMints(tradesAll), traded = new Set(tradesAll.map((t) => t.token));
   const rp = C.replay(trades, null, { eligibleOnly: false });
-  const cands = [...new Set([...candidates, ...keys.filter((k) => held.has(k))])].filter((m) => held.has(m) && m !== sellHint);
+  // what this transaction buys: from the instructions when Sophr can read them, else the page's hints and the
+  // transaction's accounts (a hint, not proof: those name both sides of a swap)
+  const target = bought.length ? bought : [...candidates, ...keys.filter((k) => traded.has(k) && !STABLE.has(k))].filter((m) => m !== sellHint);
+  const cands = [...new Set(target)].filter((m) => held.has(m));
   let best = null;
   const picks = G.chase === 'off' ? [] : cands.slice(0, 3);
   // one price that fails does not sink the whole check
   const mks = (await Promise.allSettled(picks.map((m) => market(m)))).map((x) => (x.status === 'fulfilled' ? x.value : { price: NaN }));
   const worse = (v, b) => (v.level === 'red') !== (b.level === 'red') ? v.level === 'red' : v.rel > b.rel;   // red first, then the higher price
+  const unknown = [];
   for (const [i, mint] of picks.entries()) {
     const mk = mks[i];
-    if (!(mk.price > 0)) continue;
+    if (!(mk.price > 0)) { unknown.push(mint); continue; }   // no price: Sophr cannot tell, and says so
     const v = C.checkBuy(tradesAll, mint, mk.price, Date.now(), mk.vol24);
     if (v.flagged && !(v.rel <= Mind.threshold('chase')) && (!best || worse(v, best))) best = { ...v, mint, pool: mk.pool };
   }
   // your own record per signal (closed buys), for the card, the notices and the settings page
   const prof = Mind.profile(trades, rp, Date.now(), best ? best.rel : NaN);
-  // the rest of your game: signals that can be seen before the buy's size is known
-  const buying = [...candidates, ...keys.filter((k) => held.has(k))].find((m) => m !== sellHint) || null;
-  // the page gives up after 8 s and lets the buy through: then nothing here may count as shown
-  if (Date.now() - t0 > 7000) return { error: 'late' };
+  const buying = target[0] || null;
+  // the page gives up at its deadline and lets the buy through: then nothing here may count as shown
+  if (late()) return { error: 'late' };
   const signals = [];
   for (const f of Mind.pending(trades, buying)) {
     const mode = G[f.id];
     if (mode === 'off' || (mode === 'notify' && !(await dueNotice(f.id)))) continue;
-    signals.push({ ...f, mode, research: research(f.id), mine: prof[f.id], personal: personal(f.id) });
+    signals.push({ ...f, mode, mine: prof[f.id] });
+  }
+  // what Sophr could not see: a held token without a price, or a buy from a minute ago that is not listed yet
+  if (!best && G.chase !== 'off') {
+    for (const mint of unknown.slice(0, 1)) {
+      if (!(await dueNotice('noprice:' + mint))) continue;
+      const sym = await symbol(mint);
+      signals.push({ id: 'unknown', mode: 'notify', label: 'Price unknown', note: `Sophr could not get a live price for ${sym}, so it cannot tell whether this is chasing. Your call`, text: `Sophr could not get a live price for ${esc(sym)}, so it cannot tell whether this is chasing. Your call.` });
+    }
+    const lastBuy = (m) => { let t = 0; for (const x of trades) if (x.kind === 'buy' && x.token === m) t = x.ts; return t; };
+    const missing = recentPass.find((x) => x.wallet === wallet && target.includes(x.mint) && lastBuy(x.mint) < x.ts - 30000);
+    if (missing) {
+      const sym = await symbol(missing.mint), min = Math.max(1, Math.round((Date.now() - missing.ts) / 60000));
+      signals.push({ id: 'recent', mode: 'notify', label: 'Your last buy is not listed yet', note: `Your buy of ${sym} ${min} min ago is not in the data yet, so this check may miss it`, text: `Your buy of ${esc(sym)} ${min} min ago is not in the data yet, so this check may miss it.` });
+    }
   }
   if (best) {
     best.mode = G.chase;
     if (best.mode === 'notify' && !(await dueNotice('chase:' + best.mint))) best = null;
   }
-  if (!best) return signals.length ? { flagged: false, signals, logId: await logShown(null, signals, buying, trades) } : { ok: true, checked: cands.length };
+  const allowed = !best && !signals.some((x) => x.mode === 'block');
+  if (allowed && target.length) notePass(wallet, [...new Set(target)].slice(0, 2));
+  if (!best) return signals.length ? { flagged: false, signals, logId: await logShown(null, signals, buying, trades, wallet) } : { ok: true, checked: cands.length };
   best.symbol = await symbol(best.mint);
   best.population = S.dose[best.rel > 2 ? 2 : best.rel > 1.5 ? 1 : 0];
-  best.stats = { beat: S.beat, wallets: S.walletsEvaluated, pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR, dose: S.dose };
-  best.overrides = overrideSummary(await store.get('overrides', []), rp.buys);
+  best.stats = { pyramidMedianR: S.pyramidMedianR, otherMedianR: S.otherMedianR, dose: S.dose };
+  best.overrides = overrideSummary((await store.get('overrides', [])).filter((o) => !o.wallet || o.wallet === wallet), rp.buys);
   best.profile = prof.chase;
-  best.personal = personal('chase');
-  return { flagged: true, verdict: best, signals, logId: await logShown(best, signals, buying, trades) };
+  best.wallet = wallet;
+  return { flagged: true, verdict: best, signals, logId: await logShown(best, signals, buying, trades, wallet) };
 }
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- the Sophr log (chrome.storage `log`, newest first, at most 300 entries; see src/log.js)
 const LOG_MAX = 300;
@@ -174,7 +220,7 @@ const addLog = (e) => withLog((log) => {
   return { write: true, value: e.id };
 });
 /** A card or notice the user saw before signing. A card waits for the user's choice (DECISION); a notice lets the buy go. */
-async function logShown(best, signals, buying, trades) {
+async function logShown(best, signals, buying, trades, wallet) {
   const card = (best && best.mode === 'block') || signals.some((x) => x.mode === 'block');
   const mint = best ? best.mint : buying;
   let price = best ? best.priceNow : NaN, pool = best ? best.pool : null;
@@ -184,14 +230,18 @@ async function logShown(best, signals, buying, trades) {
   const items = (best ? [{ id: 'chase', mode: best.mode, level: best.level }] : []).concat(signals.map((x) => ({ id: x.id, mode: x.mode })));
   return addLog({ id: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), kind: card ? 'card' : 'notice',
     mint, symbol: best ? best.symbol : mint ? await symbol(mint) : null, rel: best ? best.rel : NaN, price, pool, items,
-    usual: L.usualSize(trades), decision: card ? null : 'notice' });
+    usual: L.usualSize(trades), decision: card ? null : 'notice', wallet, shown: false });
 }
+// an entry the page never confirmed (the check came too late, the tab closed) is dropped after a minute
+const SHOWN_WAIT = 60000;
+const visible = (e) => e.shown !== false || Date.now() - e.ts < SHOWN_WAIT;
 
 /** The log page: every entry with its outcome, totals, and your chasing before Sophr. Candles are fetched at most
  * 12 per visit and cached once 25 h have passed, so opening the page stays cheap. */
 async function buildLog() {
   const wallet = await store.get('wallet', null);
-  const log = await store.get('log', []);
+  await withLog((log) => { const n = log.length; const keep = log.filter(visible); if (keep.length === n) return null; log.splice(0, n, ...keep); return { write: true }; });
+  const log = (await store.get('log', [])).filter((e) => e.shown !== false);
   const installedAt = (await store.get('installedAt', null)) || (log.length ? log[log.length - 1].ts : Date.now());
   let trades = [], rp = null, prof = null;
   await knobs();
@@ -199,6 +249,8 @@ async function buildLog() {
     try { trades = C.normalizeTrades((await history(wallet)).trades, []); rp = C.replay(trades, null, { eligibleOnly: false }); prof = Mind.profile(trades, rp, installedAt); }
     catch (e) { /* offline: show what is stored */ }
   }
+  // an entry belongs to the wallet that signed it; entries from before 0.1.6 have none and count as the current one
+  const mine = (e) => !e.wallet || e.wallet === wallet;
   const usual = L.usualSize(trades);
   const before = L.before(rp, installedAt);
   const mints = [...new Set(log.map((e) => e.mint).concat(before.map((b) => b.mint)).filter(Boolean))];
@@ -215,25 +267,20 @@ async function buildLog() {
     const cfs = new Map(log.filter((e) => e.cf).map((e) => [e.id, e.cf]));
     await withLog((cur) => { for (const e of cur) if (cfs.has(e.id) && !(e.cf && e.cf.final)) e.cf = cfs.get(e.id); return { write: true }; });
   }
+  const matched = L.matchBuys(rp, log.filter(mine));
   const rows = log.map((e) => {
-    const row = { ...e, priceNow: prices[e.mint] };
+    const row = { ...e, priceNow: prices[e.mint], other: !mine(e) };
     if (e.decision === 'cancel') row.cf = e.cf ? { ...e.cf, rNow: e.price > 0 && prices[e.mint] ? prices[e.mint] / e.price - 1 : NaN } : { rNow: e.price > 0 && prices[e.mint] ? prices[e.mint] / e.price - 1 : NaN };
-    else row.buy = L.buyResult(L.matchBuy(rp, e), prices[e.mint]);
+    else if (mine(e)) { const m = matched.get(e.id); row.buy = m ? L.buyResult(m.lot, prices[e.mint]) : null; if (m && !m.sure) row.unsure = true; }
     return row;
   });
   for (const b of before) b.symbol = await symbol(b.mint);
-  return { wallet: !!wallet, usual, installedAt, rows, summary: L.summarize(rows, usual), before, profile: prof,
-    labels: Object.fromEntries(Mind.SIGNALS.map((x) => [x.id, x.label])) };
+  return { wallet: !!wallet, usual, installedAt, rows, summary: L.summarize(rows.filter((r) => !r.other), usual), before, profile: prof,
+    labels: Object.fromEntries(Mind.SIGNALS.map((x) => [x.id, x.label]).concat([['unknown', 'Price unknown'], ['recent', 'Last buy not listed yet']])) };
 }
 
 /** " Your past buys like this: 7/10 lost." for a notification, or "" when none closed yet. */
 const mineLine = (m) => (m && m.closed ? ` Your past buys like this: ${m.lost}/${m.closed} lost.` : '');
-
-/** Research result for wallets whose own history shows a habit cost them (strict rule, out of sample). */
-function personal(id) {
-  const p = HB && HB.personal && HB.personal[id];
-  return p && p.holdout ? { beat: p.holdout.beat, n: p.holdout.n, fresh: p.fresh ? p.fresh.beat : null } : null;
-}
 
 /** Your record per signal for the settings page, from the cached history (no extra calls when it is fresh). */
 async function profile() {
@@ -243,7 +290,7 @@ async function profile() {
   const h = await history(wallet);
   const trades = C.normalizeTrades(h.trades, []);
   const prof = Mind.profile(trades, C.replay(trades, null, { eligibleOnly: false }));
-  return { profile: prof, personal: Object.fromEntries(Mind.SIGNALS.map((s) => [s.id, personal(s.id)])), trades: h.trades.length, updated: h.fetchedTo };
+  return { profile: prof, trades: h.trades.length, updated: h.fetchedTo };
 }
 
 /**
@@ -275,11 +322,14 @@ async function poolBase(pool) {
 /** How the user's earlier overrides turned out: buys of that mint within 10 minutes after the override. */
 function overrideSummary(overrides, buys) {
   let n = 0, closed = 0, lost = 0, pnl = 0;
-  for (const o of overrides) {
+  const used = new Set();
+  for (const o of [...overrides].sort((a, b) => a.ts - b.ts)) {
     if (o.signal && o.signal !== 'chase') continue;
     n++;
-    const lots = buys.filter((l) => l.token === o.mint && l.ts >= o.ts - 60000 && l.ts <= o.ts + 10 * 60000);
-    const done = lots.filter((l) => l.exitTs !== null);
+    // the first buy of that token from just before the choice to 10 minutes after; one buy per override
+    const l = buys.find((x) => x.token === o.mint && x.ts >= o.ts - 5000 && x.ts <= o.ts + 10 * 60000 && !used.has(x.i));
+    if (l) used.add(l.i);
+    const done = l && l.exitTs !== null ? [l] : [];
     if (done.length) { closed++; const p = done.reduce((s, l) => s + l.realized, 0); pnl += p; if (p < 0) lost++; }
   }
   return { n, closed, lost, pnl };
@@ -320,8 +370,9 @@ async function watchRun() {
   const lastTs = rp.buys.length ? rp.buys[rp.buys.length - 1].ts : since;
   if (lastTs > since) await store.set('watchSince', lastTs);
   // a buy the user already confirmed on a Sophr card ("Buy anyway") gets no second alert
-  const log = await store.get('log', []);
-  const confirmed = (l) => log.some((e) => e.kind === 'card' && e.decision === 'proceed' && e.mint === l.token && l.ts >= e.ts - 60000 && l.ts <= e.ts + 10 * 60000);
+  const log = (await store.get('log', [])).filter((e) => e.shown !== false && (!e.wallet || e.wallet === wallet));
+  const seenBuys = new Set([...L.matchBuys(rp, log.filter((e) => e.kind !== 'after')).values()].map((m) => m.lot.i));
+  const confirmed = (l) => seenBuys.has(l.i);
   const fresh = G.chase === 'off' ? [] : rp.buys.filter((l) => isChase(l) && l.ts > since && !confirmed(l)).slice(-3);
   for (const l of fresh) {
     const sym = await symbol(l.token);
@@ -331,10 +382,10 @@ async function watchRun() {
       title: l.level === 'red' ? 'Sophr: red flag, you are chasing a winner' : 'Sophr: you just added to a winner',
       message: `$${l.usd.toFixed(2)} into ${sym} at ${Math.round((l.rel - 1) * 100)}% above your first buy. Add-ons ${pop.label} above entry lost a median ${Math.round(-pop.r * 100)}% in our holdout.`,
     });
-    await addLog({ id: 'w' + l.ts.toString(36) + l.token.slice(0, 4), ts: l.ts, kind: 'after', mint: l.token, symbol: sym, rel: l.rel, buyTs: l.ts,
+    await addLog({ id: 'w' + l.ts.toString(36) + l.token.slice(0, 4), ts: l.ts, kind: 'after', mint: l.token, symbol: sym, rel: l.rel, buyTs: l.ts, wallet,
       items: [{ id: 'chase', mode: 'notify', level: l.level }], decision: 'landed' });
     const alerts = await store.get('alerts', []);
-    alerts.unshift({ ts: l.ts, mint: l.token, symbol: sym, rel: l.rel, usd: l.usd, level: l.level, source: 'watcher' });
+    alerts.unshift({ ts: l.ts, mint: l.token, symbol: sym, rel: l.rel, usd: l.usd, level: l.level, source: 'watcher', wallet });
     await store.set('alerts', alerts.slice(0, 50));
   }
   // other signals on buys that landed (sizes are known now); one notification per signal
@@ -346,7 +397,7 @@ async function watchRun() {
     seen.add(f.id);
     if (!(await dueNotice(f.id))) continue;
     const sym = await symbol(f.token);
-    await addLog({ id: 'w' + f.ts.toString(36) + f.id, ts: f.ts, kind: 'after', mint: f.token, symbol: sym, buyTs: f.ts, items: [{ id: f.id, mode: 'notify' }], decision: 'landed' });
+    await addLog({ id: 'w' + f.ts.toString(36) + f.id, ts: f.ts, kind: 'after', mint: f.token, symbol: sym, buyTs: f.ts, wallet, items: [{ id: f.id, mode: 'notify' }], decision: 'landed' });
     chrome.notifications.create('tilt-' + f.id + '-' + f.ts, {
       type: 'basic', iconUrl: 'icons/128.png', contextMessage: 'Powered by Coingecko API', priority: 1,
       title: 'Sophr: ' + f.label.toLowerCase(),
@@ -360,7 +411,7 @@ async function state() {
     store.get('watch', true), store.get('alerts', []), store.get('overrides', []), guardModes()]);
   let ov = { n: overrides.length, closed: 0, lost: 0, pnl: 0 };
   if (wallet && overrides.length) {
-    try { const h = await history(wallet); ov = overrideSummary(overrides, C.replay(C.normalizeTrades(h.trades, []), null, { eligibleOnly: false }).buys); } catch (e) { /* offline */ }
+    try { const h = await history(wallet); ov = overrideSummary(overrides.filter((o) => !o.wallet || o.wallet === wallet), C.replay(C.normalizeTrades(h.trades, []), null, { eligibleOnly: false }).buys); } catch (e) { /* offline */ }
   }
   // what Sophr knows about the wallet, from the stored history only (the popup must open at once)
   let hist = null;
@@ -386,20 +437,32 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         }
         return reply({ ok: true });
       }
+      if (msg.type === 'SHOWN' || msg.type === 'SIG') {
+        if (typeof msg.logId === 'string') await withLog((log) => {
+          const e = log.find((x) => x.id === msg.logId);
+          if (!e) return null;
+          if (msg.type === 'SHOWN') e.shown = true;
+          else if (typeof msg.signature === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(msg.signature)) e.sig = msg.signature;
+          return { write: true };
+        });
+        return reply({ ok: true });
+      }
       if (msg.type === 'DECISION') {
+        let who = null;
         if (msg.logId) await withLog((log) => {
           const e = log.find((x) => x.id === msg.logId);
+          if (e) who = e.wallet || null;
           if (!e || e.decision) return null;
           e.decision = msg.decision === 'proceed' ? 'proceed' : 'cancel'; if (msg.reason) e.reason = String(msg.reason).slice(0, 280);
           return { write: true };
         });
         if (msg.decision === 'proceed') {
           const o = await store.get('overrides', []);
-          o.unshift({ ts: Date.now(), mint: msg.mint, symbol: msg.symbol, rel: msg.rel, level: msg.level, signal: msg.signal || 'chase', reason: String(msg.reason || '').slice(0, 280), site: msg.site });
+          o.unshift({ ts: Date.now(), mint: msg.mint, symbol: msg.symbol, rel: msg.rel, level: msg.level, signal: msg.signal || 'chase', reason: String(msg.reason || '').slice(0, 280), site: msg.site, wallet: who });
           await store.set('overrides', o.slice(0, 200));
         }
         const alerts = await store.get('alerts', []);
-        alerts.unshift({ ts: Date.now(), mint: msg.mint, symbol: msg.symbol, rel: msg.rel, level: msg.level, signal: msg.signal || 'chase', label: msg.label, source: msg.site, decision: msg.decision });
+        alerts.unshift({ ts: Date.now(), mint: msg.mint, symbol: msg.symbol, rel: msg.rel, level: msg.level, signal: msg.signal || 'chase', label: msg.label, source: msg.site, decision: msg.decision, wallet: who });
         await store.set('alerts', alerts.slice(0, 50));
         return reply({ ok: true });
       }

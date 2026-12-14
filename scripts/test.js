@@ -69,6 +69,86 @@ test('the server fetches 90 days in the same 10-day windows as the extension', a
   assert.strictEqual(cgCalls.length, 9);
 });
 
+// ---------- audit #1: the newest window asks up to the second, so a buy from seconds ago is in the check
+test('the newest window ends on the exact second; older windows on the minute', async () => {
+  const asked = [];
+  const getter = async (p, q) => { asked.push(q); return { data: [] }; };
+  const out = await CGX.tradesWith(getter, 'W', NOW - 25 * DAY, NOW);
+  const last = asked[asked.length - 1], first = asked[0];
+  assert.strictEqual(first.to % 60, 0);
+  assert.ok(Date.now() - last.to * 1000 < 4000, 'the newest window reaches to a few seconds ago');
+  assert.strictEqual(out.coveredTo, last.to * 1000);
+});
+test('two buys in the same minute both count', async () => {
+  const t = Math.floor((NOW - 2 * DAY) / 60000) * 60000;
+  const a = apiTrade('buy', t + 5000, 100, 1), b = apiTrade('buy', t + 40000, 100, 1.3);
+  const out = await CGX.tradesWith(async () => ({ data: [{ attributes: a }, { attributes: b }] }), 'W', NOW - 5 * DAY, NOW);
+  assert.strictEqual(out.length, 2);
+  const rp = C.replay(C.normalizeTrades(out, []), null, { eligibleOnly: false });
+  assert.deepStrictEqual(rp.buys.map((l) => l.flagged), [false, true]);
+});
+
+// ---------- audit #4: what a transaction buys, from its swap instruction
+const TX = require(path.join(root, 'extension/src/txparse.js'));
+const key = (i) => { const k = new Uint8Array(32); k[0] = 7; k[31] = i; return k; };
+/** A legacy message: keys, then one instruction (program index, account indices, data). */
+function message(keys, prog, acc, data) {
+  const parts = [1, 0, 1, keys.length];
+  for (const k of keys) parts.push(...k);
+  parts.push(...new Uint8Array(32), 1, prog, acc.length, ...acc, data.length, ...data);
+  return Uint8Array.from(parts);
+}
+const wire = (m) => Uint8Array.from([1, ...new Uint8Array(64), ...m]);
+const disc = (h) => Array.from(Buffer.from(h, 'hex'));
+test('a pump.fun sell reads as a sale, a buy as a buy of that token', () => {
+  const keys = [key(1), key(2), key(3), TX.unb58(TX.PUMP)];
+  const mint = TX.b58(keys[2]);
+  const sell = TX.swapsOf(TX.msgOf(wire(message(keys, 3, [0, 1, 2], disc('33e685a4017f83ad')))));
+  assert.deepStrictEqual(sell, [{ in: mint, out: SOL }]);
+  const buy = TX.swapsOf(TX.msgOf(wire(message(keys, 3, [0, 1, 2], disc('66063d1201daebea')))));
+  assert.deepStrictEqual(buy, [{ in: SOL, out: mint }]);
+});
+test('a Jupiter route names the token you receive; a transfer is no swap', () => {
+  const keys = [key(1), key(2), key(3), key(4), key(5), key(6), TX.unb58(TX.JUP)];
+  const r = TX.swapsOf(TX.msgOf(wire(message(keys, 6, [0, 1, 2, 3, 4, 5], disc('e517cb977ae3ad2a')))));
+  assert.deepStrictEqual(r, [{ in: null, out: TX.b58(keys[5]) }]);
+  const transfer = TX.swapsOf(TX.msgOf(wire(message([key(1), key(2), new Uint8Array(32)], 2, [0, 1], [2, 0, 0, 0]))));
+  assert.deepStrictEqual(transfer, []);
+});
+test('two different swaps with the same accounts are two sign requests', () => {
+  const keys = [key(1), key(2), key(3), TX.unb58(TX.PUMP)];
+  const a = TX.msgOf(wire(message(keys, 3, [0, 1, 2], disc('66063d1201daebea'))));
+  const b = TX.msgOf(wire(message(keys, 3, [0, 1, 2], disc('33e685a4017f83ad'))));
+  assert.deepStrictEqual(TX.keysFromTx(wire(message(keys, 3, [0, 1, 2], disc('66063d1201daebea')))).sort(), keys.map(TX.b58).sort());
+  assert.notStrictEqual(TX.idOf(a), TX.idOf(b));
+  assert.strictEqual(TX.idOf(a), TX.idOf(TX.msgOf(wire(message(keys, 3, [0, 1, 2], disc('66063d1201daebea'))))));
+  assert.strictEqual(TX.sigOf({ signature: new Uint8Array(64).fill(9) }).length > 60, true);
+});
+
+// ---------- audit #5: one buy per log entry
+const L = require(path.join(root, 'extension/src/log.js'));
+test('two log entries never claim the same buy; an unanswered card claims none', () => {
+  const t0 = NOW - 3 * DAY;
+  const tr = C.normalizeTrades([apiTrade('buy', t0, 100, 1), apiTrade('buy', t0 + 120000, 100, 1.5)], []);
+  const rp = C.replay(tr, null, { eligibleOnly: false });
+  const notice = { id: 'a', ts: t0 + 100000, kind: 'notice', mint: MINT, decision: 'notice' };
+  const notice2 = { id: 'b', ts: t0 + 110000, kind: 'notice', mint: MINT, decision: 'notice' };
+  const open = { id: 'c', ts: t0 + 115000, kind: 'card', mint: MINT, decision: null };
+  const m = L.matchBuys(rp, [notice2, open, notice]);
+  assert.strictEqual(m.get('a').lot.ts, t0 + 120000);
+  assert.strictEqual(m.has('b'), false);
+  assert.strictEqual(m.has('c'), false);
+});
+test('the transaction signature wins over time; a buy just before is marked unsure', () => {
+  const t0 = NOW - 3 * DAY;
+  const raw = [apiTrade('buy', t0, 100, 1), apiTrade('buy', t0 + 60000, 100, 1.5)];
+  const rp = C.replay(C.normalizeTrades(raw, []), null, { eligibleOnly: false });
+  const bySig = L.matchBuy(rp, { id: 'x', ts: t0 - 1000, kind: 'card', decision: 'proceed', mint: MINT, sig: raw[1].tx_hash });
+  assert.strictEqual(bySig.lot.ts, t0 + 60000);
+  const before = L.matchBuy(rp, { id: 'y', ts: t0 + 90000, kind: 'notice', decision: 'notice', mint: MINT });
+  assert.strictEqual(before.sure, false);
+});
+
 // ---------- H2: server history cache, topped up with only the new trades
 test('history is cached and later topped up with one window', async () => {
   const w = 'Wal2222222222222222222222222222222222222222', old = apiTrade('buy', NOW - 30 * DAY, 10, 1);

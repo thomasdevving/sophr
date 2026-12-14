@@ -77,12 +77,17 @@
   }
   startWarm();
 
-  async function runCheck(payload) {
-    const hints = await hintsNow();
+  // one deadline for the whole check, counted from the sign request: the page lookup and the background check share it
+  async function runCheck(payload, t0 = Date.now()) {
+    const deadline = t0 + CHECK_TIMEOUT;
+    const hints = (await withTimeout(hintsNow(), Math.max(0, deadline - Date.now() - 4000))) || {};
     const wallet = typeof payload.wallet === 'string' && B58.test(payload.wallet) ? payload.wallet : undefined;
     const keys = Array.isArray(payload.keys) ? payload.keys.filter((k) => typeof k === 'string' && B58.test(k)).slice(0, 64) : [];
-    return withTimeout(send({ type: 'CHECK', wallet, keys, candidates: hints.candidates, sellHint: hints.sellHint, side: sideNow() }), CHECK_TIMEOUT);
+    const ok = (m) => typeof m === 'string' && B58.test(m) ? m : null;
+    const swaps = Array.isArray(payload.swaps) ? payload.swaps.slice(0, 4).map((x) => ({ in: ok(x && x.in), out: ok(x && x.out) })) : [];
+    return withTimeout(send({ type: 'CHECK', wallet, keys, swaps, candidates: hints.candidates || [], sellHint: hints.sellHint || null, side: sideNow(), deadline }), Math.max(0, deadline - Date.now()));
   }
+  const logOf = new Map();   // check id -> its log entry, so the signature of the buy that went ahead can be added
 
   // ---------- page hook bridge (only the hook holds the other end of this port)
   port.onmessage = async (m) => {
@@ -93,13 +98,23 @@
       if (window === window.top) send({ type: 'WALLET', wallet: d.wallet });
       walletSeen = true; startWarm(); warmUp(true); return;
     }
+    if (d.type === 'sent') {                     // the wallet sent the buy: its signature ties the log entry to the trade
+      const logId = logOf.get(d.id);
+      if (logId && typeof d.signature === 'string' && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(d.signature)) send({ type: 'SIG', logId, signature: d.signature });
+      logOf.delete(d.id); return;
+    }
     if (d.type !== 'check' || typeof d.id !== 'string') return;
+    const t0 = Date.now();
     // keep beating while this check or its card is open: the hook lets the buy through only if we go quiet
     const beat = () => port.postMessage({ type: 'alive', id: d.id });
     beat();
     const hb = setInterval(beat, 2000);
     let allow = true;
-    try { allow = await present(await runCheck(d.payload || {})); } catch (err) { allow = true; }
+    try {
+      const r = await runCheck(d.payload || {}, t0);
+      if (r && r.logId) { logOf.set(d.id, r.logId); if (logOf.size > 50) logOf.delete(logOf.keys().next().value); }
+      allow = await present(r);
+    } catch (err) { allow = true; }
     clearInterval(hb);
     port.postMessage({ type: 'result', id: d.id, allow });
   };
@@ -143,6 +158,8 @@
       if (blocks.length) allow = await showSignalCard(blocks);
     }
     if (allow && notes.length) showToast(notes);
+    // only now does the log entry count: a check that came too late, or a page that closed first, showed nothing
+    if (r.logId && (notes.length || blocks.length || (r.flagged && r.verdict))) send({ type: 'SHOWN', logId: r.logId });
     return allow;
   }
 
@@ -255,7 +272,7 @@
   /** A signal the user chose to block. Same shape as the chase card: cancel is the default. */
   function showSignalCard(sigs) {
     addFonts();
-    const x = sigs[0], rs = x.research;
+    const x = sigs[0];
     return new Promise((resolve) => {
       const host = document.createElement('div');
       host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;';
@@ -271,8 +288,6 @@
         <div class="row"><span>What it is</span><b>${esc(x.note)}</b></div>
         ${sigs.slice(1).map((y) => `<div class="row"><span>Also</span><b>${esc(y.label)}</b></div>`).join('')}
         ${x.mine ? mineRow('Your buys like this', x.mine) : ''}
-        ${x.mine && x.mine.costYou && x.personal ? `<div class="row"><span>Blocking it for wallets with a history like yours</span><b class="num">helped ${Math.round(x.personal.beat * 100)}%</b></div>`
-          : rs && Number.isFinite(rs.beat) ? `<div class="row"><span>Blocking this on ${rs.wallets} wallets</span><b class="num">helped ${Math.round(rs.beat * 100)}%</b></div>` : ''}
       </div>
       <div class="btns"><button class="primary" id="cancel">Cancel buy</button><button id="anyway">Buy anyway</button></div>
       <div class="why" id="why">
@@ -332,12 +347,11 @@
     const band = p.band && p.band.closed ? `<div class="row"><span>Yours at ${esc(p.band.label)}</span><b class="num">${p.band.lost}/${p.band.closed} lost</b></div>` : '';
     return mineRow('Your add-ons', p) + band;
   }
-  /** The research line: for a history like yours when the strict rule matches, else for all tested wallets. */
+  /** The research line: how add-ons above 1.1x did against other buys on wallets kept apart from the tuning. */
   const CG_CREDIT = '<a class="cg" href="https://www.coingecko.com/en/api/?utm_source=sophr&amp;utm_medium=referral" target="_blank" rel="noopener">Powered by Coingecko API</a>';
   function foot(v) {
-    const P = v.personal;
-    if (v.profile && v.profile.costYou && P) return `Read-only. For wallets whose history showed chasing cost them, blocking it afterwards helped ${Math.round(P.beat * 100)}% of ${P.n}.`;
-    return `Read-only. Blocking these buys helped ${Math.round(v.stats.beat * 100)}% of ${v.stats.wallets} tested wallets.`;
+    const s = v.stats || {};
+    return Number.isFinite(s.pyramidMedianR) ? `Read-only. On wallets kept apart from the tuning, buys like this returned a median ${pct(s.pyramidMedianR)}, other buys ${pct(s.otherMedianR)}.` : 'Read-only.';
   }
 
   function showCard(v, extra = []) {

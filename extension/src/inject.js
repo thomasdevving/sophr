@@ -45,50 +45,18 @@
 
   function ask(payload) {
     return new Promise((resolve) => {
-      if (!port) return resolve(true);          // no content script in this frame: nothing to ask
+      if (!port) return resolve({ allow: true, id: null });          // no content script in this frame: nothing to ask
       const id = rid();
-      pending.set(id, { resolve, seen: Date.now() });
+      pending.set(id, { resolve: (allow) => resolve({ allow, id }), seen: Date.now() });
       port.postMessage({ type: 'check', id, payload });
     });
   }
 
-  // ---------- transaction parsing (static account keys only; no network)
-  const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  function b58(bytes) {
-    let n = 0n; for (const b of bytes) n = (n << 8n) + BigInt(b);
-    let s = ''; while (n > 0n) { s = B58[Number(n % 58n)] + s; n /= 58n; }
-    for (const b of bytes) { if (b === 0) s = '1' + s; else break; }
-    return s;
-  }
-  function unb58(str) {
-    let n = 0n;
-    for (const c of str) { const i = B58.indexOf(c); if (i < 0) throw new Error('not base58'); n = n * 58n + BigInt(i); }
-    const out = []; while (n > 0n) { out.unshift(Number(n & 255n)); n >>= 8n; }
-    for (const c of str) { if (c === '1') out.unshift(0); else break; }
-    return new Uint8Array(out);
-  }
-  function shortvec(buf, o) { let len = 0, size = 0; for (;;) { const b = buf[o + size]; len |= (b & 0x7f) << (7 * size); size++; if (!(b & 0x80)) break; } return [len, size]; }
-  function keysFromWire(buf) {
-    try {
-      let [nsig, s] = shortvec(buf, 0); let o = s + nsig * 64;
-      if (buf[o] & 0x80) o += 1;          // versioned message prefix
-      o += 3;                              // header
-      const [nkeys, s2] = shortvec(buf, o); o += s2;
-      const keys = [];
-      for (let i = 0; i < nkeys && o + 32 <= buf.length; i++, o += 32) keys.push(b58(buf.subarray(o, o + 32)));
-      return keys;
-    } catch (e) { return []; }
-  }
-  function keysFromTx(tx) {
-    try {
-      if (tx instanceof Uint8Array) return keysFromWire(tx);
-      if (typeof tx === 'string') return keysFromWire(unb58(tx));            // request() params carry base58 transactions
-      if (tx && tx.message && tx.message.staticAccountKeys) return tx.message.staticAccountKeys.map((k) => k.toBase58());
-      if (tx && typeof tx.compileMessage === 'function') return tx.compileMessage().accountKeys.map((k) => k.toBase58());
-      if (tx && typeof tx.serialize === 'function') return keysFromWire(tx.serialize({ requireAllSignatures: false, verifySignatures: false }));
-    } catch (e) { /* ignore */ }
-    return [];
-  }
+  // ---------- transaction parsing: src/txparse.js, loaded just before this file in the same world. Taken off the
+  // window at once, before any page script runs. Without it every check still runs, on the page's hints only.
+  const TX = window.__sophrTx || { keysFromTx: () => [], msgOf: () => null, swapsOf: () => [], idOf: () => '', sigOf: () => null };
+  try { delete window.__sophrTx; } catch (e) { /* ignore */ }
+  const { keysFromTx, msgOf, swapsOf, idOf, sigOf } = TX;
   const addrOf = (a) => { try { return a && (a.address || (a.publicKey && a.publicKey.toBase58 && a.publicKey.toBase58()) || (a.toBase58 && a.toBase58())); } catch (e) { return null; } };
   const announce = (w) => { if (w) toContent({ type: 'wallet', wallet: String(w) }); };
 
@@ -97,14 +65,18 @@
   // Only while the outer call runs: the next buy is checked again.
   const inFlight = new Map();
   async function guard(txs, wallet, run) {
-    const keys = [...new Set(txs.flatMap(keysFromTx))], sig = keys.slice().sort().join(',');
+    const msgs = txs.map(msgOf).filter(Boolean);
+    const keys = [...new Set(txs.flatMap(keysFromTx))];
+    const sig = msgs.length ? msgs.map(idOf).join(',') : keys.slice().sort().join(',');
     if (sig && inFlight.get(sig) > 0) return run();
-    let allow = true;
-    try { allow = await ask({ keys, wallet }); } catch (e) { allow = true; }
+    const swaps = msgs.flatMap(swapsOf).slice(0, 4);
+    let allow = true, id = null;
+    try { const a = await ask({ keys, wallet, swaps }); allow = a.allow; id = a.id; } catch (e) { allow = true; }
     if (!allow) { const err = new Error('Sophr: buy cancelled by you'); err.code = 4001; throw err; }
-    if (!sig) return run();
+    const sent = (r) => { const s = sigOf(r); if (s && id) toContent({ type: 'sent', id, signature: s }); return r; };
+    if (!sig) return sent(await run());
     inFlight.set(sig, (inFlight.get(sig) || 0) + 1);
-    try { return await run(); } finally { const n = inFlight.get(sig) - 1; if (n > 0) inFlight.set(sig, n); else inFlight.delete(sig); }
+    try { return sent(await run()); } finally { const n = inFlight.get(sig) - 1; if (n > 0) inFlight.set(sig, n); else inFlight.delete(sig); }
   }
 
   // ---------- Wallet Standard
