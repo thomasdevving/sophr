@@ -1,4 +1,5 @@
-# The tests that need no API key and no wallet data (scripts/test.js), plus a syntax check of the extension.
+# The tests that need no API key and no wallet data (scripts/test.js, scripts/test-api.js), a syntax check of the
+# extension and the API, and a check that the download zip is the extension source in this commit.
 name: Tests
 on:
   push:
@@ -18,3 +19,5 @@ jobs:
       - name: Syntax check of the extension and the API
         run: for f in extension/*.js extension/src/*.js extension/ui/*.js api/*.js api/_lib/*.js; do node --check "$f" || exit 1; done
       - run: npm test
+      - name: Download zip matches the source
+        run: sh scripts/check-zip.sh
