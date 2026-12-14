@@ -8,13 +8,10 @@
 
   // ---------- what Sophr does, per signal. Each row: name and tags, then what the habit is and your record;
   // the research and the reasoning behind a suggestion sit behind "Why?"
-  const pct = (x) => Math.round(x * 100) + '%';
   function hint(sig) {
-    const r = HB && HB.signals[sig.id], b = r && r.holdout;
-    const res = b ? `Blocking it helped ${pct(b.beat)} of ${b.touched} tested wallets` : '';
-    if (sig.blocked) return `${res}. Blocked by default.`;
-    const when = sig.presign ? '' : ' Sophr sees it after the buy lands, since it needs the buy\'s size, so it can only be a notice.';
-    return `${res}, below the 60% bar, so a notice by default.${when}`;
+    if (sig.blocked) return 'Add-ons above 1.1× your first buy did far worse than other buys on the research wallets, so this is blocked by default, before your wallet opens.';
+    const when = sig.presign ? ' Sophr sees it before your wallet opens.' : ' Sophr sees it after the buy lands, since it needs the buy\'s size, so it can only be a notice.';
+    return `Tested on the same wallets, blocking it did not clearly pay off, so a notice by default.${when}`;
   }
   // the threshold sits in the sentence as a small number field; it starts at the recommended value
   const val = (id, x) => `${x}${M.KNOBS[id].unit}`;
@@ -97,7 +94,7 @@
       if (!li) continue;
       for (const x of li.querySelectorAll('.gme, .gtag, .gchip, .gwhy .mine')) x.remove();
       for (const b of li.querySelectorAll('.mode button.sug')) b.classList.remove('sug');
-      const p = r.profile[sig.id], P = r.personal && r.personal[sig.id], why = li.querySelector('.gwhy');
+      const p = r.profile[sig.id], why = li.querySelector('.gwhy');
       if (p) {
         const me = document.createElement('p');
         me.className = 'gme';
@@ -108,13 +105,10 @@
         costly.push(`${sig.label} (${usd(p.usd)})`);
         const tag = document.createElement('span'); tag.className = 'gtag'; tag.textContent = 'Cost you';
         li.querySelector('.whyBtn').before(tag);
-        if (P) why.appendChild(line('mine', `For wallets with a history like this, blocking it afterwards helped ${pct(P.beat)} of ${P.n}${P.beat < 0.6 ? ', below the 60% bar' : ''}.`));
       }
-      // calm chase history: tested as a reason to default to Notice and it missed the bar (research/results/calm_chase.md),
-      // so the default stays Block; the result is shown so the user can decide
-      if (sig.id === 'chase' && p && p.calm && !p.costYou && HB && HB.calm)
-        why.appendChild(line('mine', `Chasing has not cost you so far. For wallets like that, blocking it afterwards helped ${pct(HB.calm.beat)} of ${HB.calm.n} new wallets. Notice is your call.`));
-      const sg = G.suggest(sig, p, P);
+      if (sig.id === 'chase' && p && p.calm && !p.costYou)
+        why.appendChild(line('mine', 'Chasing has not cost you so far. Notice is your call.'));
+      const sg = G.suggest(sig, p);
       if (!sg) continue;
       sugg.push([sig, sg.mode]);
       why.appendChild(line('mine', `Suggested: ${G.LABEL[sg.mode]}, because ${sg.why}.`));

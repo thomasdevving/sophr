@@ -10,10 +10,10 @@
   <div class="box">
     <section class="sec wal">
       <div class="secHead"><h2>Wallet</h2></div>
-      <p class="muted walHelp">Picked up when you connect on a dApp. For trading bots and platforms (such as Axiom), paste the wallet address they give you.</p>
+      <p class="muted walHelp">At the moment you sign, Sophr checks the wallet that signs, whatever is saved here. This wallet is the one for your log, the settings page and the watcher (trading bots and platforms such as Axiom: paste the wallet they give you). Only this wallet's history is kept on your computer.</p>
       <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button><button class="btn" id="editWallet" hidden>Edit</button><button class="btn" id="cancelWallet" hidden>Cancel</button></div>
       <p class="msg" id="walletMsg" role="status"></p>
-      <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">Use whichever wallet you connect. Turn it off to keep a wallet you pasted.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
+      <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">When a site connects a different wallet, Sophr asks before it makes that one the saved wallet. Turn it off to keep a wallet you pasted.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
     </section>
 
     <section class="sec what">

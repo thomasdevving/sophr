@@ -265,13 +265,12 @@
   });
 
   // ---------- scoreboard + evidence (all from stats.js, i.e. the research CSVs)
-  const pct0 = (x) => Math.round(x * 100) + '%';
-  $('beatPct').textContent = pct0(S.beat);
+  $('beatPct').textContent = fmtPct(S.pyramidMedianR);
+  $('beatSub').textContent = `median return of add-ons above 1.1× your first buy. Other buys: ${fmtPct(S.otherMedianR)}`;
   $('boardN').textContent = `Holdout · ${S.walletsEvaluated} wallets`;
-  requestAnimationFrame(() => { $('beatBar').style.transform = `scaleX(${S.beat.toFixed(4)})`; });
 
-  $('kBeat').textContent = pct0(S.beat);
-  $('kBeatN').textContent = `${S.walletsEvaluated} independent wallets`;
+  $('kBeat').textContent = fmtPct(S.dose[2].r);
+  $('kBeatN').textContent = `1.1–1.5×: ${fmtPct(S.dose[0].r)} · ${S.walletsEvaluated} wallets`;
   $('kDelta').textContent = '+' + (S.delta * 100).toFixed(1) + ' pts';
   $('kCI').textContent = `95% CI ${(S.deltaLo * 100).toFixed(1)}–${(S.deltaHi * 100).toFixed(1)}`;
   $('kDD').textContent = `$${Math.round(S.ddActual)} → $${Math.round(S.ddTilt)}`;
@@ -279,7 +278,8 @@
   $('kR').textContent = fmtPct(S.pyramidMedianR);
   $('kRo').textContent = `Other buys: ${fmtPct(S.otherMedianR)}`;
   $('hN').textContent = S.walletsEvaluated;
-  $('checks').innerHTML = S.checks.map((c, i) => `<div class="hb${i === 0 ? ' win' : ''}"><span class="t">${escapeHtml(c.label)}</span><span class="b"><i data-s="${c.beat}"></i></span><span class="n num">${pct0(c.beat)}</span></div>`).join('');
+  const cmax = Math.max(...S.checks.map((c) => Math.abs(c.r)));
+  $('checks').innerHTML = S.checks.map((c, i) => `<div class="hb${i === 0 ? ' win' : ''}"><span class="t">${escapeHtml(c.label)}</span><span class="b"><i data-s="${(Math.abs(c.r) / cmax).toFixed(4)}"></i></span><span class="n num">${fmtPct(c.r)}</span></div>`).join('');
   const dmax = Math.max(...S.dose.map((d) => Math.abs(d.r)));
   $('dose').innerHTML = S.dose.map((d) => `<div class="vb"><span class="n num">${fmtPct(d.r)}</span><div class="col"><i data-s="${(Math.abs(d.r) / dmax).toFixed(4)}"></i></div><span class="t">${escapeHtml(d.label)}</span></div>`).join('');
   function growEvidence() {
@@ -312,10 +312,10 @@
       $('mPaceNote').textContent = `${a.n} buys within 30 min of a loss. Gap between buys vs your usual gap.`;
     } else { $('mPace').textContent = '—'; $('mSize').textContent = ''; $('mPaceBar').style.setProperty('--w', 1); $('mPaceNote').textContent = `Only ${a.n} buys after a loss: too few to compare.`; }
     const sets = HAB.sets || {};
-    $('mindWhy').textContent = sets.holdout ? `Blocking anything but chasing did not beat trading smaller on ${sets.holdout.wallets} holdout + ${sets.fresh ? sets.fresh.wallets : 0} fresh wallets. ${Math.round(100 * sets.holdout.afterLossFaster)}% of them speed up after a loss.` : '';
+    $('mindWhy').textContent = sets.holdout ? `Tested on ${sets.holdout.wallets} holdout + ${sets.fresh ? sets.fresh.wallets : 0} fresh wallets, blocking anything but chasing did not clearly pay off. ${Math.round(100 * sets.holdout.afterLossFaster)}% of them speed up after a loss.` : '';
     $('mRows').innerHTML = '';
+    $('mHoldHead').textContent = ctl ? '' : 'Default';
     for (const r of mir.rows) {
-      const h = (HAB.signals[r.id] || {}).holdout;
       const li = document.createElement('li');
       const mode = ctl ? guardModes[r.id] : (r.blocked ? 'block' : 'notify');
       li.className = 'mRow ' + r.group + (mode === 'block' ? ' blocked' : '') + (r.n ? '' : ' none');
@@ -323,17 +323,14 @@
       li.innerHTML = `<span class="sig"><i class="gdot"></i><span><b></b><span class="faint note"></span></span></span>
         <span class="cnt num">${r.n ? `${r.n} <span class="faint">· ${Math.round(r.share * 100)}%</span>` : '<span class="faint">none</span>'}</span>
         <span class="ret">${ret}</span>
-        <span class="hold">${h ? `<span class="hbar"><i style="--w:${h.beat}"></i></span><span class="num">${pct0(h.beat)}</span>` : ''}${ctl ? '' : r.blocked ? '<span class="tag red">Stops</span>' : '<span class="tag uni">Shows</span>'}</span>`;
+        <span class="hold">${ctl ? '' : r.blocked ? '<span class="tag red">Stops</span>' : '<span class="tag uni">Shows</span>'}</span>`;
       li.querySelector('b').textContent = r.label; li.querySelector('.note').textContent = r.note;
       if (mine && costYou(r)) {
-        const p = HAB.personal && HAB.personal[r.id], ph = p && (p.holdout || p.fresh);
         const tag = document.createElement('span'); tag.className = 'tag red costYou'; tag.textContent = 'Cost you';
         li.querySelector('.sig b').appendChild(tag);
-        if (ph) {
-          const n = document.createElement('span'); n.className = 'faint note personal';
-          n.textContent = `Your buys like this lost ${fmtUsd(r.usd)}. For wallets with a history like yours, blocking it afterwards helped ${pct0(ph.beat)}.`;
-          li.querySelector('.sig > span').appendChild(n);
-        }
+        const n = document.createElement('span'); n.className = 'faint note personal';
+        n.textContent = `Your buys like this lost ${fmtUsd(r.usd)}, clearly worse than your other buys.`;
+        li.querySelector('.sig > span').appendChild(n);
       }
       if (ctl) {
         const sig = window.SophrMind.SIGNALS.find((x) => x.id === r.id);

@@ -2,7 +2,7 @@
 
 *Sophr* comes from *sophrosyne*, the Greek word for self-restraint.
 
-**Your worst habits, caught before the trade.** Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you, and the costliest is stopped before you sign. Read-only.
+**Your worst habits, caught before the trade.** Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you. Chasing a winner is stopped before your wallet opens; the rest get a notice. Read-only.
 
 - **Try it without installing:** [try the card](https://sophr.vercel.app/try.html) on a made-up trading screen, or [the replay](https://sophr.vercel.app/app/ui/replay.html), which plays back a real (anonymized) wallet's 90 days with and without Sophr.
 - **Site and download:** [sophr.vercel.app](https://sophr.vercel.app)
@@ -33,7 +33,7 @@
 ## The problem
 Most traders know their PnL, but not the habits behind it. Chasing a winner, revenge after a loss, sizing up to win it back, long sessions, overtrading: in the moment each one feels like a decision. Your trading history shows what each one has cost you, but nobody looks at it in the second before they sign.
 
-Sophr does. Every buy is measured against your own history. The costliest habit is stopped before you sign, and the rest get a notice. Each one is your call: off, notice or block. The [evidence page](https://sophr.vercel.app/evidence.html) shows how the rules were tested on wallets they never saw, and everything is reproducible in [`research/`](research/).
+Sophr does. Every buy is measured against your own history, at the moment you click swap. Buying more of a token you hold above 1.1× your first buy is stopped before your wallet opens. Jumping back in after a loss, trying to win it back, long sessions and overtrading get a notice before you sign; sizing up after a loss shows once the buy lands, since Sophr needs its size. Each one is your call: off, notice or block. The [evidence page](https://sophr.vercel.app/evidence.html) shows how the rules were tested on wallets they never saw, and everything is reproducible in [`research/`](research/).
 
 ## What you get
 | | |
@@ -149,7 +149,7 @@ The bot runs in the same Vercel project as the site and the proxy, and it uses t
 3. Add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and it is where the bot keeps `/wallet` and `/watch` and where the proxy and the bot count the shared Coingecko budget. Without it, the bot still answers `/check <wallet>` and `<wallet> <token>`, and the budget is counted per instance.
 4. Redeploy, then run once: `curl -X POST -H "x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>" https://<your-domain>/api/tg`. This registers the webhook and the command menu (the secret goes in a header, so it stays out of request logs).
 5. For `/watch` alerts, add the repository secret `SOPHR_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
-6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many calls reach Coingecko in total (defaults 400 and 15000; keep them below your plan). Of that, the proxy may use 60%, the bot 25%, its watcher 15% and the Blink 15% (`api/_lib/budget.js`). Per day, `CG_IP_PER_DAY` caps one IP on the proxy (default 2000), `CG_CHAT_PER_DAY` one chat (default 400) and `CG_BLINK_PER_DAY` one IP on the Blink (default 200). `SOPHR_MAX_WATCHERS` caps `/watch` chats (default 200).
+6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many calls reach Coingecko in total (defaults 400 and 15000; keep them below your plan). Of that, the proxy may use 60%, the bot 15%, its watcher 15% and the Blink 10% (`CG_SHARE_PROXY`, `CG_SHARE_BOT`, `CG_SHARE_WATCH`, `CG_SHARE_BLINK`, in percent; `api/_lib/budget.js`). A call is counted only when every limit has room, so a refused call costs no one else's budget. Per day, `CG_IP_PER_DAY` caps one IP on the proxy (default 2000), `CG_CHAT_PER_DAY` one chat (default 400) and `CG_BLINK_PER_DAY` one IP on the Blink (default 200). The watcher runs every `SOPHR_WATCH_EVERY_MIN` minutes (default 5) and takes watched wallets round robin within its share (7 calls a run at the defaults); `SOPHR_MAX_WATCHERS` caps `/watch` chats (default six runs' worth, 42, so each wallet is looked at at least every 30 minutes).
 
 ## Setup
 **Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it: you get a `sophr-extension` folder. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick that folder (the one with `manifest.json` directly inside). Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the card on a made-up trading screen](https://sophr.vercel.app/try.html) or [the replay](https://sophr.vercel.app/app/ui/replay.html).

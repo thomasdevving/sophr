@@ -17,36 +17,39 @@
   const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
 
   // ---------- headline figures: every wallet the frozen rule was scored on
-  const M = S.more, P = M.pooled, hold = M.draws[0];
+  const M = S.more, P = M.pooled;
+  const sgn = (r) => (r > 0 ? '+' : r < 0 ? '−' : '') + pct(r);
   set('nEv', P.wallets.toLocaleString('en-US'));
-  set('kBeat', pct(P.beat));
+  set('kBeat', sgn(S.pyramidMedianR));
+  set('kBeatO', `other buys ${sgn(S.otherMedianR)}`);
   set('kDD', `$${Math.round(P.ddActual)} → $${Math.round(P.ddTilt)}`);
   set('kDelta', pts(P.delta) + ' pts');
   set('kCI', `95% CI ${pts(P.deltaLo)} to ${pts(P.deltaHi)}`);
-  set('mHold', pct(hold.beat));
   set('mMore', (M.draws[1].wallets + M.draws[2].wallets).toLocaleString('en-US'));
 
   // ---------- the three draws, and all of them together
   const rows = [...M.draws, { label: 'All three', ...P }];
+  const dmax = Math.max(...rows.map((d) => d.deltaHi));
   rows.forEach((d, i) => {
     const li = document.createElement('li');
     if (i === rows.length - 1) li.className = 'top';
     li.style.setProperty('--i', i);
-    li.innerHTML = `<span class="dl"><span></span><em class="faint"></em></span><b></b><span class="b"><i style="--v:${d.beat}"></i></span><span class="dd faint"></span>`;
+    li.innerHTML = `<span class="dl"><span></span><em class="faint"></em></span><b></b><span class="b"><i style="--v:${(d.delta / dmax).toFixed(4)}"></i></span><span class="dd faint"></span>`;
     li.querySelector('.dl span').textContent = d.label;
     li.querySelector('.dl em').textContent = `${d.wallets.toLocaleString('en-US')} wallets`;
-    li.querySelector('b').textContent = pct(d.beat);
-    li.querySelector('.dd').textContent = `${pts(d.delta)} pts on deployed capital (95% CI ${pts(d.deltaLo)} to ${pts(d.deltaHi)})`;
+    li.querySelector('b').textContent = pts(d.delta);
+    li.querySelector('.dd').textContent = `95% CI ${pts(d.deltaLo)} to ${pts(d.deltaHi)} · median drawdown $${Math.round(d.ddActual)} → $${Math.round(d.ddTilt)}`;
     $('draws').appendChild(li);
   });
 
-  // ---------- placebo checks (holdout)
+  // ---------- placebo checks (holdout): median return of the buys each rule stops
+  const cmax = Math.max(...S.checks.map((c) => Math.abs(c.r)));
   S.checks.forEach((c, i) => {
     const li = document.createElement('li');
     if (i === 0) li.className = 'top';
     li.style.setProperty('--i', i);
-    li.innerHTML = `<span></span><b></b><span class="b"><i style="--v:${c.beat}"></i></span>`;
-    li.children[0].textContent = c.label; li.children[1].textContent = pct(c.beat);
+    li.innerHTML = `<span></span><b></b><span class="b"><i style="--v:${(Math.abs(c.r) / cmax).toFixed(4)}"></i></span>`;
+    li.children[0].textContent = c.label; li.children[1].textContent = sgn(c.r);
     $('checks').appendChild(li);
   });
 

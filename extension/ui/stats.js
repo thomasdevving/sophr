@@ -16,15 +16,15 @@ globalThis.SOPHR_STATS = {
  "dose": [
   {
    "label": "1.1\u20131.5\u00d7",
-   "r": -0.28743447111767495
+   "r": -0.2874
   },
   {
    "label": "1.5\u20132\u00d7",
-   "r": -0.5029773243345115
+   "r": -0.503
   },
   {
    "label": "> 2\u00d7",
-   "r": -0.8309373925778851
+   "r": -0.8309
   }
  ],
  "checks": [
@@ -55,11 +55,11 @@ globalThis.SOPHR_STATS = {
   }
  ],
  "tree": {
-  "beat": 0.7301980198019802,
-  "coverage": 0.6601307189542484,
-  "delta": 0.02530436419496258,
-  "deltaLo": 0.021048769274841266,
-  "deltaHi": 0.029667029286085684
+  "beat": 0.7302,
+  "coverage": 0.6601,
+  "delta": 0.0253,
+  "deltaLo": 0.021,
+  "deltaHi": 0.0297
  },
  "source": "tilt-research RESULTS.md, holdout (independent wallets, 5 Sep - 4 Dec 2026)",
  "more": {

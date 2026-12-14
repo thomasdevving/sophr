@@ -90,8 +90,7 @@
 
     <section class="cell boardCell">
       <div class="cellHead"><span class="label" id="boardN">Holdout</span><button class="linkBtn" data-goto="evidence">Evidence →</button></div>
-      <div class="boardFig"><span class="num v" id="beatPct">—</span><span class="muted">better off with Sophr</span></div>
-      <div class="split" aria-hidden="true"><i id="beatBar"></i><span class="half"></span></div>
+      <div class="boardFig"><span class="num v" id="beatPct">—</span><span class="muted" id="beatSub">median return of add-ons above 1.1× your first buy</span></div>
     </section>
   </div>
 </main>
@@ -120,9 +119,9 @@
     </section>
 
     <section class="cell mindList">
-      <div class="mHead"><span>Signal</span><span>Your buys</span><span>Your return</span><span>Blocking helped</span><span class="mCtlHead">Sophr does</span></div>
+      <div class="mHead"><span>Signal</span><span>Your buys</span><span>Your return</span><span id="mHoldHead">Default</span><span class="mCtlHead">Sophr does</span></div>
       <ol id="mRows"></ol>
-      <p class="faint small mFoot">Your return: median of these buys vs your other buys. Blocking helped: share of holdout wallets better off if Sophr had blocked them (bar: 60%).</p>
+      <p class="faint small mFoot">Your return: median of these buys vs your other buys. Only adding to a winner is blocked by default; the rest are notices.</p>
     </section>
   </div>
 </main>
@@ -131,7 +130,7 @@
 <main class="view" id="v-evidence" hidden>
   <div class="grid ev">
     <section class="cell kpis">
-      <div class="kpi"><span class="num v" id="kBeat"></span><span class="label">of wallets beat “trade smaller” on PnL and drawdown</span><span class="sub" id="kBeatN"></span></div>
+      <div class="kpi"><span class="num v" id="kBeat"></span><span class="label">median return of add-ons above 2× entry</span><span class="sub" id="kBeatN"></span></div>
       <div class="kpi"><span class="num v" id="kDelta"></span><span class="label">return on deployed capital</span><span class="sub" id="kCI"></span></div>
       <div class="kpi"><span class="num v" id="kDD"></span><span class="label">median max drawdown</span><span class="sub" id="kDDu"></span></div>
       <div class="kpi"><span class="num v" id="kR"></span><span class="label">median return of these buys</span><span class="sub" id="kRo"></span></div>
@@ -139,7 +138,7 @@
 
     <section class="cell evChart">
       <h2>Only this habit costs money</h2>
-      <p class="muted">Share of wallets better off when a rule blocks those buys. Below 50%, blocking them hurt.</p>
+      <p class="muted">Median return of the buys each rule would stop, on wallets kept apart from the tuning.</p>
       <div class="hbars" id="checks"></div>
     </section>
 
@@ -170,7 +169,7 @@
   </div>
 </main>
 
-<script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}},trades:214,updated:Date.now()-180000};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
+<script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},trades:214,updated:Date.now()-180000};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
 <script src="../ui/tabs.js"></script>
 <script src="../src/core.js"></script>
 <script src="../src/mind.js"></script>

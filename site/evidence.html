@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sophr · Evidence</title>
-<meta name="description" content="How Sophr's blocking rule was frozen first and then scored on 2,391 Solana wallets it never saw, in three independent draws.">
+<meta name="description" content="How Sophr's blocking rule was frozen first and then scored on Solana wallets it never saw, in three independent draws: what chasing a winner costs, and what blocking it changes.">
 <meta name="theme-color" content="#040706">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -40,20 +40,20 @@
   <section class="sec evPage" id="evidence">
     <div class="secHead" data-reveal>
       <span class="kicker">Evidence</span>
-      <h1 class="evH">Tested on <span id="nEv"></span> wallets it never saw</h1>
+      <h1 class="evH">Frozen first, then tested on <span id="nEv"></span> wallets it never saw</h1>
       <p class="secSub">The rule was frozen on a separate set of wallets first. Then it was scored, unchanged, on three independent draws of Solana traders, 5 Sep – 4 Dec 2026.</p>
     </div>
 
     <div class="kpis">
-      <div class="kpi glass" data-reveal style="--d:0"><span class="num v g" id="kBeat"></span><span class="k">beat “just trade smaller” on PnL and drawdown</span></div>
+      <div class="kpi glass" data-reveal style="--d:0"><span class="num v" id="kBeat"></span><span class="k">median return of add-ons above 1.1× the first buy, <span id="kBeatO"></span></span></div>
       <div class="kpi glass" data-reveal style="--d:1"><span class="num v" id="kDD"></span><span class="k">median max drawdown, before → with Sophr</span></div>
       <div class="kpi glass" data-reveal style="--d:2"><span class="num v" id="kDelta"></span><span class="k">return on deployed capital, <span id="kCI"></span></span></div>
     </div>
 
     <article class="panel glass draws" data-reveal>
-      <div class="panelHead"><div><h2>Three draws, one answer</h2><span class="faint">Share of wallets that beat “just trade smaller” on both PnL and drawdown when Sophr blocks chasing a winner</span></div></div>
-      <ul class="checks" id="draws"></ul>
-      <p class="faint small">The line marks 50%. Each draw is a fresh random sample of traders from trending and new Solana pools, with no wallet in two draws.</p>
+      <div class="panelHead"><div><h2>Three draws, one answer</h2><span class="faint">Return on deployed capital when Sophr blocks chasing a winner, compared with just trading smaller</span></div></div>
+      <ul class="checks nomid" id="draws"></ul>
+      <p class="faint small">Each draw is a fresh random sample of traders from trending and new Solana pools, with no wallet in two draws.</p>
     </article>
 
     <div class="evGrid">
@@ -68,9 +68,9 @@
       </article>
 
       <article class="panel glass" data-reveal style="--d:1">
-        <div class="panelHead"><div><h2>Only this habit costs money</h2><span class="faint">Holdout: share of wallets better off if a rule blocks those buys</span></div></div>
-        <ul class="checks" id="checks"></ul>
-        <p class="faint small">Below 50%, blocking them hurts. Random blocking does not help.</p>
+        <div class="panelHead"><div><h2>Only this habit costs money</h2><span class="faint">Holdout: median return of the buys each rule would stop</span></div></div>
+        <ul class="checks nomid" id="checks"></ul>
+        <p class="faint small">Buys near entry, averaging down and random buys lose a little; adding to a winner loses most of the stake.</p>
       </article>
     </div>
 
@@ -79,7 +79,7 @@
       <ol>
         <li><b>Rules written down first.</b> Ten habits, seven ways to intervene and a pass bar were written before any result was looked at.</li>
         <li><b>Picked on a dev set.</b> 297 wallets, trades before 2 Nov only. Three candidate rules came out of it.</li>
-        <li><b>Frozen, then scored on the holdout.</b> 612 wallets none of the rules had seen. The pass bar asked, among other things, for at least 60% of wallets better on both PnL and drawdown. Blocking chasing a winner passed with <span id="mHold"></span>. The other candidates are shown in RESULTS.md.</li>
+        <li><b>Frozen, then scored on the holdout.</b> 612 wallets none of the rules had seen. Blocking chasing a winner passed the bar written down in step 1; the other candidates did not. All of them are in RESULTS.md.</li>
         <li><b>Scored again on two later draws.</b> <span id="mMore"></span> more wallets, drawn after the holdout verdict, with the rule and the metrics unchanged.</li>
       </ol>
       <p class="faint small">“Just trade smaller” puts the same capital into every buy at a smaller size, so a better result is not just from trading less. Every figure is from the CoinGecko on-chain API. Full protocol, deviations and caveats: <a class="ghost" href="https://github.com/thomasdevving/sophr/blob/main/research/RESULTS.md">RESULTS.md</a>.</p>

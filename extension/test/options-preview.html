@@ -11,10 +11,10 @@
   <div class="box">
     <section class="sec wal">
       <div class="secHead"><h2>Wallet</h2></div>
-      <p class="muted walHelp">Picked up when you connect on a dApp. For trading bots and platforms (such as Axiom), paste the wallet address they give you.</p>
+      <p class="muted walHelp">At the moment you sign, Sophr checks the wallet that signs, whatever is saved here. This wallet is the one for your log, the settings page and the watcher (trading bots and platforms such as Axiom: paste the wallet they give you). Only this wallet's history is kept on your computer.</p>
       <div class="row"><input type="text" id="wallet" spellcheck="false" placeholder="Solana wallet address" aria-label="Wallet address"><button class="btn primary" id="saveWallet">Save</button><button class="btn" id="editWallet" hidden>Edit</button><button class="btn" id="cancelWallet" hidden>Cancel</button></div>
       <p class="msg" id="walletMsg" role="status"></p>
-      <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">Use whichever wallet you connect. Turn it off to keep a wallet you pasted.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
+      <label class="tog"><span class="txt"><b>Follow connected wallet</b><span class="muted">When a site connects a different wallet, Sophr asks before it makes that one the saved wallet. Turn it off to keep a wallet you pasted.</span></span><input type="checkbox" class="switch" id="autoWallet"></label>
     </section>
 
     <section class="sec what">
@@ -33,7 +33,7 @@
 
   </div>
   <p class="faint note">Read-only: Sophr never signs and never holds keys. <button class="linkBtn" id="openLog" type="button">Sophr log</button> · <button class="linkBtn" id="openReplay" type="button">Replay</button> · <a class="cg" href="https://www.coingecko.com/en/api/?utm_source=sophr&amp;utm_medium=referral" target="_blank" rel="noopener">Powered by Coingecko API</a></p>
-  <script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},personal:{chase:{beat:0.7799,n:209},revengeFast:{beat:0.5,n:30}},trades:214,updated:Date.now()-180000};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
+  <script>(()=>{const PROFILE={profile:{chase:{n:25,closed:21,lost:12,usd:-205.97,costYou:true},revengeSize:{n:5,closed:2,lost:2,usd:-156.04,costYou:false},revengeFast:{n:10,closed:6,lost:6,usd:-211.98,costYou:true},getEven:{n:10,closed:6,lost:3,usd:5.29,costYou:false},martingale:{n:5,closed:2,lost:2,usd:-161.25,costYou:false},tiltSessionDeep:{n:6,closed:2,lost:1,usd:-48.61,costYou:false},longSession:{n:0,closed:0,lost:0,usd:0},overtradeDay:{n:0,closed:0,lost:0,usd:0},hotHand:{n:0,closed:0,lost:0,usd:0}},trades:214,updated:Date.now()-180000};const st={wallet:"",guards:{}};window.chrome={runtime:{id:"preview",sendMessage:async(m)=>(m&&m.type&&m.type.startsWith("TEST")?{ok:true}:m&&m.type==="PROFILE"?PROFILE:m&&m.type==="LOG"&&window.LOG_FIXTURE?window.LOG_FIXTURE:{error:"preview"})},storage:{local:{get:async(k)=>{const o={};for(const x of [].concat(k))o[x]=st[x];return o;},set:async(o)=>Object.assign(st,o),remove:async(k)=>{delete st[k];}}}};})()</script>
 <script src="../src/mind.js"></script>
   <script src="../ui/habits.js"></script>
   <script src="../ui/guards.js"></script>

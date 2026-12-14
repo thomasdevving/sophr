@@ -16,10 +16,7 @@
   const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
 
   // ---------- research figures
-  // the headline counts every wallet the frozen rule was scored on: the holdout plus two later draws
-  const P = S.more ? S.more.pooled : { beat: S.beat, wallets: S.walletsEvaluated };
-  const beat = pct(P.beat, false), n = P.wallets.toLocaleString('en-US');
-  set('beatHero', beat); set('nHero', n); set('tcBeat', beat); set('tcN', n);
+  set('tcPyr', pct(S.pyramidMedianR)); set('tcOther', pct(S.otherMedianR));
   set('tcDose', pct(S.dose[S.dose.length - 1].r));
   set('cmpAv', pct(S.pyramidMedianR)); set('cmpBv', pct(S.otherMedianR));
   set('popA', pct(S.pyramidMedianR)); set('popB', pct(S.otherMedianR));
@@ -78,15 +75,12 @@
     } else $('gPaceBar').closest('.gDemo').hidden = true;
     const list = $('gSig');
     M.SIGNALS.forEach((sg, i) => {
-      const r = HB.signals[sg.id]; if (!r || !r.holdout) return;
       const li = document.createElement('li');
       li.className = sg.group + (sg.blocked ? ' stop' : '');
       li.style.setProperty('--i', i);
-      const fr = r.fresh ? r.fresh.beat : null;
-      li.innerHTML = `<span class="gl"><i class="gdot"></i><span></span></span><b class="num"></b><span class="tag ${sg.blocked ? 'red' : 'uni'}">${sg.blocked ? 'Stops' : 'Shows'}</span>
-        <span class="gbar"><i style="--v:${r.holdout.beat}"></i>${fr != null ? `<s style="--v:${fr}"></s>` : ''}</span>`;
+      li.innerHTML = `<span class="gl"><i class="gdot"></i><span></span></span><b></b><span class="tag ${sg.blocked ? 'red' : 'uni'}">${sg.blocked ? 'Stops' : 'Shows'}</span>`;
       li.querySelector('.gl span').textContent = sg.label;
-      li.querySelector('b').textContent = pct(r.holdout.beat, false) + (fr != null ? ` · ${pct(fr, false)}` : '');
+      li.querySelector('b').textContent = sg.presign || sg.blocked ? 'before you sign' : 'after it lands';
       list.appendChild(li);
     });
   })();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sophr · Your worst habits, caught before the trade</title>
-<meta name="description" content="Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you, and the costliest is stopped before you sign. Read-only.">
+<meta name="description" content="Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you. Chasing a winner is stopped before your wallet opens; the rest get a notice. Read-only.">
 <meta name="theme-color" content="#040706">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -46,7 +46,7 @@
 
     <div class="heroText" id="heroText">
       <h1>Your worst habits,<br>caught before the trade</h1>
-      <p class="lede">Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you, and the costliest is stopped before you sign. Read-only.</p>
+      <p class="lede">Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you. Chasing a winner is stopped before your wallet opens; the rest get a notice. Read-only.</p>
       <div class="ctaRow">
         <a class="cta" href="download/sophr-extension.zip" download>Download for Chrome<span class="ctaIcon"><svg><use href="#arrow"/></svg></span></a>
         <a class="ghost" href="try.html">Try the card, no install</a>
@@ -79,8 +79,8 @@
       </div>
 
       <div class="float f4 glass" data-depth="0.26">
-        <span class="bigPct num" id="beatHero"></span>
-        <span class="f4Sub">of <b id="nHero"></b> unseen wallets did better with Sophr</span>
+        <span class="bigPct num">30+</span>
+        <span class="f4Sub">habits tested on real wallets. <b>One earned a block.</b></span>
       </div>
 
       <figure class="device" id="device" aria-label="Example Sophr warning, shown before your wallet asks to sign">
@@ -100,7 +100,7 @@
             <div class="tcWhy" id="tcWhy"><textarea placeholder="Why is this one different?" aria-label="Reason for buying anyway" maxlength="280" id="tcReason"></textarea><div class="tcBtns end"><button id="tcConfirm" disabled>Confirm buy</button></div></div>
             <div class="tcDone" id="tcDone" hidden><b>Buy cancelled</b><span>Nothing was signed. Your wallet never opened.</span><button id="tcReset">Show again</button></div>
           </div>
-          <p class="tcFoot">Read-only. Blocking these buys helped <span id="tcBeat"></span> of <span id="tcN"></span> tested wallets.</p>
+          <p class="tcFoot">Read-only. On wallets kept apart from the tuning, buys like this returned a median <span id="tcPyr"></span>, other buys <span id="tcOther"></span>.</p>
         </div>
         <figcaption>Example alert. The card is interactive.</figcaption>
       </figure>
@@ -186,9 +186,9 @@
       </article>
 
       <article class="panel glass" data-reveal style="--d:1">
-        <div class="panelHead"><div><h3>Block it, or just show it?</h3><span class="faint">Share of wallets better off if Sophr blocks those buys. Bar to clear: 60%.</span></div></div>
+        <div class="panelHead"><div><h3>Block it, or just show it?</h3><span class="faint">Each habit was tested as a block on real wallets. Only chasing a winner clearly paid off, so only that one is stopped by default.</span></div></div>
         <ul class="gSig" id="gSig"></ul>
-        <p class="faint small">Thick bar: holdout wallets. Thin bar: fresh wallets. Only chasing a winner clears 60% on both.</p>
+        <p class="faint small">Habits that need the size of a buy can only be seen once it lands, so they are always a notice.</p>
       </article>
     </div>
   </section>

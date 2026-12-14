@@ -34,10 +34,10 @@ Reads your trading history, learns your bad habits, and catches them before you 
 ```
 Sophr is for Solana memecoin traders who decide in seconds and know their PnL better than their habits.
 
-Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you, and the costliest is stopped before you sign. When Sophr stops a buy, Cancel is the default. To buy anyway, you say why.
+Sophr reads your trading history, learns your bad habits, and catches them as they happen. Chasing a winner, revenge after a loss, overtrading: you see what each one has cost you. Chasing a winner is stopped before your wallet opens; the rest get a notice. When Sophr stops a buy, Cancel is the default. To buy anyway, you say why.
 
 WHY ADDING TO A WINNER IS STOPPED
-On independent wallets we never trained on, add-ons above 1.1× the first entry returned a median −53%. All other buys returned −6%. A rule that blocked those add-ons beat just trading smaller for 67% of 612 holdout wallets, and for 68% of 2,391 wallets once two later draws were scored with the rule unchanged. The pre-registrations, scripts and results are public.
+On independent wallets we never trained on, add-ons above 1.1× the first entry returned a median −53%. All other buys returned −6%. The further above the first buy, the worse: a median −29% between 1.1× and 1.5×, −83% above 2×. Over thirty habits were tested this way; only this one earned a block. The pre-registrations, scripts and results are public.
 
 WHAT YOU GET
 • The card. When a buy matches a habit you set to block, it opens before your wallet does and shows what that habit has cost you.

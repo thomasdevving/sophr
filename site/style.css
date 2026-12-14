@@ -94,7 +94,7 @@ a { color: inherit; }
 .f1 { left: 0; top: 40px; width: 300px; transform: rotate(-6deg); }
 .f2 { left: 40px; top: 300px; display: flex; align-items: center; gap: 12px; padding: 14px 20px 14px 14px; }
 .f3 { right: 10px; top: 0; width: 290px; padding-bottom: 0; overflow: hidden; }
-.f4 { right: 40px; top: 300px; width: 270px; transform: rotate(4deg); display: flex; align-items: center; gap: 14px; }
+.f4 { right: 40px; top: 300px; width: 300px; transform: rotate(4deg); display: flex; align-items: center; gap: 14px; }
 .cmp { display: grid; gap: 10px; margin-top: 12px; }
 .cmp > div { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 4px 10px; }
 .cmpK { font-size: 13px; grid-column: 1 / -1; }
@@ -263,6 +263,8 @@ div.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
 .checks li.top .b i { background: var(--sophr); }
 .checks li.top { color: var(--text); font-weight: 600; }
 .checks .b::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: rgba(255, 255, 255, .35); }
+.checks.nomid .b::after { display: none; }
+#checks li.top .b i { background: var(--red); }
 .checks b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .panel.in .checks .b i { transform: scaleX(var(--v)); }
 
@@ -313,13 +315,6 @@ div.tgMsg > b .dot { flex: none; transform: translateY(-1px); }
 .gSig li.greed .gdot, .gSig li.win .gdot { background: var(--red); }
 .gSig b { font-weight: 600; font-size: 13px; text-align: right; color: var(--text); }
 .gSig .tag { justify-self: end; font-size: 11px; padding: 3px 9px; }
-.gbar { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 6px; background: var(--raise); }
-.gbar i, .gbar s { position: absolute; left: 0; top: 0; height: 100%; width: 100%; border-radius: 6px; transform-origin: left; transform: scaleX(0); transition: transform 1.2s var(--ease); transition-delay: calc(var(--i) * 80ms + .2s); }
-.gbar i { background: var(--actual); opacity: .9; }
-.gbar s { top: 10px; height: 3px; background: var(--faint); opacity: .7; }
-.gSig li.stop .gbar i { background: var(--sophr); }
-.gbar::after { content: ""; position: absolute; left: 60%; top: -4px; bottom: -9px; width: 1px; background: rgba(255, 255, 255, .4); }
-.panel.in .gbar i, .panel.in .gbar s { transform: scaleX(var(--v)); }
 .gSig li { margin-bottom: 4px; }
 
 .install { padding-bottom: 120px; }
@@ -379,15 +374,20 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
 .hero .heroText { animation-delay: .05s; }
 .hero .device { animation-delay: .25s; }
 .hero .f1, .hero .f3 { animation-delay: .45s; }
-.hero .f2, .hero .f4, @keyframes enter { from { opacity: 0; filter: blur(16px); translate: 0 30px; } }
+.hero .f2, .hero .f4 { animation-delay: .6s; }
+@keyframes enter { from { opacity: 0; filter: blur(16px); translate: 0 30px; } }
 
-@media (max-width: 1080px) {
-  .f1 { left: -10px; } .f3 { right: -10px; }
+@media (max-width: 1180px) {
+  /* the side cards get narrower and stay inside the screen, clear of the card in the middle */
+  .f1, .f3 { width: 250px; }
+  .f4 { width: 210px; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .f1 { left: 0; } .f3 { right: 0; }
   .f2 { left: 0; } .f4 { right: 0; }
-  }
-@media (max-width: 900px) {
+  /* the section links no longer fit next to the logo: the logo and the actions stay */
   .navL { display: none; }
   .nav { grid-template-columns: auto 1fr; }
+}
+@media (max-width: 900px) {
   .navR .navLink:not(.navReplay) { display: none; }
   .navR { gap: 14px; }
   .rpSteps { grid-template-columns: 1fr; gap: 10px; }
@@ -397,13 +397,30 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
   .stage { flex-direction: column; align-items: center; gap: 14px; margin-top: 48px; padding-bottom: 56px; }
   .device { order: 0; }
   .float { position: relative; inset: auto; transform: none !important; width: min(400px, 100%); }
+  .f4 { flex-direction: row; align-items: center; gap: 14px; }
   .f1 { order: 1; } .f4 { order: 2; } .f3 { order: 3; } .f2 { order: 4; }
-  .howNotes, .kpis, .evGrid, .gameGrid, .installCard, .logGrid, .tgGrid { grid-template-columns: 1fr; }
-  .tgGrid { gap: 36px; }
+}
+/* tablets: the card in the middle, the four side cards two by two underneath */
+@media (min-width: 601px) and (max-width: 900px) {
+  .stage { display: grid; grid-template-columns: repeat(2, minmax(0, 330px)); justify-content: center; align-items: stretch; gap: 14px; }
+  .device { grid-column: 1 / -1; justify-self: center; margin-bottom: 10px; }
+  .float { width: 100%; }
+  .f2, .f4 { align-self: stretch; }
+}
+/* phones: the read-only promise is already under the buttons, so that card goes */
+@media (max-width: 600px) {
+  .f2 { display: none; }
+}
+@media (max-width: 900px) {
+  .howNotes, .kpis, .evGrid, .gameGrid, .installCard, .logGrid { grid-template-columns: 1fr; }
+  .tgGrid { gap: 32px; }
   .howNotes { gap: 12px; }
   .installCard { padding: 28px 22px; }
   .dlg { padding: 24px 20px 22px; }
   .sec { padding-top: 96px; }
+}
+@media (max-width: 700px) {
+  .tgGrid { grid-template-columns: 1fr; gap: 36px; }
 }
 @media (max-width: 460px) {
   .tc { width: calc(100vw - 32px); }
@@ -413,16 +430,15 @@ code { font: 13px var(--mono); background: var(--raise); padding: 2px 7px; borde
   .bigChart { height: 220px; }
   .pop { width: 100%; }
   .gSig li { grid-template-columns: 1fr auto; }
-  .gSig li:not(.stop) .tag { display: none; }
-  .gSig li.stop .tag { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
-  .gSig li.stop .gbar { grid-row: 3; }
+  .gSig li b { grid-column: 1; grid-row: 2; text-align: left; padding-left: 17px; font-weight: 400; color: var(--faint); }
+  .gSig .tag { grid-column: 2; grid-row: 1 / 3; }
   .gStats { gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   [data-reveal] { opacity: 1; filter: none; transform: none; }
-  .checks .b i, .cmpBar i, .popBar i, .gbar i, .gbar s { transform: scaleX(var(--v)) !important; }
+  .checks .b i, .cmpBar i, .popBar i { transform: scaleX(var(--v)) !important; }
   .gb i { transform: scaleX(var(--w, 1)) !important; }
   .tgMsg { opacity: 1; translate: none; }
 }
