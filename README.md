@@ -26,14 +26,7 @@
 5. [`api/action.js`](api/action.js) is the Blink, [`api/cg.js`](api/cg.js) the read-only Coingecko proxy, [`api/_lib/bot.js`](api/_lib/bot.js) the bot, and [`api/wallet.js`](api/wallet.js) with [`api/_lib/phantom.js`](api/_lib/phantom.js) buying from the bot with Phantom.
 6. [`research/`](research/) holds the pre-registrations, then the results.
 
-**What is real and what is not:**
-| | Real | Made up |
-|---|---|---|
-| [Try the card](https://sophr.vercel.app/try.html) | The card's code and the record it shows (a pseudonymized research wallet: tokens as labels, times shifted, amounts rescaled) | The trading screen, the wallet and the token |
-| The Sophr Blink | The check (live Coingecko data for the connected wallet), the Jupiter swap and the memo, on mainnet | Nothing |
-| The replay | An anonymized wallet's real trades, priced with Coingecko | Nothing. The "with Sophr" curve is that wallet's trades minus the buys Sophr would have stopped |
-| The extension | Everything, on any Solana dApp | Nothing |
-| Screenshots | Shots 1 to 4 use anonymized research wallets | Shot 5 uses sample log entries and says so in the image |
+**What is real and what is not:** everything is real, except on [Try the card](https://sophr.vercel.app/try.html). That page shows how Sophr works without installing the Chrome extension, so the trading platform and the price movement there are made up.
 
 **Built during the hackathon.** Everything here was built from 1 December 2026 onwards: the first commit is from 4 December 2026, and nothing existed before it.
 
