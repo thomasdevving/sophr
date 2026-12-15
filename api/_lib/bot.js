@@ -38,6 +38,7 @@ const HELP = [
   'Sophr tells you if it would be chasing a winner you already hold, and what your own record says.',
   '',
   '/connect: link Phantom, to buy right here after the check (you sign each buy in Phantom)',
+  '/disconnect: drop the Phantom session',
   '/check: your habits from the last 90 days',
   '/watch: alerts here after buys that look like tilt (/stop to end)',
   '/forget: delete your wallet from the bot',
