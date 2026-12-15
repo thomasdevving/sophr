@@ -17,7 +17,10 @@ function boot(init = {}) {
     alarms: { create() {}, onAlarm: { addListener() {} } },
     notifications: { create() {}, clear() {}, onButtonClicked: { addListener() {} }, onClosed: { addListener() {} } },
   };
-  const ctx = { chrome, fetch, AbortSignal, URLSearchParams, setTimeout, console, Date, Math, JSON, Promise, Map, Set, Number, String, Object, Array, Error, parseFloat, isNaN };
+  // any chrome.* API the timing does not use (action, sidePanel, tabs, ...) is a silent no-op
+  const noop = () => new Proxy(function () {}, { get: (_, k) => (k === 'then' ? undefined : noop()), apply: () => undefined });
+  const chromeAll = new Proxy(chrome, { get: (o, k) => (k in o ? o[k] : noop()) });
+  const ctx = { chrome: chromeAll, fetch, AbortSignal, URLSearchParams, setTimeout, console, Date, Math, JSON, Promise, Map, Set, Number, String, Object, Array, Error, parseFloat, isNaN };
   ctx.self = ctx; ctx.globalThis = ctx;
   ctx.importScripts = (...fs_) => fs_.forEach((f) => vm.runInContext(fs.readFileSync(path.join(EXT, f), 'utf8'), ctx));
   vm.createContext(ctx);

@@ -17,7 +17,7 @@ sh scripts/pack.sh
 
 This writes `dist/sophr-webstore-<version>.zip`, with `manifest.json` at the zip's root, which is what the store wants. It also writes `site/download/sophr-extension.zip`, the folder-style zip for the site. The script refuses to pack if it finds something that looks like an API key. For every new upload, raise `version` in `extension/manifest.json` first.
 
-Dashboard: **Items › New item › upload** `dist/sophr-webstore-0.1.0.zip`.
+Dashboard: **Items › New item › upload** `dist/sophr-webstore-0.1.10.zip`.
 
 ## 2. Store listing tab
 

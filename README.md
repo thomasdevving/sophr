@@ -23,7 +23,7 @@
 **Fastest path through the code:**
 1. [`extension/src/inject.js`](extension/src/inject.js) wraps the wallet's signing methods (Wallet Standard and `window.solana`) and holds the request until Sophr answers.
 2. [`extension/background.js`](extension/background.js) runs the check: history and prices from Coingecko through the proxy, the verdict, the log and the watcher.
-3. [`extension/src/core.js`](extension/src/core.js) and [`mind.js`](extension/src/mind.js) hold the rules. They match the Python research wallet by wallet ([`extension/test/parity.js`](extension/test/parity.js), 625/625).
+3. [`extension/src/core.js`](extension/src/core.js) and [`mind.js`](extension/src/mind.js) hold the rules: `core.js` the chase rule, `mind.js` the other habits. `core.js` matches the Python research wallet by wallet ([`extension/test/parity.js`](extension/test/parity.js), 625/625, rerun on 15 December: [results](extension/test/results/checks-2026-12-15.md)).
 4. [`extension/src/content.js`](extension/src/content.js) draws the card and the notices.
 5. [`api/action.js`](api/action.js) is the Blink, [`api/cg.js`](api/cg.js) the read-only Coingecko proxy, [`api/_lib/bot.js`](api/_lib/bot.js) the bot, and [`api/wallet.js`](api/wallet.js) with [`api/_lib/phantom.js`](api/_lib/phantom.js) buying from the bot with Phantom.
 6. [`research/`](research/) holds the pre-registrations, then the results.
@@ -35,7 +35,7 @@
 ## The problem
 Most traders know their PnL, but not the habits behind it. Chasing a winner, revenge after a loss, sizing up to win it back, long sessions, overtrading: in the moment each one feels like a decision. Your trading history shows what each one has cost you, but nobody looks at it in the second before they sign.
 
-Sophr does. Every buy is measured against your own history, at the moment you click swap. Buying more of a token you hold above 1.1× your first buy is stopped before your wallet opens. Jumping back in after a loss, trying to win it back, long sessions and overtrading get a notice before you sign; sizing up after a loss shows once the buy lands, since Sophr needs its size. Each one is your call: off, notice or block. The [evidence page](https://sophr.vercel.app/evidence.html) shows how the rules were tested on wallets they never saw, and everything is reproducible in [`research/`](research/).
+Sophr does. Every buy is measured against your own history, at the moment you click swap. Buying more of a token you hold above 1.1× your first buy is stopped before your wallet opens. Jumping back in after a loss, trying to win it back, long sessions and overtrading get a notice before you sign; sizing up after a loss shows once the buy lands, since Sophr needs its size. Each one is your call: off or notice, and block for every habit Sophr can see before you sign. The [evidence page](https://sophr.vercel.app/evidence.html) shows how the rules were tested on wallets they never saw. The scripts, pre-registrations and results are in [`research/`](research/); the wallet data they ran on is not committed.
 
 ## What you get
 | | |
@@ -46,7 +46,7 @@ Sophr does. Every buy is measured against your own history, at the moment you cl
 | **Telegram bot** | The same check without the extension. `/check` shows your habits, and `/watch` alerts you after a buy that looks like tilt. With Phantom connected, you buy from the chat: buy buttons under the check, Cancel first when Sophr would stop it, and to buy anyway you say why. You sign each buy in Phantom. |
 | **Sophr Blink** | A Solana Action that runs the check for the wallet you connect, then hands you a Jupiter swap to sign. To buy past a warning you type why, and the reason goes onchain with the buy. On a computer, the bot links to it after every check. |
 | **Replay** | A wallet's 90 days with three equity curves: actual, "just trade smaller", and with Sophr. |
-| **Settings beside the dApp** | Each habit set to off, notice or block, with your own record next to it. They open in Chrome's side panel, next to the page you trade on, so a change shows at your next buy. |
+| **Settings beside the dApp** | Each habit set to off, notice or block (off or notice for the ones that need the buy's size), with your own record next to it. They open in Chrome's side panel, next to the page you trade on, so a change shows at your next buy. |
 
 ## Screenshots
 | The card, before your wallet opens | The replay: a real wallet, with and without Sophr |
@@ -100,12 +100,12 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 
 ## Status: what is tested, what is not
 - **Tested:**
-  - The JS core matches the Python research, wallet by wallet (625/625).
+  - The JS core matches the Python research, wallet by wallet (625/625, rerun on 15 December: [results](extension/test/results/checks-2026-12-15.md)).
   - On a real wallet, in Chrome on Windows with Jupiter (14 December, versions 0.1.6 and 0.1.8): the install and the welcome tour, the popup and the side panel, every habit set to off, notice and block and kept after a reload, notices showing while Phantom opens without holding it back, a new token and a sale to USDC passing with no card, the log with its date filter, and the replay of that wallet's own 90 days. Every request was rejected in Phantom, so no money moved. A retest on 0.1.10 confirmed that a swap rejected in Phantom no longer counts as a buy, the "not listed yet" notice shows at most once per token and only after a signed buy, and a swap into USDC or SOL never counts as a buy.
   - The card, with Cancel and Buy anyway with a reason, runs against fake Wallet Standard and legacy wallets and in the welcome tour. The background worker runs against the live API.
   - The site was checked at 320, 390 and 1600 px wide.
   - The proxy is live.
-  - The check takes 3.6 s cold and 9 ms after warm-up.
+  - The check takes 3.6 s cold and about 60 ms after warm-up (median of three runs against the live proxy, 15 December: [results](extension/test/results/checks-2026-12-15.md)).
   - The bot runs live as [@sophr_bot](https://t.me/sophr_bot), and it passed an end-to-end run with real Coingecko data.
   - Buying from the bot passed an end-to-end run with Phantom faked by a test key pair: connect, the check with buttons, Cancel, the reason, a real Jupiter swap with the memo, signing, and the send to mainnet (refused there, since the test wallet holds no SOL). The memo swap passed `simulateTransaction`.
   - The Blink's check ran on a live wallet. Its swap, with and without the memo, passed `simulateTransaction` on mainnet.
@@ -119,7 +119,7 @@ Each research step was committed before its results:
 - then the run
 - then the result, including the ones that failed
 
-A personal chase threshold and a calmer default for traders whose chasing never cost them both missed their bar. The results say so, and the defaults did not change. The commit history shows the order.
+A personal chase threshold missed its bar in the first run. A corrected run met it, but since the fix came after that first result, it counts as a lead for a new test, not a pass. A calmer default for traders whose chasing never cost them missed its bar. The results say so, and the defaults did not change. The commit history shows the order.
 
 Sophr was called Tilt while the research ran. Files in `research/` keep that name, so the pre-registrations read exactly as they were committed. "Tilt" there means this product; lowercase "tilt" everywhere else is the poker term for trading on emotion.
 
@@ -140,7 +140,7 @@ There is one Sophr bot for everyone: [@sophr_bot](https://t.me/sophr_bot). Open 
 - **Paste a token or a link** (Dexscreener, Photon, Axiom, pump.fun or Jupiter): the same check as the card, for the wallet you set with `/wallet`. Without Phantom connected, the reply ends with a link to the Sophr Blink.
 - `/connect`: links Phantom on your phone. From then on a check comes with buy buttons (0.1, 0.5 or 1 SOL). A tap opens Phantom with a Jupiter swap; you approve it there and the bot posts the result with a Solscan link. When Sophr would stop the buy, the buttons are Cancel and Buy anyway; buying anyway first asks why, and that reason goes onchain with the buy in a memo. `/disconnect` drops the session.
 - `/check <wallet>`: that wallet's habits and what each one cost.
-- `/watch`: an alert a few minutes after a buy that looks like tilt. `/stop` ends it.
+- `/watch`: an alert after a buy that looks like tilt, usually within 5 minutes (up to 30 when many chats watch). `/stop` ends it.
 - `/forget`: deletes your wallet, watch and Phantom session from the bot.
 
 The bot runs in the same Vercel project as the site and the proxy, and it uses the same Coingecko budget.
@@ -156,4 +156,4 @@ The bot runs in the same Vercel project as the site and the proxy, and it uses t
    ```
 3. Deploy with `vercel --prod`. Vercel serves `site/` and the functions in `api/`. To use your own proxy, point `PROXY` in `extension/src/cg.js` and `host_permissions` in `extension/manifest.json` at your domain.
 
-**Tests.** `npm test` runs `scripts/test.js`: the core's rules, the shared trade fetcher, the history cache, per-request deadlines, the budgets, the bot's store and group rule, the memo, the signed links and Phantom's encryption, all on made-up data with Coingecko, Telegram and the store faked. CI runs it on every push. The checks on real data (parity with the Python research on 625 wallets, the live background worker, the bot end to end) need the research data, which is not in the repository; see [extension/README.md](extension/README.md#tests). `extension/test/fake-wallet.js` and `chrome-stub.js` are on the live site on purpose: [try.html](https://sophr.vercel.app/try.html) runs the card with them.
+**Tests.** `npm test` runs `scripts/test.js`, `scripts/test-api.js` and `extension/test/bg-recent.js`: the core's rules, the shared trade fetcher, the history cache, per-request deadlines, the budgets, the bot's store and group rule, the memo, the signed links and Phantom's encryption, all on made-up data with Coingecko, Telegram and the store faked. CI runs it on every push. The checks on real data (parity with the Python research on 625 wallets, the live background worker, the bot end to end) need the research data, which is not in the repository; see [extension/README.md](extension/README.md#tests). `extension/test/fake-wallet.js` and `chrome-stub.js` are on the live site on purpose: [try.html](https://sophr.vercel.app/try.html) runs the card with them.
