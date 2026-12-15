@@ -101,7 +101,7 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 ## Status: what is tested, what is not
 - **Tested:**
   - The JS core matches the Python research, wallet by wallet (625/625).
-  - On a real wallet, in Chrome on Windows with Jupiter (14 December, versions 0.1.6 and 0.1.8): the install and the welcome tour, the popup and the side panel, every habit set to off, notice and block and kept after a reload, notices showing while Phantom opens without holding it back, a new token and a sale to USDC passing with no card, the log with its date filter, and the replay of that wallet's own 90 days. Every request was rejected in Phantom, so no money moved.
+  - On a real wallet, in Chrome on Windows with Jupiter (14 December, versions 0.1.6 and 0.1.8): the install and the welcome tour, the popup and the side panel, every habit set to off, notice and block and kept after a reload, notices showing while Phantom opens without holding it back, a new token and a sale to USDC passing with no card, the log with its date filter, and the replay of that wallet's own 90 days. Every request was rejected in Phantom, so no money moved. A retest on 0.1.10 confirmed that a swap rejected in Phantom no longer counts as a buy, the "not listed yet" notice shows at most once per token and only after a signed buy, and a swap into USDC or SOL never counts as a buy.
   - The card, with Cancel and Buy anyway with a reason, runs against fake Wallet Standard and legacy wallets and in the welcome tour. The background worker runs against the live API.
   - The site was checked at 320, 390 and 1600 px wide.
   - The proxy is live.
