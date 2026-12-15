@@ -16,9 +16,9 @@
 
 **See it work, fastest first:**
 1. **[Try the card](https://sophr.vercel.app/try.html)** (1 minute, nothing to install). A made-up trading screen with a fake wallet. Press Buy: the extension's real card code stops the buy before the wallet opens. Pick another buy on the left to see a notice, a different habit, or no warning at all.
-2. **[The Sophr Blink](https://sophr.vercel.app/blink.html)** (needs a wallet; it never asks you to sign before you choose to buy). Open it with a token in the link (`/blink.html?token=<mint>`, which is how the bot links it), or paste one. Pick an amount and connect a wallet. Sophr runs the check on that wallet's own 90 days of trades with live Coingecko data. Then Jupiter builds a swap for you to sign. If you buy past a warning, you have to type why, and the reason goes onchain with the buy, in a Memo.
-3. **[The replay](https://sophr.vercel.app/app/ui/replay.html)**: a real, anonymized wallet's 90 days, with and without Sophr.
-4. **The extension on a real dApp:** [download it](https://sophr.vercel.app/download/sophr-extension.zip) and load it unpacked ([steps](#setup)). Paste any public wallet into its settings to see that wallet's habits right away.
+2. **The extension on a real dApp:** [download it](https://sophr.vercel.app/download/sophr-extension.zip) and load it unpacked ([steps](#setup)). Paste any public wallet into its settings to see that wallet's habits right away.
+3. **[The Telegram bot](https://t.me/sophr_bot)** (nothing to install, on your phone or desktop). Send a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, set your wallet with `/wallet`, and you get the same check as the card, on live Coingecko data. `/check <wallet>` shows any public wallet's habits and what each one cost. With `/connect`, buy buttons come with the check and you sign each buy in Phantom ([more](#telegram-bot)).
+4. **[The replay](https://sophr.vercel.app/app/ui/replay.html)**: a real, anonymized wallet's 90 days, with and without Sophr.
 
 **Fastest path through the code:**
 1. [`extension/src/inject.js`](extension/src/inject.js) wraps the wallet's signing methods (Wallet Standard and `window.solana`) and holds the request until Sophr answers.
