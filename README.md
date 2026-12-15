@@ -132,7 +132,7 @@ Sophr was called Tilt while the research ran. Files in `research/` keep that nam
 - `scripts/pack.sh`: builds the download zip. `scripts/test.js`: tests that need no key and no data (CI runs them on each push). `scripts/tg-test.js`: a local end-to-end test of the bot with real Coingecko data.
 
 ## Telegram bot
-There is one Sophr bot for everyone, so traders do not make their own. Open it in Telegram and send a token, a link or `/check <wallet>`:
+There is one Sophr bot for everyone: [@sophr_bot](https://t.me/sophr_bot). Open it in Telegram and send a token, a link or `/check <wallet>`:
 - **Paste a token or a link** (Dexscreener, Photon, Axiom, pump.fun or Jupiter): the same check as the card, for the wallet you set with `/wallet`. Without Phantom connected, the reply ends with a link to the Sophr Blink.
 - `/connect`: links Phantom on your phone. From then on a check comes with buy buttons (0.1, 0.5 or 1 SOL). A tap opens Phantom with a Jupiter swap; you approve it there and the bot posts the result with a Solscan link. When Sophr would stop the buy, the buttons are Cancel and Buy anyway; buying anyway first asks why, and that reason goes onchain with the buy in a memo. `/disconnect` drops the session.
 - `/check <wallet>`: that wallet's habits and what each one cost.
@@ -140,14 +140,6 @@ There is one Sophr bot for everyone, so traders do not make their own. Open it i
 - `/forget`: deletes your wallet, watch and Phantom session from the bot.
 
 The bot runs in the same Vercel project as the site and the proxy, and it uses the same Coingecko budget.
-
-**Setting up the bot (maintainer, once)**
-1. Create the bot with [@BotFather](https://t.me/BotFather), and give it the Sophr picture with `/setuserpic` and `brand/avatar.png`.
-2. In Vercel, set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` (any random string) and `CRON_SECRET` (another random string). `COINGECKO_API_KEY` is already there for the proxy.
-3. Add Upstash Redis from the Vercel Marketplace. It sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and it is where the bot keeps `/wallet` and `/watch` and where the proxy and the bot count the shared Coingecko budget. Without it, the bot still answers `/check <wallet>` and `<wallet> <token>`, and the budget is counted per instance.
-4. Redeploy, then run once: `curl -X POST -H "x-sophr-setup: <TELEGRAM_WEBHOOK_SECRET>" https://<your-domain>/api/tg`. This registers the webhook and the command menu (the secret goes in a header, so it stays out of request logs).
-5. For `/watch` alerts, add the repository secret `SOPHR_CRON_SECRET` (same value as `CRON_SECRET`). `.github/workflows/tg-watch.yml` then calls the watcher every 5 minutes.
-6. Optional limits: `CG_BUDGET_PER_MIN` and `CG_BUDGET_PER_DAY` cap how many calls reach Coingecko in total (defaults 400 and 15000; keep them below your plan). Of that, the proxy may use 60%, the bot 15%, its watcher 15% and the Blink 10% (`CG_SHARE_PROXY`, `CG_SHARE_BOT`, `CG_SHARE_WATCH`, `CG_SHARE_BLINK`, in percent; `api/_lib/budget.js`). A call is counted only when every limit has room, so a refused call costs no one else's budget. Per day, `CG_IP_PER_DAY` caps one IP on the proxy (default 2000), `CG_CHAT_PER_DAY` one chat (default 400) and `CG_BLINK_PER_DAY` one IP on the Blink (default 200). The watcher runs every `SOPHR_WATCH_EVERY_MIN` minutes (default 5) and takes watched wallets round robin within its share (7 calls a run at the defaults); `SOPHR_MAX_WATCHERS` caps `/watch` chats (default six runs' worth, 42, so each wallet is looked at at least every 30 minutes).
 
 ## Setup
 **Use it.** Download the zip from [sophr.vercel.app](https://sophr.vercel.app) and unzip it: you get a `sophr-extension` folder. In Chrome, open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick that folder (the one with `manifest.json` directly inside). Then connect your wallet on any Solana dApp. No key is needed. To try it without installing, open [the card on a made-up trading screen](https://sophr.vercel.app/try.html) or [the replay](https://sophr.vercel.app/app/ui/replay.html).
@@ -159,6 +151,5 @@ The bot runs in the same Vercel project as the site and the proxy, and it uses t
    sh scripts/pack.sh && sh scripts/build.sh && python3 -m http.server 8080 --directory site
    ```
 3. Deploy with `vercel --prod`. Vercel serves `site/` and the functions in `api/`. To use your own proxy, point `PROXY` in `extension/src/cg.js` and `host_permissions` in `extension/manifest.json` at your domain.
-4. For the bot, see [Telegram bot](#telegram-bot).
 
 **Tests.** `npm test` runs `scripts/test.js`: the core's rules, the shared trade fetcher, the history cache, per-request deadlines, the budgets, the bot's store and group rule, the memo, the signed links and Phantom's encryption, all on made-up data with Coingecko, Telegram and the store faked. CI runs it on every push. The checks on real data (parity with the Python research on 625 wallets, the live background worker, the bot end to end) need the research data, which is not in the repository; see [extension/README.md](extension/README.md#tests). `extension/test/fake-wallet.js` and `chrome-stub.js` are on the live site on purpose: [try.html](https://sophr.vercel.app/try.html) runs the card with them.
