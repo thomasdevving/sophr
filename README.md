@@ -101,10 +101,12 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
 ## Status: what is tested, what is not
 - **Tested:**
   - The JS core matches the Python research, wallet by wallet (625/625).
-  - The card runs against fake Wallet Standard and legacy wallets, and the background worker against the live API.
+  - On a real wallet, in Chrome on Windows with Jupiter (14 December, versions 0.1.6 and 0.1.8): the install and the welcome tour, the popup and the side panel, every habit set to off, notice and block and kept after a reload, notices showing while Phantom opens without holding it back, a new token and a sale to USDC passing with no card, the log with its date filter, and the replay of that wallet's own 90 days. Every request was rejected in Phantom, so no money moved.
+  - The card, with Cancel and Buy anyway with a reason, runs against fake Wallet Standard and legacy wallets and in the welcome tour. The background worker runs against the live API.
+  - The site was checked at 320, 390 and 1600 px wide.
   - The proxy is live.
   - The check takes 3.6 s cold and 9 ms after warm-up.
-  - The bot passed an end-to-end run with real Coingecko data and Telegram faked locally.
+  - The bot runs live as [@sophr_bot](https://t.me/sophr_bot), and it passed an end-to-end run with real Coingecko data.
   - Buying from the bot passed an end-to-end run with Phantom faked by a test key pair: connect, the check with buttons, Cancel, the reason, a real Jupiter swap with the memo, signing, and the send to mainnet (refused there, since the test wallet holds no SOL). The memo swap passed `simulateTransaction`.
   - The Blink's check ran on a live wallet. Its swap, with and without the memo, passed `simulateTransaction` on mainnet.
 - **Not yet:**
