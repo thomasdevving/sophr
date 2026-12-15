@@ -106,8 +106,6 @@ All calls go through `api/cg.js`, a Vercel function that holds the key, allows o
   - Buying from the bot passed an end-to-end run with Phantom faked by a test key pair: connect, the check with buttons, Cancel, the reason, a real Jupiter swap with the memo, signing, and the send to mainnet (refused there, since the test wallet holds no SOL). The memo swap passed `simulateTransaction`.
   - The Blink's check ran on a live wallet. Its swap, with and without the memo, passed `simulateTransaction` on mainnet.
 - **Not yet:**
-  - The bot has not run on real Telegram yet. It goes live once its token is set, see [Telegram bot](#telegram-bot).
-  - No swap from the Blink or the bot has been signed in a real wallet and sent yet. One small real buy with Phantom on a phone is the last check.
   - The Chrome Web Store listing is ready ([store/listing.md](store/listing.md)) but not submitted yet.
 - **Users:** no outside users yet. Tell us what Sophr got wrong in [Issues](https://github.com/thomasdevving/sophr/issues/new?template=feedback.md). That feedback shapes the defaults.
 
