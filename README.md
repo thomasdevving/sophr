@@ -10,6 +10,8 @@
 - **On your phone:** a Telegram bot. Paste a token or a Dexscreener, Photon, Axiom, pump.fun or Jupiter link, and it answers with the same check. Connect Phantom with `/connect` and buy buttons come with the check: you sign each buy in Phantom ([how](#telegram-bot)).
 
 ## For judges
+**Entry for** Long Tail: Trading & Financial Markets with Coingecko Data (Superteam Earn × Coingecko).
+
 **Demo video (3 min):** [watch it here](VIDEO_LINK)
 
 **See it work, fastest first:**
